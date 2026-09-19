@@ -3,7 +3,7 @@
 //! Run via `cargo xtask <command>`.
 
 use std::{
-    fs,
+    env, fs,
     fs::File,
     io::{Cursor, ErrorKind},
     net::{Ipv4Addr, SocketAddrV4},
@@ -129,8 +129,8 @@ fn web_setup(paths: &RepoPaths) -> Result<()> {
 
     println!("Refreshing web toolchain requirements...");
     cmd!(sh, "rustup target add wasm32-unknown-unknown").run()?;
-    cmd!(sh, "cargo install -f wasm-server-runner").run()?;
-    cmd!(sh, "cargo install -f wasm-bindgen-cli").run()?;
+    cargo_command(cmd!(sh, "cargo install -f wasm-server-runner")).run()?;
+    cargo_command(cmd!(sh, "cargo install -f wasm-bindgen-cli")).run()?;
 
     println!();
     println!("Setup complete.");
@@ -163,10 +163,10 @@ fn web_serve(paths: &RepoPaths) -> Result<()> {
         "WASM_SERVER_RUNNER_CUSTOM_INDEX_HTML",
         &paths.dev_index_html,
     );
-    cmd!(
+    cargo_command(cmd!(
         sh,
         "cargo run --target wasm32-unknown-unknown --bin scurve-web"
-    )
+    ))
     .run()?;
 
     Ok(())
@@ -177,10 +177,10 @@ fn web_build(paths: &RepoPaths) -> Result<()> {
     let sh = repo_shell(paths)?;
 
     println!("Building scurve-web (wasm-release)...");
-    cmd!(
+    cargo_command(cmd!(
         sh,
         "cargo build --target wasm32-unknown-unknown --bin scurve-web --profile wasm-release"
-    )
+    ))
     .run()?;
 
     ensure_raw_wasm_exists(paths)?;
@@ -480,4 +480,22 @@ fn fallback_index_html() -> &'static str {
 </body>
 </html>
 "#
+}
+
+/// Remove inherited package metadata before xshell launches Cargo.
+fn cargo_command(mut command: xshell::Cmd<'_>) -> xshell::Cmd<'_> {
+    for (name, _) in env::vars_os() {
+        let Some(key) = name.to_str() else {
+            continue;
+        };
+        if key.starts_with("CARGO_PKG_")
+            || matches!(
+                key,
+                "CARGO_MANIFEST_DIR" | "CARGO_MANIFEST_PATH" | "CARGO_MANIFEST_LINKS"
+            )
+        {
+            command = command.env_remove(name);
+        }
+    }
+    command
 }
