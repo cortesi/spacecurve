@@ -24,6 +24,10 @@ crate-type = ["cdylib", "rlib"]
 name = "scurve-web"
 path = "src/web.rs"
 
+[[example]]
+name = "web_build"
+path = "src/web.rs"
+
 [features]
 default = []
 # Enable screenshot mode - app will save a screenshot and exit

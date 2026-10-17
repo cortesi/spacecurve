@@ -70,6 +70,7 @@ opt-level = 3
 schema-version = 1
 requires-nanocode = ">=0.1, <0.2"
 features = "default"
+cargo-release = "spacecurve"
 
 [profile.dev]
 debug = "line-tables-only"

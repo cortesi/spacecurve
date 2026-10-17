@@ -1,14 +1,13 @@
 //! Integration test that exercises the web build task.
 #![allow(clippy::result_large_err)]
 
-#[path = "../src/cargo_env.rs"]
-mod cargo_env;
+mod support;
 
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
 
-    use crate::cargo_env;
+    use crate::support::cargo_env;
 
     // Ensure the web crate compiles for wasm via the xtask build flow.
     // This guards against API drift that breaks wasm builds while host tests
