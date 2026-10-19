@@ -53,6 +53,7 @@ scurve gui
 ```sh
 scurve map -d 27 loom loom.png
 scurve loom-atlas loom.html
+scurve shape-comparison shapes.html
 ```
 
 `loom-atlas` writes a standalone interactive HTML atlas and `loom.metrics.json`.
@@ -64,6 +65,13 @@ image. It embeds the pixel and color grids uniformly in Loom's next supported
 grids (6561² and 729³), rounds to the nearest coordinates with both endpoints
 included, and pairs their sorted ranks. This sampling preserves every color
 and pixel; it does not preserve the native curve's face-adjacent steps.
+
+`shape-comparison` writes an offline comparison of Loom, Hilbert, and Meurthe
+on identical shapes. It shows linked 3D↔2D views, fragmentation and new-contact
+measurements, and a complete suite of fixed placements. Its `.data.json`
+companion contains every source mask, permutation, and result. See the
+[experiment definitions](../../docs/shape-comparison.md) for sampling policies
+and interpretation.
 
 ### Options
 

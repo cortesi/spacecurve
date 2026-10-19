@@ -102,6 +102,20 @@ pub mod atlas {
     /// directories must already exist. The HTML includes every point and needs no
     /// server, JavaScript libraries, or network access.
     pub fn write(output: &Path) -> anyhow::Result<()>;
+
+    pub mod shapes {
+        //! Shape and connected-region comparisons on common grids.
+        //! Controlled comparisons of shapes under dimensional rank transport.
+        //!
+        //! Each experiment uses identical source masks and target grids for all three
+        //! families. Native-rank sampling is explicit because binary and ternary
+        //! curves cannot share a nontrivial native grid.
+
+        /// Write an offline comparison and its complete, reproducible JSON data.
+        ///
+        /// The companion uses the extension `data.json`. Parent directories must exist.
+        pub fn write(output: &Path) -> anyhow::Result<()>;
+    }
 }
 
 pub mod cmd {

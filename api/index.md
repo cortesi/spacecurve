@@ -47,7 +47,7 @@ CLI utilities for visualizing space-filling curves.
 - Binaries: scurve
 - Workspace dependencies: egui-img, scurve-gui, spacecurve
 - Workspace dependents: none
-- Items: 13
+- Items: 14
 - Exposes: anyhow, image, spacecurve
 
 ## Binary-only packages

@@ -9,6 +9,8 @@ use spacecurve::curve_from_name;
 
 /// Published reference curves used only for comparison in the atlas.
 mod reference;
+/// Shape and connected-region comparisons on common grids.
+pub mod shapes;
 
 /// Measurements on all face-neighbor pairs and all consecutive path steps.
 #[derive(Serialize)]

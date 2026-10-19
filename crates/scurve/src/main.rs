@@ -185,6 +185,11 @@ enum Commands {
         /// HTML output path; its parent directory must exist.
         output: PathBuf,
     },
+    /// Compare Loom, Hilbert, and Meurthe on shapes and connected regions.
+    ShapeComparison {
+        /// Offline HTML output path; also writes a data.json companion.
+        output: PathBuf,
+    },
     #[command(about = "Generate a map of a pattern")]
     /// Generate a map of a pattern.
     Map {
@@ -774,6 +779,14 @@ fn main() {
                 "Wrote {} and {}",
                 output.display(),
                 output.with_extension("metrics.json").display()
+            ),
+        ),
+        Commands::ShapeComparison { output } => report_ok(
+            atlas::shapes::write(&output),
+            &format!(
+                "Wrote {} and {}",
+                output.display(),
+                output.with_extension("data.json").display()
             ),
         ),
         Commands::Vis {

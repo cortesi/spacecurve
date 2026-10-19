@@ -11,6 +11,10 @@ paths, linked dimensional transfers, 4D/6D parallel-coordinate views, analytic
 fields, and measured comparisons. Every coordinate comes from Rust. The HTML
 works offline and can export a path as PNG.
 
+[Compare shape preservation with Hilbert and Meurthe](shape-comparison.md).
+The comparison uses identical masks and sample counts, with explicit sampling
+policies, connected-region measurements, and examples of advantages and losses.
+
 ![The Loom curve in the atlas](loom/curve-preview.jpg)
 
 The contribution is this specific scheduling rule and its finite-depth balance
