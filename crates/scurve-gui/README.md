@@ -27,12 +27,15 @@ scurve_gui::gui()?;
 ```
 
 ### Web Application
-1. **Install required tools (run from the repository root):**
+1. **Install or update the web stack (run from the repository root):**
    ```bash
    cargo xtask web setup
    ```
-   Re-run this after `wasm-bindgen` dependency bumps so both `wasm-server-runner`
-   and `wasm-bindgen-cli` get refreshed.
+   This updates the wasm-bindgen family of project dependencies to the latest
+   compatible releases, installs the latest `wasm-bindgen-cli`, and rebuilds
+   `wasm-server-runner` from current upstream source with updated dependencies
+   (requires Git). Commit the resulting `Cargo.lock` changes. Use this to
+   resolve version mismatches by upgrading the stack together.
 
 2. **Run development server (run from the repository root):**
    ```bash
@@ -86,8 +89,8 @@ The crate supports multiple build targets:
 ### Web
 - Rust toolchain with `wasm32-unknown-unknown` target
 - wasm-server-runner for development (installed by `cargo xtask web setup`)
-- Re-run `cargo xtask web setup` after `wasm-bindgen` upgrades to refresh the
-  runner's embedded bindgen support
+- Re-run `cargo xtask web setup` to keep the dependencies, CLI, and runner's
+  embedded bindgen support current together
 - Modern web browser with WebGL2 support
 
 ## Browser Compatibility

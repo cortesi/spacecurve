@@ -41,7 +41,7 @@ enum CommandName {
 /// Web build and serve commands.
 #[derive(Debug, Subcommand)]
 enum WebCommand {
-    /// Install toolchain requirements for building and serving `scurve-web`.
+    /// Update web dependencies and install the latest build and serve tools.
     Setup,
     /// Launch the wasm development server for `scurve-web`.
     Serve,
@@ -123,13 +123,18 @@ fn repo_shell(paths: &RepoPaths) -> Result<Shell> {
     Ok(sh)
 }
 
-/// Install toolchain requirements for building and serving `scurve-web`.
+/// Update web dependencies and install the latest build and serve tools.
 fn web_setup(paths: &RepoPaths) -> Result<()> {
     let sh = repo_shell(paths)?;
 
-    println!("Refreshing web toolchain requirements...");
+    println!("Updating web dependencies and tools...");
+    cargo_command(cmd!(
+        sh,
+        "cargo update -p wasm-bindgen -p wasm-bindgen-futures -p js-sys -p web-sys"
+    ))
+    .run()?;
     cmd!(sh, "rustup target add wasm32-unknown-unknown").run()?;
-    cargo_command(cmd!(sh, "cargo install -f wasm-server-runner")).run()?;
+    install_web_runner(&sh)?;
     cargo_command(cmd!(sh, "cargo install -f wasm-bindgen-cli")).run()?;
 
     println!();
@@ -145,6 +150,23 @@ fn web_setup(paths: &RepoPaths) -> Result<()> {
     println!("  cargo xtask web serve   # Start development server");
     println!("  cargo xtask web build   # Build optimized bundle into dist/");
 
+    Ok(())
+}
+
+/// Rebuild the current upstream runner with current compatible dependencies.
+fn install_web_runner(sh: &Shell) -> Result<()> {
+    // Cargo installs can retain the published lockfile's old bindgen schema.
+    // Refresh a disposable source checkout before installing the runner.
+    let source = sh.create_temp_dir()?;
+    let runner = source.path().join("wasm-server-runner");
+    cmd!(
+        sh,
+        "git clone --depth 1 https://github.com/jakobhellermann/wasm-server-runner.git {runner}"
+    )
+    .run()?;
+    let manifest = runner.join("Cargo.toml");
+    cargo_command(cmd!(sh, "cargo update --manifest-path {manifest}")).run()?;
+    cargo_command(cmd!(sh, "cargo install -f --path {runner}")).run()?;
     Ok(())
 }
 
@@ -473,8 +495,8 @@ fn fallback_index_html() -> &'static str {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 </head>
 <body>
-  <p>Fallback build created. To produce a working web bundle, install wasm-bindgen CLI:</p>
-  <pre>cargo install wasm-bindgen-cli</pre>
+  <p>Fallback build created. To produce a working web bundle, update the web stack:</p>
+  <pre>cargo xtask web setup</pre>
   <p>Then re-run <code>cargo xtask web build</code>.</p>
   <p>Raw wasm artifact is at <code>./dist/scurve-web.wasm</code>.</p>
 </body>

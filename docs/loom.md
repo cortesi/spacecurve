@@ -311,9 +311,12 @@ ncode api --check
 ```
 
 Acceptance on 20 October 2026: `ncode test` passed 177 tests, with one existing
-test skipped (`r572c2`); `ncode tidy --check` passed (`r710ae`); and
-`ncode api --check` passed (`r77145`). The test run includes the production web
-build and used the matching local wasm-bindgen CLI described in `DEV.md`.
+test skipped (`rb8022`); `ncode tidy --check` passed (`r45b31`); and
+`ncode api --check` passed (`r6e74f`). The test run includes the production web
+build with wasm-bindgen 0.2.129 on the normal PATH. The development runner was
+rebuilt with current dependencies and checked in the browser with Loom selected.
+The web setup command updates dependencies and tools together, as described in
+`DEV.md`.
 
 Desktop browser checks exercised all six transfer presets, reversed mappings,
 all four source fields, 3D rotation, rank windows, keyboard selection and

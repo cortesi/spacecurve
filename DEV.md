@@ -1,9 +1,10 @@
 # Developer Guide
 
 ## Web Dev
-- One-time setup: `cargo xtask web setup`
-- Re-run setup after `wasm-bindgen` dependency bumps. It force-refreshes both
-  `wasm-server-runner` and `wasm-bindgen-cli`.
+- Install or update the web stack: `cargo xtask web setup`. It updates the
+  wasm-bindgen family of dependencies in `Cargo.lock` to the latest compatible
+  releases, installs the latest `wasm-bindgen-cli`, and rebuilds
+  `wasm-server-runner` from current upstream source with updated dependencies.
 - Live dev server: `cargo xtask web serve` (uses `wasm-server-runner`, not the standalone
   `wasm-bindgen` binary).
 - Build prod bundle: `cargo xtask web build`.
@@ -11,11 +12,14 @@
 
 Prod output: `dist/` with `index.html`, `scurve-web.js`, `scurve-web_bg.wasm` (auto-optimized with `wasm-opt` if available).
 
-Production packaging requires `wasm-bindgen-cli` to match the `wasm-bindgen`
-version in `Cargo.lock` exactly. To use a matching CLI locally, install it with
-`cargo install wasm-bindgen-cli --version <locked-version> --locked --root tmp/web-tools`
-and prepend `$PWD/tmp/web-tools/bin` to `PATH` for builds and `ncode test`.
-The Loom validation used version `0.2.126` in `tmp/loom-tools`.
+Keep the web dependencies and tools current together. Production packaging
+requires the CLI and crate versions of `wasm-bindgen` to match. Resolve a
+mismatch by updating the stack with `cargo xtask web setup`, rather than
+downgrading or pinning an older CLI. Review and commit the resulting lockfile
+changes. Cargo installs can retain a tool's published lockfile, so setup uses
+Git to fetch a temporary runner checkout, updates its dependencies, and installs
+it. This keeps its embedded bindgen support current. Update optional `wasm-opt`
+through its package manager.
 
 ## Tidy
 - Format + clippy (with fixes): `ncode tidy`
