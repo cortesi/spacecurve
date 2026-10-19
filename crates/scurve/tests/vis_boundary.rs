@@ -124,8 +124,8 @@ fn equal_length_file_maps_last_byte() {
 
 #[test]
 fn large_file_no_oob_and_dimensions_ok() {
-    // Large file relative to curve length should render successfully with correct
-    // dimensions.
+    // Large file relative to curve length should render successfully with
+    // correct dimensions.
     let width = 32u32; // length 1024
     let plen = (width * width) as usize;
     let mlen = plen * 32 + 3; // much larger than plen, but small enough for CI

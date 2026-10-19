@@ -14,6 +14,8 @@ mod hilbert2;
 mod hilbert_common;
 /// Internal N-D Hilbert helpers.
 mod hilbertn;
+/// Loom: ternary recursion with address-sensitive, balanced axis roles.
+pub mod loom;
 /// Onion curve family operating on L∞ shells (single consolidated module).
 pub mod onion;
 /// Simple serpentine scan (boustrophedon) traversal.

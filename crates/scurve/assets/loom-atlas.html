@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Loom — a space-filling curve atlas</title>
+  <style>
+    :root{--paper:#f5f3ec;--panel:#fffef9;--ink:#273a37;--muted:#687570;--rule:#d9dfd4;--teal:#087f78;--orange:#e28145;--lime:#d6ddac;--rose:#a34e44;--shadow:0 12px 44px #243c3010;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,"Avenir Next",Avenir,system-ui,sans-serif}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}button,select,input{font:inherit}button,select{color:var(--ink)}button,a,input,select{touch-action:manipulation}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}a{color:inherit}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--orange);outline-offset:4px}canvas{display:block;width:100%;touch-action:none}button,select{border:1px solid var(--rule);border-radius:7px;background:var(--panel)}button{padding:9px 14px;font-size:12px;font-weight:650;letter-spacing:.01em}button:hover:not(:disabled){background:#eaf0e6;border-color:#a8b9ad}select{width:100%;padding:10px 30px 10px 11px;font-size:13px}input[type=range]{accent-color:var(--teal);width:100%;margin:8px 0;cursor:pointer}label,.control-label{display:block;font-size:10px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:6px}p{margin:0 0 14px}h1,h2,h3{margin:0;font-weight:550;letter-spacing:-.045em}h2{font-size:36px;line-height:1.15}h3{font-size:20px;line-height:1.2}.shell{max-width:1360px;margin:auto;padding:0 56px}.masthead{display:flex;align-items:center;justify-content:space-between;padding:25px 0;border-bottom:1px solid var(--rule)}.wordmark{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:750;letter-spacing:-.055em;text-decoration:none}.mark{height:29px;width:29px;border:1px solid var(--teal);border-radius:5px;background:repeating-linear-gradient(90deg,transparent 0 5px,#087f7833 5px 6px),repeating-linear-gradient(0deg,transparent 0 5px,#087f7833 5px 6px);transform:rotate(-8deg)}.brand-sub{font:10px var(--mono);text-transform:uppercase;color:var(--muted);letter-spacing:.06em;border-left:1px solid var(--rule);padding-left:14px;margin-left:3px}.nav{display:flex;gap:26px;font-size:12px}.nav a{text-decoration:none}.nav a:hover{color:var(--teal)}.hero{padding:70px 0 56px;display:grid;grid-template-columns:1.25fr 1fr;gap:60px;align-items:end}.eyebrow{display:flex;align-items:center;gap:9px;color:var(--teal);font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:22px}.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--orange)}h1{font-size:clamp(55px,6.3vw,88px);line-height:.98;letter-spacing:-.065em}h1 em{font-family:Georgia,"Times New Roman",serif;font-weight:400;color:var(--teal)}.hero-copy{max-width:440px;font-size:16px;line-height:1.7;color:#52645c}.hero-copy strong{font-weight:600;color:var(--ink)}.tagrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:24px}.tag{font:10px var(--mono);border:1px solid #c6d1c3;border-radius:30px;padding:6px 10px;color:#52675d;white-space:nowrap}.tag.accent{background:#e7edde;border-color:#e7edde;color:var(--teal)}.section{padding:36px 0 46px;scroll-margin-top:20px}.section-heading{display:flex;align-items:end;justify-content:space-between;gap:40px;margin-bottom:24px}.section-title{display:flex;gap:18px;align-items:start}.section-number{color:var(--teal);font:11px var(--mono);padding-top:8px}.section-note{max-width:425px;color:var(--muted);font-size:13px;line-height:1.65}.panel{border:1px solid var(--rule);background:var(--panel);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}.laboratory{display:grid;grid-template-columns:minmax(0,1fr) 280px}.stage{position:relative;padding:20px;min-width:0;background:radial-gradient(ellipse at center,#fffefa 0,#f6f7ee 100%)}.stage canvas{height:560px}.canvas-label{position:absolute;left:25px;top:20px;font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;pointer-events:none}.canvas-tools{position:absolute;right:18px;top:16px;display:flex;gap:7px}.canvas-tools button{background:#fffef9d9;padding:7px 10px;font-size:10px}.canvas-foot{position:absolute;bottom:18px;left:25px;right:25px;display:flex;justify-content:space-between;gap:18px;font:10px var(--mono);color:var(--muted);pointer-events:none}.color-key{display:flex;align-items:center;gap:7px;white-space:nowrap}.gradient{width:88px;height:5px;border-radius:5px;background:linear-gradient(90deg,#177e80,#71aa9b,#dadca5,#e18249)}.controls{padding:25px 23px;border-left:1px solid var(--rule);display:flex;flex-direction:column;gap:20px}.control-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.selection-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.readout{font:12px var(--mono);color:var(--teal);overflow-wrap:anywhere}.large-readout{font-size:23px;line-height:1.2;letter-spacing:-.05em}.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:5px}.rule{height:1px;background:var(--rule)}.mini-metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px}.metric{font:21px var(--mono);letter-spacing:-.05em}.metric-caption{font-size:10px;color:var(--muted);line-height:1.4;margin-top:4px}.axis-share{display:flex;height:8px;gap:2px;border-radius:3px;overflow:hidden;margin:8px 0}.axis-share span{min-width:0;transition:width .2s}.axis-labels{display:flex;gap:9px;flex-wrap:wrap;font:10px var(--mono);color:var(--muted)}.status-dot{width:5px;height:5px;border-radius:50%;display:inline-block;background:var(--teal);margin-right:5px}.panel-caption{padding:15px 22px;border-top:1px solid var(--rule);font-size:11px;line-height:1.65;color:var(--muted);display:flex;justify-content:space-between;gap:22px}.panel-caption p{margin:0}.comparison-link{color:var(--teal);white-space:nowrap}.transfer-toolbar{padding:20px 22px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:1.6fr auto 1fr 1fr;align-items:end;gap:18px}.transfer-toolbar button{height:40px}.transfer-views{display:grid;grid-template-columns:1fr 1fr}.transfer-view{position:relative;min-width:0;padding:23px 24px 10px}.transfer-view:first-child{border-right:1px solid var(--rule)}.view-heading{display:flex;align-items:start;justify-content:space-between;gap:14px}.view-heading h3{font-size:24px;letter-spacing:-.035em}.view-kicker{font:10px var(--mono);color:var(--muted);text-transform:uppercase;margin-bottom:6px}.view-meta{font:10px var(--mono);color:var(--muted);padding-top:25px}.transfer-view canvas{height:370px}.view-help{font-size:10px;color:var(--muted);margin:2px 0 10px;min-height:16px}.transfer-bottom{display:grid;grid-template-columns:1.2fr 1fr auto;gap:28px;align-items:center;border-top:1px solid var(--rule);padding:20px 24px}.selection-card{display:flex;align-items:center;gap:13px;font:11px var(--mono);line-height:1.7;overflow-wrap:anywhere}.swatch{width:36px;height:36px;flex-shrink:0;border-radius:8px;border:1px solid #0001}.rank-line{display:flex;justify-content:space-between;align-items:center;gap:12px}.small-button{font-size:10px;padding:7px 10px}.mapping-note{margin-top:17px;display:flex;gap:12px;font-size:12px;color:var(--muted);max-width:950px}.note-mark{color:var(--teal);font:17px Georgia,serif}.construction{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:20px}.construction-card{border:1px solid var(--rule);border-radius:12px;padding:23px;background:#f8f8f0}.construction-card canvas{height:190px;margin:4px 0 16px}.construction-card h3{font-size:18px;margin-bottom:10px}.construction-card p{font-size:12px;color:var(--muted);line-height:1.65;margin:0}.construction-kicker{font:10px var(--mono);color:var(--teal);text-transform:uppercase;letter-spacing:.05em}.construction-rule{display:flex;gap:30px;margin-top:23px;align-items:start;border-left:2px solid var(--orange);padding:2px 0 2px 20px}.construction-rule strong{font-size:13px;min-width:170px}.construction-rule p{font-size:12px;color:var(--muted);margin:0;max-width:780px}.evidence-toolbar{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--rule)}.evidence-toolbar h3{font-size:17px}.evidence-toolbar select{width:130px}.table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}th{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650;white-space:nowrap;padding:16px 17px;border-bottom:1px solid var(--rule)}td{padding:16px 17px;border-bottom:1px solid #e9ece2;white-space:nowrap}tr:last-child td{border:0}th:first-child,td:first-child{padding-left:24px}tr.loom-row{background:#edf2e8}.family-name{font-size:13px;font-weight:650}.grid-size{font:10px var(--mono);color:var(--muted);margin-top:3px}.mono{font-family:var(--mono)}.gap-bar{display:flex;gap:10px;align-items:center}.bar-track{width:95px;height:6px;background:#e4e8db;border-radius:10px;overflow:hidden}.bar-fill{height:100%;background:#819a84;min-width:2px;border-radius:10px}.loom-row .bar-fill{background:var(--teal)}.metric-definition{padding:20px 23px;font-size:11px;color:var(--muted);line-height:1.75;border-top:1px solid var(--rule)}.metric-definition strong{color:var(--ink);font-weight:600}.disclosure{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.disclosure h3{font-size:16px;margin-bottom:9px}.disclosure p{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:0}.footer{display:flex;justify-content:space-between;gap:24px;padding:30px 0 38px;border-top:1px solid var(--rule);color:var(--muted);font:10px var(--mono)}.error{margin:25px 0;padding:22px;border:1px solid #d7a99c;background:#fff0e9;color:#813e2e;border-radius:10px;font-size:13px}.error[hidden]{display:none}.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)}.noscript{padding:30px;background:#fff0e9}.accent-text{color:var(--teal)}
+    .transfer-measures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;border-top:1px solid var(--rule);padding:21px 24px;background:#f1f5ea}.transfer-measures .metric{font-size:24px}.transfer-measures .metric-caption{font-size:10px}.transfer-measure-note{grid-column:1/-1;font-size:10px;color:var(--muted);margin-top:-7px}.transfer-evidence{margin-top:24px}.evidence-toolbar .control-row select{width:160px}.evidence-toolbar>select{width:auto;min-width:180px}.empty-metrics{padding:20px 24px;color:var(--muted);font-size:12px}
+    @media(max-width:1050px){.shell{padding:0 30px}.hero{gap:35px}.laboratory{grid-template-columns:minmax(0,1fr) 250px}.controls{padding:23px 18px}.stage canvas{height:530px}.transfer-toolbar{grid-template-columns:1.6fr auto 1fr;gap:12px}.transfer-toolbar .window-control{grid-column:1/-1;display:flex;align-items:center;gap:15px}.window-control label{margin:0}.window-control select{width:175px}.transfer-view{padding:20px 17px 10px}.transfer-view canvas{height:320px}.transfer-bottom{gap:18px}.section-note{max-width:360px}}
+    @media(max-width:760px){.shell{padding:0 20px}.masthead{padding:20px 0}.brand-sub{display:none}.nav{gap:16px;font-size:11px}.hero{padding:46px 0 28px;grid-template-columns:1fr;gap:24px}h1{font-size:65px}.hero-copy{max-width:540px;font-size:14px}.tagrow{margin-top:17px}.section{padding:28px 0}.section-heading{display:block}.section-note{margin:14px 0 0 30px;max-width:520px}h2{font-size:30px}.laboratory{grid-template-columns:1fr}.stage{padding:10px}.stage canvas{height:430px}.controls{border-left:0;border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:20px}.controls .rule{display:none}.controls .main-family{grid-column:1/-1}.mini-metrics{align-items:start}.panel-caption{display:block}.comparison-link{display:inline-block;margin-top:8px}.transfer-toolbar{grid-template-columns:1fr auto}.transfer-toolbar .field-control{grid-column:1/-1}.transfer-toolbar .window-control{grid-column:1/-1}.transfer-views{grid-template-columns:1fr}.transfer-view:first-child{border-right:0;border-bottom:1px solid var(--rule)}.transfer-view canvas{height:360px}.transfer-bottom{grid-template-columns:1fr auto}.transfer-bottom .selection-card{grid-column:1/-1;grid-row:2}.construction{gap:12px}.construction-card{padding:16px}.construction-card canvas{height:140px}.construction-card h3{font-size:16px}.construction-rule{display:block}.construction-rule strong{display:block;margin-bottom:8px}.disclosure{gap:24px}.footer{font-size:9px}}
+    @media(max-width:480px){.nav a:last-child{display:none}.shell{padding:0 15px}h1{font-size:56px}.stage canvas{height:360px}.canvas-foot{left:17px;right:17px;font-size:9px}.gradient{width:50px}.controls{padding:20px 17px;gap:19px 14px}.construction{grid-template-columns:1fr}.construction-card{display:grid;grid-template-columns:130px 1fr;column-gap:15px;align-items:center}.construction-card canvas{grid-column:1;grid-row:1/4;height:130px;margin:0}.construction-card .construction-kicker{grid-column:2;font-size:9px}.construction-card h3{grid-column:2;margin:6px 0}.construction-card p{grid-column:2;font-size:11px}.disclosure{grid-template-columns:1fr;gap:20px}.transfer-toolbar{padding:17px}.transfer-view canvas{height:315px}.transfer-bottom{padding:17px}.view-meta{font-size:9px}.footer{display:block;line-height:1.9}.footer span{display:block}.section-note{margin-left:28px}}
+    @media(max-width:760px){.evidence-toolbar{align-items:start;gap:16px;flex-wrap:wrap}.evidence-toolbar h3{padding-top:8px}.evidence-toolbar .control-row{flex:1;min-width:240px}.evidence-toolbar .control-row select{width:100%}.transfer-measures{grid-template-columns:1fr 1fr;gap:18px}.transfer-measure-note{margin-top:0}.transfer-measures .metric{font-size:22px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <a class="wordmark" href="#" aria-label="Loom atlas home"><span class="mark" aria-hidden="true"></span>Loom<span class="brand-sub">Space-filling curve atlas</span></a>
+      <nav class="nav" aria-label="Atlas sections"><a href="#laboratory">The curve</a><a href="#transfers">Between dimensions</a><a href="#evidence">Evidence</a></nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div><div class="eyebrow">An experimental construction</div><h1 id="hero-title">One thread.<br><em>Many dimensions.</em></h1></div>
+        <div class="hero-copy"><p>A recursive curve for moving through a grid — and carrying the same samples into another dimension.</p><p><strong>Loom balances which axis leads each scale.</strong> Follow its thread, unfold a volume into an image, and inspect what the mapping preserves.</p><div class="tagrow"><span class="tag accent">Ternary recursion</span><span class="tag">Arbitrary dimensions</span><span class="tag">Provisional novelty</span></div></div>
+      </section>
+      <div id="data-error" class="error" role="alert" hidden></div>
+      <noscript><p class="noscript">This atlas needs JavaScript to draw the embedded curve data. It uses no network services.</p></noscript>
+
+      <section class="section" id="laboratory" aria-labelledby="laboratory-title">
+        <div class="section-heading"><div class="section-title"><span class="section-number">01</span><h2 id="laboratory-title">Follow the thread.</h2></div><p class="section-note">Every point has one rank. Hover to inspect it, click to pin it, or use the rank slider. Drag a 3D view to turn it.</p></div>
+        <div class="panel">
+          <div class="laboratory">
+            <div class="stage"><div id="main-canvas-label" class="canvas-label">Loom / 2 dimensions</div><div class="canvas-tools"><button id="reset-view" type="button" aria-label="Reset 3D camera">Reset view</button><button id="export-png" type="button">Export PNG ↗</button></div><canvas id="main-canvas" tabindex="0" role="img" aria-label="Interactive space-filling curve. Use the rank slider to inspect each point."></canvas><div class="canvas-foot"><span class="color-key"><span>Start</span><span class="gradient"></span><span>End</span></span><span id="main-view-hint">Hover to inspect · click to pin</span></div></div>
+            <aside class="controls" aria-label="Curve controls">
+              <div class="main-family"><label for="curve-family">Construction</label><select id="curve-family"></select></div>
+              <div class="control-row"><div><label for="curve-dimension">Dimensions</label><select id="curve-dimension"></select></div><div><label for="curve-order">Order</label><select id="curve-order"></select></div></div>
+              <div><label for="main-window">Visible rank window</label><select id="main-window"><option value="1">Full curve</option><option value="0.25">25% neighbourhood</option><option value="0.05">5% neighbourhood</option><option value="0.01">1% neighbourhood</option></select><div class="hint">A contiguous part of the thread. The remaining path stays faint.</div></div>
+              <div><div class="selection-title"><label for="main-rank">Selected rank</label><button id="main-unpin" class="small-button" type="button" disabled>Unpin</button></div><div id="main-rank-value" class="readout large-readout">0</div><input id="main-rank" type="range" min="0" max="1" value="0" step="1"><div id="main-coordinate" class="readout">[0, 0]</div><div id="main-selection-hint" class="hint">Ranks begin at zero.</div></div>
+              <div class="rule"></div>
+              <div class="mini-metrics"><div><div id="main-count" class="metric">—</div><div class="metric-caption">unique grid samples</div></div><div><div id="main-jumps" class="metric">—</div><div class="metric-caption">non-unit steps</div></div></div>
+              <div><span class="control-label">Physical steps by axis</span><div id="main-axis-share" class="axis-share"></div><div id="main-axis-labels" class="axis-labels"></div><div class="hint">Axis-role fairness is a scale rule. It does not imply equal step counts.</div></div>
+            </aside>
+          </div>
+          <div class="panel-caption"><p id="main-caption">Loading embedded data…</p><a class="comparison-link" href="#evidence">Compare the measurements ↓</a></div>
+        </div>
+      </section>
+
+      <section class="section" id="transfers" aria-labelledby="transfers-title">
+        <div class="section-heading"><div class="section-title"><span class="section-number">02</span><h2 id="transfers-title">Between dimensions.</h2></div><p class="section-note">Read the source by rank. Write each sample to the same rank in the target. Colors always come from the source coordinates.</p></div>
+        <div class="panel">
+          <div class="transfer-toolbar"><div><label for="transfer-pair">Equal-count mapping</label><select id="transfer-pair"></select></div><button id="transfer-swap" type="button" aria-label="Reverse source and target">⇄ Reverse</button><div class="field-control"><label for="transfer-field">Source signal</label><select id="transfer-field"><option value="rgb">Coordinate color</option><option value="wave">Smooth multi-axis wave</option><option value="sphere">Central sphere / N-ball</option><option value="stripes">First-axis stripes</option></select></div><div class="window-control"><label for="transfer-window">Inspect locality</label><select id="transfer-window"><option value="1">All samples</option><option value="0.25" selected>25% rank window</option><option value="0.05">5% rank window</option><option value="0.01">1% rank window</option></select></div></div>
+          <div class="transfer-views"><div class="transfer-view"><div class="view-heading"><div><div class="view-kicker">Source / sample coordinates</div><h3 id="source-title">3D volume</h3></div><span id="source-meta" class="view-meta"></span></div><canvas id="source-canvas" tabindex="0" role="img" aria-label="Source data. Hover to highlight the same rank in both views."></canvas><div id="source-help" class="view-help"></div></div><div class="transfer-view"><div class="view-heading"><div><div class="view-kicker">Target / same rank, new location</div><h3 id="target-title">2D image</h3></div><span id="target-meta" class="view-meta"></span></div><canvas id="target-canvas" tabindex="0" role="img" aria-label="Target data. Hover to highlight the same rank in both views."></canvas><div id="target-help" class="view-help"></div></div></div>
+          <div class="transfer-bottom"><div><div class="rank-line"><label for="transfer-rank">Shared rank</label><span id="transfer-rank-value" class="readout">0 / 728</span></div><input id="transfer-rank" type="range" min="0" max="728" value="0" step="1"></div><div class="selection-card"><span id="transfer-swatch" class="swatch"></span><div><div id="source-coordinate"></div><div id="target-coordinate"></div></div></div><button id="transfer-unpin" class="small-button" type="button" disabled>Unpin selection</button></div>
+          <div id="transfer-measures" class="transfer-measures" aria-label="Geometric distortion of the selected transfer"><div><div id="transfer-mean-distance" class="metric">—</div><div class="metric-caption">Mean target distance</div></div><div><div id="transfer-p95-distance" class="metric">—</div><div class="metric-caption">95% target distance</div></div><div><div id="transfer-max-distance" class="metric">—</div><div class="metric-caption">Maximum target distance</div></div><div><div id="transfer-neighbor-fraction" class="metric">—</div><div class="metric-caption">Source face neighbors still<br>share a target face</div></div><p id="transfer-measure-note" class="transfer-measure-note">Distances are in target grid cell widths, measured over all source face-neighbor pairs.</p></div>
+          <div class="panel-caption"><p id="field-description"></p><span id="transfer-count" class="mono"></span></div>
+        </div>
+        <div class="mapping-note"><span class="note-mark">↳</span><p>Equal counts make this finite mapping reversible. A nearby pair in the source can still separate in the target. Above three dimensions, parallel coordinates show each axis explicitly; they are not a geometric projection.</p></div>
+      </section>
+
+      <section class="section" id="construction" aria-labelledby="construction-title">
+        <div class="section-heading"><div class="section-title"><span class="section-number">03</span><h2 id="construction-title">A rule at every scale.</h2></div><p class="section-note">These drawings use the actual generated Loom samples. Each refinement adds a layer of ternary cells.</p></div>
+        <div class="construction"><article class="construction-card"><div class="construction-kicker">Order 1 / the route</div><canvas id="construction-1" role="img" aria-label="Loom order one in two dimensions"></canvas><h3>Divide in threes.</h3><p>Split every axis into three. The route visits every child cell, joining through shared faces.</p></article><article class="construction-card"><div class="construction-kicker">Order 2 / the gates</div><canvas id="construction-2" role="img" aria-label="Loom order two in two dimensions"></canvas><h3>Match the corners.</h3><p>Each child enters and leaves at opposite corners. Reflections align its gates with its neighbors.</p></article><article class="construction-card"><div class="construction-kicker">Order 3 / the schedule</div><canvas id="construction-3" role="img" aria-label="Loom order three in two dimensions"></canvas><h3>Share the leading role.</h3><p>Child digits and a used-axis mask choose the next axis order. Unused axes take priority.</p></article></div>
+        <div class="construction-rule"><strong>A balanced schedule,<br>not an isotropy claim.</strong><p>Within each root-aligned block of <em>d</em> recursion levels, every physical axis takes the fastest role once. This is a block rule, not a guarantee for every sliding window. The schedule has <em>d</em> phases; grouping <em>d</em> levels gives self-similarity at scale 3<sup><em>d</em></sup>. It does not promise equal physical steps or optimal locality.</p></div>
+      </section>
+
+      <section class="section" id="evidence" aria-labelledby="evidence-title">
+        <div class="section-heading"><div class="section-title"><span class="section-number">04</span><h2 id="evidence-title">Measure the tradeoffs.</h2></div><p class="section-note">The construction is a candidate, not a claim of superiority. Compare finite samples and inspect the thread behind each row.</p></div>
+        <div class="panel"><div class="evidence-toolbar"><h3>Neighbor separation</h3><div class="control-row"><select id="comparison-dimension" aria-label="Dimensions for comparison"><option value="2">2 dimensions</option><option value="3">3 dimensions</option></select><select id="comparison-resolution" aria-label="Grid size for comparison"><option value="0">Ternary side 27</option><option value="1">Ternary side 81</option></select></div></div><div class="table-scroll"><table id="comparison-table"><caption class="sr-only">Curve measurements. Mean and 95th-percentile gap refer to rank differences between neighboring grid cells.</caption><thead><tr><th scope="col">Construction / grid</th><th scope="col">Samples</th><th scope="col">Non-unit steps</th><th scope="col">Mean gap / ranks</th><th scope="col">Mean / (N − 1)</th><th scope="col">95% gap</th><th scope="col">Max gap</th><th scope="col"><span class="sr-only">Inspect</span></th></tr></thead><tbody id="comparison-body"></tbody></table></div><div class="metric-definition"><strong>What is measured?</strong> For every undirected pair of grid cells that share a face, take the absolute difference of their ranks. Lower gaps keep more spatial neighbors close in the sequence. Normalized mean divides by <span class="mono">N − 1</span>. The 95th percentile uses R7 linear interpolation. These measurements are exhaustive at each listed grid.<br><strong>What is comparable?</strong> Ternary curves use the same grid here. Hilbert and Morton use the nearest available binary grid, with different counts. Normalization helps with scale; it does not make those grids equivalent.</div></div>
+        <div class="panel transfer-evidence"><div class="evidence-toolbar"><h3>What happens to spatial neighbors?</h3><select id="transfer-comparison-direction" aria-label="Direction for dimensional transfer comparison"><option value="3-2">3D side 9 → 2D side 27</option><option value="2-3">2D side 27 → 3D side 9</option></select></div><div class="table-scroll"><table id="transfer-comparison-table"><caption class="sr-only">Same-grid dimensional transfers for each family. All mappings have 729 samples. Distances are in target grid cell widths.</caption><thead><tr><th scope="col">Construction</th><th scope="col">Source edges</th><th scope="col">Mean distance</th><th scope="col">95% distance</th><th scope="col">Max distance</th><th scope="col">Face neighbors retained</th></tr></thead><tbody id="transfer-comparison-body"></tbody></table></div><div class="metric-definition"><strong>A same-grid comparison.</strong> Every family maps the same 729 source cells to the same 729 target cells through its own rank order. We measure Euclidean distance in <strong>target grid cell widths</strong> for every source face-neighbor pair. Retained neighbors have target Manhattan distance exactly one.<br><strong>A finite geometric test.</strong> These synthetic-grid measurements do not promise preservation of every neighborhood, perceptual quality, or performance on an application’s data. Reversing the direction changes the neighbors being measured.</div></div>
+        <div class="disclosure"><div><h3>Novelty remains provisional.</h3><p>Loom combines opposite-corner ternary recursion with a digit-dependent, axis-fair schedule. The claim concerns that specific rule. In 2D it agrees with Coil through side 9 and first differs at side 27. That difference does not establish mathematical novelty against every known curve.</p></div><div><h3>Data, not a second implementation.</h3><p>All paths and metrics are embedded from Rust. This page draws those samples and maps equal ranks. It does not implement another curve generator. The construction does not claim facet consistency: a face of an N-D traversal need not reproduce its lower-dimensional curve.</p></div></div>
+      </section>
+    </main>
+    <footer class="footer"><span>Loom / an experimental space-filling curve</span><span id="dataset-summary">Self-contained atlas · no network required</span></footer>
+  </div>
+  <dialog id="export-dialog" aria-labelledby="export-title" style="width:min(900px,92vw);max-height:92vh;padding:22px;border:1px solid var(--rule);border-radius:14px;background:var(--panel);color:var(--ink)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:20px"><h2 id="export-title" style="font-size:24px">Export the current view</h2><form method="dialog"><button type="submit" aria-label="Close PNG preview">Close</button></form></div>
+    <p style="margin-top:12px">Save the PNG below, or use your browser’s image menu.</p>
+    <a id="export-download" download="loom.png">Download PNG</a>
+    <img id="export-image" alt="PNG export of the selected curve view" style="display:block;width:100%;height:auto;margin-top:16px">
+  </dialog>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const fail = error => {
+      const box = $('data-error');
+      box.textContent = 'The atlas could not load its embedded data. ' + (error instanceof Error ? error.message : String(error));
+      box.hidden = false;
+      window.loomAtlas = Object.freeze({ ready: false, error: box.textContent });
+      document.documentElement.dataset.loomReady = 'error';
+    };
+    try {
+      const DATA = __LOOM_DATA__;
+      if (!DATA || DATA.version !== 1 || !Array.isArray(DATA.curves) || !DATA.curves.length || !Array.isArray(DATA.transfers)) throw new Error('Expected a version 1 curve dataset.');
+      const families = Object.create(null);
+      for (const c of DATA.curves) if (c && typeof c.family === 'string' && typeof c.label === 'string') families[c.family] = c.label;
+      const curves = new Map();
+      for (const c of DATA.curves) {
+        if (!c || typeof c.key !== 'string' || curves.has(c.key) || typeof c.family !== 'string' || !c.family || typeof c.label !== 'string' || !c.label || !Number.isInteger(c.dimension) || c.dimension < 2 || !Number.isInteger(c.order) || c.order < 1 || !Number.isInteger(c.side) || c.side < 2 || !Array.isArray(c.points) || c.points.length !== c.side ** c.dimension) throw new Error('Invalid or duplicate curve entry.');
+        if (!c.points.every(p => Array.isArray(p) && p.length === c.dimension && p.every(v => Number.isInteger(v) && v >= 0 && v < c.side))) throw new Error('Invalid coordinates for ' + c.key + '.');
+        const m = c.metrics;
+        if (!m || !Array.isArray(m.axis_steps) || m.axis_steps.length !== c.dimension || !m.axis_steps.every(v => Number.isFinite(v) && v >= 0) || !['jumps', 'mean_neighbor_gap', 'p95_neighbor_gap', 'max_neighbor_gap'].every(k => Number.isFinite(m[k]) && m[k] >= 0)) throw new Error('Invalid metrics for ' + c.key + '.');
+        curves.set(c.key, c);
+      }
+      const transfers = DATA.transfers.map(t => {
+        if (!t || !curves.has(t.source) || !curves.has(t.target) || curves.get(t.source).points.length !== curves.get(t.target).points.length) throw new Error('A transfer needs two curves with the same number of samples.');
+        return t;
+      });
+      if (!transfers.length) throw new Error('No equal-count transfers were provided.');
+      const transferMetrics = DATA.transfer_metrics === undefined ? [] : DATA.transfer_metrics;
+      if (!Array.isArray(transferMetrics)) throw new Error('Invalid transfer measurements.');
+      for (const m of transferMetrics) {
+        if (!m || !curves.has(m.source) || !curves.has(m.target) || typeof m.family !== 'string' || !Number.isInteger(m.neighbors) || m.neighbors < 0 || !['mean_target_distance','p95_target_distance','max_target_distance','face_neighbor_fraction'].every(k=>Number.isFinite(m[k])&&m[k]>=0) || m.face_neighbor_fraction > 1) throw new Error('Invalid dimensional-transfer measurement.');
+      }
+      const available = DATA.curves.filter(c => c.dimension <= 3);
+      if (!available.length) throw new Error('No 2D or 3D curve is available.');
+      const initial = available.find(c => c.family === 'loom' && c.dimension === 2 && c.order === 3) || available[0];
+      const camera = () => ({yaw: -0.64, pitch: 0.43, zoom: 1});
+      const state = {
+        main: {key: initial.key, rank: Math.floor(initial.points.length * .38), window: 1, pinned: false, camera: camera()},
+        transfer: {index: 0, reversed: false, rank: 0, window: .25, field: 'rgb', pinned: false, sourceCamera: camera(), targetCamera: camera()},
+        comparisonDimension: 2,
+        comparisonResolution: 0,
+        transferComparisonDirection: '3-2'
+      };
+      const views = new Map();
+      const coordinateIndices = new Map();
+      const axisColors = ['#087f78', '#df824c', '#738ea7', '#a58098', '#8d9952', '#ad9670'];
+      const fmt = n => n.toLocaleString('en-US');
+      const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+      const rgba = (color, alpha) => 'rgba(' + color.join(',') + ',' + alpha + ')';
+      const palette = [[23,126,128], [113,170,155], [218,220,165], [225,130,73]];
+      function threadColor(t) {
+        const p = clamp(t, 0, 1) * (palette.length - 1), a = Math.floor(p), b = Math.min(a + 1, palette.length - 1), f = p - a;
+        return palette[a].map((v, i) => Math.round(v + (palette[b][i] - v) * f));
+      }
+      function limits(rank, fraction, n) {
+        const count = Math.max(2, Math.min(n, Math.round(n * fraction)));
+        const start = clamp(Math.round(rank - count / 2), 0, n - count);
+        return {start, end: start + count - 1, count};
+      }
+      function currentTransfer() {
+        const t = transfers[state.transfer.index], reverse = state.transfer.reversed;
+        return {source: curves.get(reverse ? t.target : t.source), target: curves.get(reverse ? t.source : t.target)};
+      }
+      function option(select, label, value) { select.add(new Option(label, value)); }
+      function fillMainControls() {
+        const c = curves.get(state.main.key), familySelect = $('curve-family'), dimensionSelect = $('curve-dimension'), orderSelect = $('curve-order');
+        familySelect.replaceChildren();
+        Object.entries(families).filter(([family]) => available.some(v => v.family === family)).forEach(([family, label]) => option(familySelect, label, family));
+        familySelect.value = c.family;
+        dimensionSelect.replaceChildren();
+        [...new Set(available.filter(v => v.family === c.family).map(v => v.dimension))].sort().forEach(d => option(dimensionSelect, d + 'D', d));
+        dimensionSelect.value = String(c.dimension);
+        orderSelect.replaceChildren();
+        available.filter(v => v.family === c.family && v.dimension === c.dimension).sort((a,b) => a.order-b.order).forEach(v => option(orderSelect, String(v.order), v.order));
+        orderSelect.value = String(c.order);
+        $('main-window').value = String(state.main.window);
+        $('main-rank').max = String(c.points.length - 1);
+        $('main-count').textContent = fmt(c.points.length);
+        $('main-jumps').textContent = fmt(c.metrics.jumps);
+        $('main-canvas-label').textContent = families[c.family] + ' / ' + c.dimension + ' dimensions / order ' + c.order;
+        $('main-caption').textContent = c.side + ' cells per axis · ' + fmt(c.points.length) + ' samples · ' + (c.metrics.jumps === 0 ? 'Every consecutive pair shares a face.' : fmt(c.metrics.jumps) + ' consecutive pairs are not a unit step.') + ' Path colors follow rank.';
+        $('main-view-hint').textContent = c.dimension === 3 ? 'Drag to rotate · scroll to zoom' : 'Hover to inspect · click to pin';
+        $('reset-view').hidden = c.dimension !== 3;
+        $('main-canvas').setAttribute('aria-label', families[c.family] + ', ' + c.dimension + ' dimensions, order ' + c.order + ', ' + fmt(c.points.length) + ' points. Use the rank slider for keyboard inspection.');
+        const sum = c.metrics.axis_steps.reduce((a,b) => a+b, 0);
+        $('main-axis-share').replaceChildren(); $('main-axis-labels').replaceChildren();
+        c.metrics.axis_steps.forEach((v, i) => {
+          const share = sum ? v / sum : 0, bar = document.createElement('span'), label = document.createElement('span');
+          bar.style.width = (share * 100) + '%'; bar.style.background = axisColors[i % axisColors.length]; bar.title = 'Axis ' + (i+1) + ': ' + fmt(v) + ' unit steps';
+          label.textContent = ['x', 'y', 'z'][i] + ' ' + Math.round(share * 100) + '%'; label.style.color = axisColors[i % axisColors.length];
+          $('main-axis-share').append(bar); $('main-axis-labels').append(label);
+        });
+        updateMainReadout();
+      }
+      function updateMainReadout() {
+        const c = curves.get(state.main.key), s = state.main;
+        $('main-rank').value = String(s.rank); $('main-rank-value').textContent = fmt(s.rank);
+        $('main-coordinate').textContent = '[' + c.points[s.rank].join(', ') + ']';
+        $('main-selection-hint').textContent = (s.pinned ? 'Pinned. Unpin to inspect with hover.' : 'of ' + fmt(c.points.length - 1) + ' · zero-based ranks');
+        $('main-unpin').disabled = !s.pinned;
+      }
+      function selectCurve(key) {
+        const c = curves.get(key);
+        if (!c || c.dimension > 3) throw new Error('Choose an available 2D or 3D curve.');
+        const previous = curves.get(state.main.key), ratio = state.main.rank / Math.max(1, previous.points.length - 1);
+        if (c.dimension !== previous.dimension) state.main.window = c.dimension === 3 ? .25 : 1;
+        state.main.key = key; state.main.rank = Math.round(ratio * (c.points.length - 1)); state.main.pinned = false;
+        fillMainControls(); scheduleRender();
+      }
+      function chooseMain() {
+        const family = $('curve-family').value, dimension = Number($('curve-dimension').value), order = Number($('curve-order').value);
+        const candidates = available.filter(c => c.family === family), sameDimension = candidates.filter(c => c.dimension === dimension);
+        const c = sameDimension.find(c => c.order === order) || sameDimension.reduce((best, next) => !best || Math.abs(next.order - order) < Math.abs(best.order - order) ? next : best, null) || candidates[0];
+        selectCurve(c.key);
+      }
+      function updateTransferControls() {
+        const {source, target} = currentTransfer(), s = state.transfer, n = source.points.length;
+        s.rank = clamp(s.rank, 0, n - 1);
+        for (const [i, item] of Array.from($('transfer-pair').options).entries()) {
+          item.textContent = i === s.index && s.reversed
+            ? source.dimension + 'D → ' + target.dimension + 'D · ' + fmt(n) + ' cells (reversed)'
+            : transfers[i].label;
+        }
+        $('transfer-pair').value = String(s.index); $('transfer-field').value = s.field; $('transfer-window').value = String(s.window);
+        $('transfer-swap').textContent = s.reversed ? '⇄ Restore' : '⇄ Reverse';
+        $('transfer-rank').max = String(n - 1);
+        for (const [name, c] of [['source', source], ['target', target]]) {
+          $(name + '-title').textContent = c.dimension === 2 ? '2D image' : c.dimension === 3 ? '3D volume' : c.dimension + 'D parallel coordinates';
+          $(name + '-meta').textContent = c.side + '^' + c.dimension + ' · ' + fmt(c.points.length) + ' samples';
+          $(name + '-help').textContent = c.dimension === 2 ? 'Each square is one sample. Hover to link; click to pin.' : c.dimension === 3 ? 'Depth-sorted samples. Drag to rotate; hover to link.' : 'One vertical axis per dimension. Each line is one sample.';
+        }
+        const descriptions = {
+          rgb: 'Coordinate color: axes 1, 2, and 3 control red, green, and blue. ' + (source.dimension === 2 ? 'The absent third channel is fixed at its midpoint.' : source.dimension > 3 ? 'Higher axes do not affect this color; choose the multi-axis wave to include them.' : 'Every source coordinate has a unique RGB color.'),
+          wave: 'Smooth multi-axis wave: the mean of phase-shifted sine waves, one per source axis. Every source dimension contributes.',
+          sphere: 'Central sphere / N-ball: color encodes distance from the source center, with a marked radius of 0.35 in normalized coordinates.',
+          stripes: 'First-axis stripes: six bands along source axis 1. The target shows where this simple structure lands.'
+        };
+        $('field-description').textContent = descriptions[s.field];
+        $('transfer-count').textContent = fmt(n) + ' ↔ ' + fmt(n) + ' samples';
+        const measurement = transferMetrics.find(m=>m.source===source.key&&m.target===target.key);
+        $('transfer-mean-distance').textContent = measurement ? measurement.mean_target_distance.toFixed(2) : '—';
+        $('transfer-p95-distance').textContent = measurement ? measurement.p95_target_distance.toFixed(2) : '—';
+        $('transfer-max-distance').textContent = measurement ? measurement.max_target_distance.toFixed(2) : '—';
+        $('transfer-neighbor-fraction').textContent = measurement ? (measurement.face_neighbor_fraction*100).toFixed(1)+'%' : '—';
+        $('transfer-measure-note').textContent = measurement ? 'All '+fmt(measurement.neighbors)+' source face-neighbor pairs · Euclidean distance in target grid cell widths · full-grid measurements, independent of the visible window or color field.' : 'Transfer measurements were not included for this direction.';
+        updateTransferReadout();
+      }
+      function sampleColor(point, side, field) {
+        const q = point.map(v => v / Math.max(1, side - 1));
+        if (field === 'rgb') return [q[0], q[1], q.length > 2 ? q[2] : .5].map(v => Math.round(35 + v * 190));
+        if (field === 'wave') return threadColor(.5 + .5 * q.reduce((sum, v, i) => sum + Math.sin(2 * Math.PI * (v + i / q.length)), 0) / q.length);
+        if (field === 'stripes') return Math.floor(q[0] * 5.999) % 2 ? [219,133,78] : [38,133,129];
+        const radius = Math.sqrt(q.reduce((sum, v) => sum + (v - .5) ** 2, 0));
+        if (Math.abs(radius - .35) < .6 / side) return [221,126,70];
+        return radius <= .35 ? threadColor(.15 + .4 * radius / .35) : [208,215,202];
+      }
+      function updateTransferReadout() {
+        const {source, target} = currentTransfer(), s = state.transfer;
+        $('transfer-rank').value = String(s.rank); $('transfer-rank-value').textContent = fmt(s.rank) + ' / ' + fmt(source.points.length - 1);
+        $('source-coordinate').textContent = 'Source [' + source.points[s.rank].join(', ') + ']';
+        $('target-coordinate').textContent = 'Target [' + target.points[s.rank].join(', ') + ']';
+        $('transfer-swatch').style.background = rgba(sampleColor(source.points[s.rank], source.side, s.field), 1);
+        $('transfer-unpin').disabled = !s.pinned;
+      }
+      function selectTransfer(index, reversed = false) {
+        if (!Number.isInteger(index) || index < 0 || index >= transfers.length) throw new Error('Unknown transfer.');
+        state.transfer.index = index; state.transfer.reversed = reversed; state.transfer.pinned = false;
+        const {source} = currentTransfer(); state.transfer.rank = Math.floor((source.points.length - 1) * .38);
+        if (source.dimension > 3 && state.transfer.field === 'rgb') state.transfer.field = 'wave';
+        updateTransferControls(); scheduleRender();
+      }
+      function fitCanvas(canvas, background = '#fbfcf5') {
+        const rect = canvas.getBoundingClientRect(), width = Math.max(1, rect.width), height = Math.max(1, rect.height), dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pxw = Math.round(width * dpr), pxh = Math.round(height * dpr);
+        if (canvas.width !== pxw || canvas.height !== pxh) { canvas.width = pxw; canvas.height = pxh; }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('This browser does not support a 2D canvas.');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
+        if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, width, height); }
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        return {ctx, width, height};
+      }
+      function project3(point, side, width, height, cam) {
+        const [x,y,z] = point.map(v => v / Math.max(1, side - 1) - .5), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const rx = cy*x + sy*z, rz = -sy*x + cy*z, ry = cp*y - sp*rz, depth = sp*y + cp*rz;
+        const perspective = 3.7 / (3.7 + depth), scale = Math.min(width, height) * .66 * cam.zoom;
+        return [width/2 + rx * scale * perspective, height/2 - ry * scale * perspective, depth];
+      }
+      function drawBox(ctx, c, width, height, cam) {
+        const n = c.side - 1, corners = [[0,0,0],[n,0,0],[0,n,0],[n,n,0],[0,0,n],[n,0,n],[0,n,n],[n,n,n]], p = corners.map(v => project3(v, c.side, width, height, cam));
+        ctx.strokeStyle = '#cad4c3'; ctx.lineWidth = .75;
+        [[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]].forEach(([a,b]) => {ctx.beginPath();ctx.moveTo(p[a][0],p[a][1]);ctx.lineTo(p[b][0],p[b][1]);ctx.stroke();});
+        const origin = p[0];
+        [[1,'x',0],[2,'y',1],[4,'z',2]].forEach(([i,label,color]) => {
+          const end = p[i];ctx.strokeStyle = axisColors[color];ctx.lineWidth = 1.4;ctx.beginPath();ctx.moveTo(origin[0],origin[1]);ctx.lineTo(end[0],end[1]);ctx.stroke();
+          const dx = end[0]-width/2, dy = end[1]-height/2, norm = Math.hypot(dx,dy)||1;
+          ctx.fillStyle = axisColors[color];ctx.font = '11px ui-monospace,monospace';ctx.textAlign = 'center';ctx.textBaseline='middle';ctx.fillText(label, end[0]+dx/norm*14, end[1]+dy/norm*14);
+        });
+      }
+      function marker(ctx, x, y, radius = 5) {
+        ctx.fillStyle = '#fffef9';ctx.strokeStyle = '#243e37';ctx.lineWidth = 2;
+        ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#e28145';ctx.beginPath();ctx.arc(x,y,Math.max(1.6,radius*.38),0,Math.PI*2);ctx.fill();
+      }
+      function squareGeometry(c, width, height, inset = 42) {
+        const size = Math.max(1, Math.min(width, height) - inset * 2), cell = size / c.side;
+        return {size, cell, left: (width-size)/2, top: (height-size)/2};
+      }
+      function drawPath(canvas, c, selection, mini = false) {
+        const {ctx,width,height} = fitCanvas(canvas, mini ? '#f8f8f0' : '#f9fbf4'), n=c.points.length, range=limits(selection.rank, selection.window, n);
+        let projected, geometry;
+        if (c.dimension === 3) {drawBox(ctx,c,width,height,selection.camera); projected=c.points.map(p=>project3(p,c.side,width,height,selection.camera));}
+        else {
+          geometry=squareGeometry(c,width,height,mini?12:50);
+          const {cell,left,top,size}=geometry;
+          if (!mini) {
+            ctx.strokeStyle='#e2e7d9';ctx.lineWidth=.6;
+            const interval=c.side>35?Math.max(1,Math.round(c.side/9)):1;
+            for(let i=0;i<=c.side;i+=interval){ctx.beginPath();ctx.moveTo(left+i*cell,top);ctx.lineTo(left+i*cell,top+size);ctx.moveTo(left,top+i*cell);ctx.lineTo(left+size,top+i*cell);ctx.stroke();}
+            ctx.fillStyle='#869184';ctx.font='10px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText('x',left+size+15,top+size/2);ctx.fillText('y',left+size/2,top-15);
+          }
+          projected=c.points.map(p=>[left+(p[0]+.5)*cell,top+(c.side-p[1]-.5)*cell,0]);
+        }
+        const lineWidth=c.dimension===3?Math.max(.8,Math.min(2.7,160/c.side**2)):Math.max(.65,Math.min(mini?3.2:4,geometry.cell*.3));
+        const segments=[];
+        for(let i=1;i<n;i++)segments.push({i,depth:(projected[i-1][2]+projected[i][2])/2});
+        if(c.dimension===3)segments.sort((a,b)=>b.depth-a.depth);
+        for(const pass of [false,true]) {
+          ctx.lineWidth=pass?lineWidth:Math.max(.5,lineWidth*.55);
+          for(const seg of segments){const i=seg.i,active=i>=range.start&&i<=range.end+1;if(active!==pass)continue;const a=projected[i-1],b=projected[i];ctx.strokeStyle=pass?rgba(threadColor(i/(n-1)),c.dimension===3?.89:1):'#d3ddce';ctx.globalAlpha=pass?1:.30;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+        }
+        ctx.globalAlpha=1;
+        if(!mini){
+          const selected=projected[selection.rank];marker(ctx,selected[0],selected[1],c.dimension===3?5:Math.max(4,Math.min(7,geometry.cell*.42)));
+          if(geometry){const start=projected[0],end=projected[n-1];ctx.fillStyle=rgba(threadColor(0),1);ctx.beginPath();ctx.arc(start[0],start[1],Math.max(2,lineWidth),0,Math.PI*2);ctx.fill();ctx.fillStyle=rgba(threadColor(1),1);ctx.beginPath();ctx.arc(end[0],end[1],Math.max(2,lineWidth),0,Math.PI*2);ctx.fill();}
+          views.set(canvas.id,{c,projected,geometry,range,kind:'main'});
+        }
+      }
+      function rankIndex(c) {
+        if(!coordinateIndices.has(c.key)){const map=new Map();c.points.forEach((p,i)=>map.set(p.join(','),i));coordinateIndices.set(c.key,map);}return coordinateIndices.get(c.key);
+      }
+      function drawTransfer(canvas,c,source,cam) {
+        const {ctx,width,height}=fitCanvas(canvas),s=state.transfer,n=c.points.length,range=limits(s.rank,s.window,n),colors=source.points.map(p=>sampleColor(p,source.side,s.field));
+        let projected,geometry;
+        if(c.dimension===2){
+          geometry=squareGeometry(c,width,height,24);const {left,top,cell,size}=geometry;
+          projected=c.points.map(p=>[left+(p[0]+.5)*cell,top+(c.side-p[1]-.5)*cell,0]);
+          for(let i=0;i<n;i++){const active=i>=range.start&&i<=range.end;ctx.fillStyle=rgba(colors[i],active?1:.18);ctx.fillRect(projected[i][0]-cell/2,projected[i][1]-cell/2,cell+.12,cell+.12);}
+          if(c.side<=32){ctx.strokeStyle='#fffef933';ctx.lineWidth=.5;for(let i=0;i<=c.side;i++){ctx.beginPath();ctx.moveTo(left+i*cell,top);ctx.lineTo(left+i*cell,top+size);ctx.moveTo(left,top+i*cell);ctx.lineTo(left+size,top+i*cell);ctx.stroke();}}
+          const p=projected[s.rank];ctx.strokeStyle='#fffef9';ctx.lineWidth=4;ctx.strokeRect(p[0]-cell/2,p[1]-cell/2,cell,cell);ctx.strokeStyle='#263f37';ctx.lineWidth=1.6;ctx.strokeRect(p[0]-cell/2,p[1]-cell/2,cell,cell);if(cell<7)marker(ctx,p[0],p[1],4);
+        }else if(c.dimension===3){
+          drawBox(ctx,c,width,height,cam);projected=c.points.map(p=>project3(p,c.side,width,height,cam));
+          const depthOrder=projected.map((p,i)=>({i,z:p[2]})).sort((a,b)=>b.z-a.z),radius=clamp(Math.min(width,height)*.19/c.side*cam.zoom,1.2,8);
+          for(const {i} of depthOrder){const p=projected[i],active=i>=range.start&&i<=range.end;ctx.fillStyle=rgba(colors[i],active?.91:.075);ctx.beginPath();ctx.arc(p[0],p[1],radius,0,Math.PI*2);ctx.fill();if(active&&radius>3){ctx.strokeStyle='#fffef955';ctx.lineWidth=.5;ctx.stroke();}}
+          const p=projected[s.rank];marker(ctx,p[0],p[1],radius+3);
+        }else{
+          const left=35,right=width-35,top=41,bottom=height-34,step=(right-left)/(c.dimension-1);
+          geometry={left,right,top,bottom,step};projected=c.points.map(p=>p.map((v,i)=>[left+i*step,bottom-v/(c.side-1)*(bottom-top)]));
+          ctx.font='10px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+          for(let axis=0;axis<c.dimension;axis++){const x=left+axis*step;ctx.strokeStyle='#c9d2c1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();ctx.fillStyle=axisColors[axis%axisColors.length];ctx.fillText('x'+(axis+1),x,top-24);ctx.fillStyle='#899483';ctx.fillText(String(c.side-1),x,top-10);ctx.fillText('0',x,bottom+14);}
+          function line(i,alpha,width){ctx.strokeStyle=rgba(colors[i],alpha);ctx.lineWidth=width;ctx.beginPath();projected[i].forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();}
+          const faintStride=Math.max(1,Math.ceil(n/100));for(let i=0;i<n;i+=faintStride)if(i<range.start||i>range.end)line(i,.035,.7);
+          const stride=Math.max(1,Math.ceil(range.count/500));for(let i=range.start;i<=range.end;i+=stride)line(i,range.count>100?.12:.30,1);
+          line(s.rank,1,2.6);projected[s.rank].forEach(p=>marker(ctx,p[0],p[1],4));
+          ctx.fillStyle='#788674';ctx.textAlign='left';ctx.font='9px ui-monospace,monospace';ctx.fillText(stride>1?'Display subsample: every '+stride+'th rank in window':'Each line links one sample across its axes',left,height-5);
+        }
+        views.set(canvas.id,{c,projected,geometry,range,kind:'transfer'});
+      }
+      function drawComparisons() {
+        const dimension=state.comparisonDimension,preferred=(dimension===2?3:2)+state.comparisonResolution,targetSide=3**preferred;
+        [...$('comparison-resolution').options].forEach((o,i)=>{o.textContent='Ternary side '+3**((dimension===2?3:2)+i);});
+        const rows=Object.keys(families).map(f=>available.filter(c=>c.family===f&&c.dimension===dimension).sort((a,b)=>Math.abs(Math.log(a.side/targetSide))-Math.abs(Math.log(b.side/targetSide)))[0]).filter(Boolean);
+        const maxMean=Math.max(...rows.map(c=>c.metrics.mean_neighbor_gap/(c.points.length-1)),.0001);
+        const body=$('comparison-body');body.replaceChildren();
+        for(const c of rows){
+          const tr=document.createElement('tr');if(c.family==='loom')tr.className='loom-row';
+          const name=document.createElement('td'),title=document.createElement('div'),grid=document.createElement('div');title.className='family-name';title.textContent=families[c.family];grid.className='grid-size';grid.textContent=Array(c.dimension).fill(c.side).join(' × ')+' · order '+c.order;name.append(title,grid);tr.append(name);
+          const add=(value,cls='mono')=>{const td=document.createElement('td');td.className=cls;td.textContent=value;tr.append(td);return td;};
+          add(fmt(c.points.length));add(fmt(c.metrics.jumps));add(c.metrics.mean_neighbor_gap.toFixed(2));
+          const normalized=c.metrics.mean_neighbor_gap/(c.points.length-1),barCell=document.createElement('td'),bar=document.createElement('div'),track=document.createElement('div'),fill=document.createElement('div'),value=document.createElement('span');bar.className='gap-bar';track.className='bar-track';fill.className='bar-fill';fill.style.width=(normalized/maxMean*100)+'%';value.className='mono';value.textContent=(normalized*100).toFixed(2)+'%';track.append(fill);bar.append(track,value);barCell.append(bar);tr.append(barCell);
+          add(fmt(c.metrics.p95_neighbor_gap));add(fmt(c.metrics.max_neighbor_gap));const action=document.createElement('td'),button=document.createElement('button');button.className='small-button';button.type='button';button.textContent='Inspect ↗';button.setAttribute('aria-label','Inspect '+families[c.family]+' in '+dimension+' dimensions');button.addEventListener('click',()=>{selectCurve(c.key);$('laboratory').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});action.append(button);tr.append(action);body.append(tr);
+        }
+      }
+      function drawTransferComparison() {
+        const [sourceDimension,targetDimension]=state.transferComparisonDirection.split('-').map(Number),sourceSide=sourceDimension===3?9:27,targetSide=targetDimension===3?9:27;
+        const rows=transferMetrics.filter(m=>{const source=curves.get(m.source),target=curves.get(m.target);return source.dimension===sourceDimension&&target.dimension===targetDimension&&source.side===sourceSide&&target.side===targetSide;});
+        const body=$('transfer-comparison-body');body.replaceChildren();
+        for(const m of rows){
+          const tr=document.createElement('tr');if(m.family==='loom')tr.className='loom-row';
+          const values=[families[m.family]||m.family,fmt(m.neighbors),m.mean_target_distance.toFixed(2),m.p95_target_distance.toFixed(2),m.max_target_distance.toFixed(2),(m.face_neighbor_fraction*100).toFixed(1)+'%'];
+          values.forEach((value,i)=>{const td=document.createElement('td');td.className=i===0?'family-name':'mono';td.textContent=value;tr.append(td);});body.append(tr);
+        }
+        if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.className='empty-metrics';td.textContent='This dataset does not include transfer measurements for this direction.';tr.append(td);body.append(tr);}
+      }
+      let pending=false;
+      function scheduleRender(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderViews();}catch(error){fail(error);}});}
+      function renderViews(){
+        drawPath($('main-canvas'),curves.get(state.main.key),state.main);
+        const {source,target}=currentTransfer();drawTransfer($('source-canvas'),source,source,state.transfer.sourceCamera);drawTransfer($('target-canvas'),target,source,state.transfer.targetCamera);
+      }
+      function renderConstruction(){for(let order=1;order<=3;order++){const c=DATA.curves.find(v=>v.family==='loom'&&v.dimension===2&&v.order===order),canvas=$('construction-'+order);if(c)drawPath(canvas,c,{rank:0,window:1},true);else{const {ctx,width,height}=fitCanvas(canvas);ctx.fillStyle='#687570';ctx.textAlign='center';ctx.fillText('Order '+order+' not included',width/2,height/2);}}}
+      function inspectRank(kind,rank,pin=false){
+        const s=kind==='main'?state.main:state.transfer,n=kind==='main'?curves.get(state.main.key).points.length:currentTransfer().source.points.length;
+        if(!Number.isFinite(rank))throw new Error('Rank must be a finite number.');s.rank=clamp(Math.round(rank),0,n-1);if(pin)s.pinned=true;
+        if(kind==='main')updateMainReadout();else updateTransferReadout();scheduleRender();
+      }
+      function nearestRank(canvas,x,y){
+        const v=views.get(canvas.id);if(!v)return null;
+        if(v.c.dimension===2){const g=v.geometry,px=Math.floor((x-g.left)/g.cell),py=v.c.side-1-Math.floor((y-g.top)/g.cell);if(px<0||py<0||px>=v.c.side||py>=v.c.side)return null;return rankIndex(v.c).get(px+','+py)??null;}
+        let nearest=null,best=15**2;
+        if(v.c.dimension===3){for(let i=v.range.start;i<=v.range.end;i++){const p=v.projected[i],distance=(p[0]-x)**2+(p[1]-y)**2;if(distance<best){best=distance;nearest=i;}}}
+        else{const g=v.geometry;if(x<g.left-8||x>g.right+8||y<g.top-10||y>g.bottom+10)return null;const column=clamp(Math.floor((x-g.left)/g.step),0,v.c.dimension-2),t=clamp((x-g.left-column*g.step)/g.step,0,1);for(let i=v.range.start;i<=v.range.end;i++){const points=v.projected[i],py=points[column][1]*(1-t)+points[column+1][1]*t,distance=(py-y)**2;if(distance<best){best=distance;nearest=i;}}}
+        return nearest;
+      }
+      function bindCanvas(canvas,kind,cameraForView){
+        let drag=null;
+        const coords=event=>{const r=canvas.getBoundingClientRect();return [event.clientX-r.left,event.clientY-r.top];};
+        canvas.addEventListener('pointerdown',event=>{if(event.button!==0)return;const [x,y]=coords(event);drag={x,y,lastX:x,lastY:y,moved:false,pointer:event.pointerId};canvas.setPointerCapture(event.pointerId);});
+        canvas.addEventListener('pointermove',event=>{
+          const [x,y]=coords(event),v=views.get(canvas.id),s=kind==='main'?state.main:state.transfer;
+          if(drag&&v&&v.c.dimension===3){if(Math.hypot(x-drag.x,y-drag.y)>3)drag.moved=true;if(drag.moved){const cam=cameraForView();cam.yaw+=(x-drag.lastX)*.009;cam.pitch=clamp(cam.pitch+(y-drag.lastY)*.009,-1.4,1.4);scheduleRender();}drag.lastX=x;drag.lastY=y;return;}
+          if(!s.pinned&&!drag){const rank=nearestRank(canvas,x,y);if(rank!==null&&rank!==s.rank)inspectRank(kind,rank);}
+        });
+        canvas.addEventListener('pointerup',event=>{if(!drag)return;const moved=drag.moved;drag=null;if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);if(!moved){const [x,y]=coords(event),rank=nearestRank(canvas,x,y);if(rank!==null)inspectRank(kind,rank,true);}});
+        canvas.addEventListener('pointercancel',()=>{drag=null;});
+        canvas.addEventListener('wheel',event=>{const v=views.get(canvas.id);if(!v||v.c.dimension!==3)return;event.preventDefault();const cam=cameraForView();cam.zoom=clamp(cam.zoom*Math.exp(-event.deltaY*.001),.55,1.65);scheduleRender();},{passive:false});
+        canvas.addEventListener('keydown',event=>{const s=kind==='main'?state.main:state.transfer;if(event.key==='Escape'){s.pinned=false;if(kind==='main')updateMainReadout();else updateTransferReadout();}else if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const n=kind==='main'?curves.get(state.main.key).points.length:currentTransfer().source.points.length;inspectRank(kind,event.key==='Home'?0:event.key==='End'?n-1:s.rank+(event.key==='ArrowRight'?1:-1),true);}});
+      }
+      $('curve-family').addEventListener('change',chooseMain);$('curve-dimension').addEventListener('change',chooseMain);$('curve-order').addEventListener('change',chooseMain);
+      $('main-rank').addEventListener('input',()=>{state.main.pinned=false;inspectRank('main',Number($('main-rank').value));});
+      $('main-window').addEventListener('change',()=>{state.main.window=Number($('main-window').value);scheduleRender();});
+      $('main-unpin').addEventListener('click',()=>{state.main.pinned=false;updateMainReadout();});
+      $('reset-view').addEventListener('click',()=>{state.main.camera=camera();scheduleRender();});
+      $('export-png').addEventListener('click',()=>{try{const png=$('main-canvas').toDataURL('image/png');$('export-image').src=png;$('export-download').download=state.main.key+'.png';$('export-download').href=png;$('export-dialog').showModal();}catch(error){fail(error);}});
+      transfers.forEach((t,i)=>option($('transfer-pair'),t.label||t.source+' → '+t.target,i));
+      $('transfer-pair').addEventListener('change',()=>selectTransfer(Number($('transfer-pair').value)));
+      $('transfer-swap').addEventListener('click',()=>{state.transfer.reversed=!state.transfer.reversed;state.transfer.pinned=false;updateTransferControls();scheduleRender();});
+      $('transfer-field').addEventListener('change',()=>{state.transfer.field=$('transfer-field').value;updateTransferControls();scheduleRender();});
+      $('transfer-window').addEventListener('change',()=>{state.transfer.window=Number($('transfer-window').value);scheduleRender();});
+      $('transfer-rank').addEventListener('input',()=>{state.transfer.pinned=false;inspectRank('transfer',Number($('transfer-rank').value));});
+      $('transfer-unpin').addEventListener('click',()=>{state.transfer.pinned=false;updateTransferReadout();});
+      $('comparison-dimension').addEventListener('change',()=>{state.comparisonDimension=Number($('comparison-dimension').value);drawComparisons();});
+      $('comparison-resolution').addEventListener('change',()=>{state.comparisonResolution=Number($('comparison-resolution').value);drawComparisons();});
+      $('transfer-comparison-direction').addEventListener('change',()=>{state.transferComparisonDirection=$('transfer-comparison-direction').value;drawTransferComparison();});
+      bindCanvas($('main-canvas'),'main',()=>state.main.camera);bindCanvas($('source-canvas'),'transfer',()=>state.transfer.sourceCamera);bindCanvas($('target-canvas'),'transfer',()=>state.transfer.targetCamera);
+      const onResize=()=>{scheduleRender();renderConstruction();};
+      if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(onResize);['main-canvas','source-canvas','target-canvas','construction-1','construction-2','construction-3'].forEach(id=>observer.observe($(id)));}else window.addEventListener('resize',onResize);
+      fillMainControls();selectTransfer(0);drawComparisons();drawTransferComparison();renderConstruction();renderViews();
+      $('dataset-summary').textContent=DATA.curves.length+' curve samples · '+transfers.length+' mappings · fully offline';
+      window.loomAtlas=Object.freeze({
+        ready:true,
+        getState:()=>JSON.parse(JSON.stringify({main:state.main,transfer:{...state.transfer,source:currentTransfer().source.key,target:currentTransfer().target.key},comparisonDimension:state.comparisonDimension,comparisonResolution:state.comparisonResolution,transferComparisonDirection:state.transferComparisonDirection})),
+        dataSummary:()=>DATA.curves.map(c=>({key:c.key,family:c.family,dimension:c.dimension,order:c.order,side:c.side,count:c.points.length,jumps:c.metrics.jumps})),
+        selectCurve,
+        selectTransfer,
+        selectRank:(kind,rank)=>{if(kind!=='main'&&kind!=='transfer')throw new Error('View must be main or transfer.');inspectRank(kind,rank,true);},
+        render:()=>{renderViews();renderConstruction();drawComparisons();drawTransferComparison();},
+        validate:()=>({version:DATA.version,curves:curves.size,transfers:transfers.length,transferMeasurements:transferMetrics.length,equalCounts:transfers.every(t=>curves.get(t.source).points.length===curves.get(t.target).points.length),networkRequired:false})
+      });
+      document.documentElement.dataset.loomReady='true';
+    }catch(error){fail(error);}
+  })();
+  </script>
+</body>
+</html>

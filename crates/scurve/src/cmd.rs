@@ -5,7 +5,7 @@
 
 use std::{fs::File, ops::Range, path::Path};
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Result, bail};
 use gif::{Encoder, Frame, Repeat};
 use spacecurve::{DefaultIndex, curve_from_name, registry};
 
@@ -118,64 +118,12 @@ pub struct SnakeOptions<'a> {
 /// Find the smallest curve dimension ≥ `requested_side` that satisfies the
 /// pattern constraints.
 fn resolve_curve_dimension(pattern_name: &str, requested_side: u32) -> Result<(u32, bool)> {
-    const DIMENSION: u32 = 2;
-
-    if requested_side == 0 {
-        bail!("curve dimension must be >= 1");
-    }
-
-    let initial_validation = registry::validate::<spacecurve::DefaultCoord, DefaultIndex>(
+    let side = registry::next_valid_size::<spacecurve::DefaultCoord, DefaultIndex>(
         pattern_name,
-        DIMENSION,
+        2,
         requested_side,
-    );
-    if initial_validation.is_ok() {
-        return Ok((requested_side, false));
-    }
-
-    let mut last_err = initial_validation.unwrap_err();
-
-    let mut candidate = requested_side
-        .checked_next_power_of_two()
-        .and_then(|p| {
-            if p > requested_side {
-                Some(p)
-            } else {
-                p.checked_mul(2)
-            }
-        })
-        .ok_or_else(|| {
-            anyhow!(
-                "could not find a valid curve dimension >= {} for '{}': {}",
-                requested_side,
-                pattern_name,
-                last_err
-            )
-        })?;
-
-    while candidate > requested_side {
-        match registry::validate::<spacecurve::DefaultCoord, DefaultIndex>(
-            pattern_name,
-            DIMENSION,
-            candidate,
-        ) {
-            Ok(()) => return Ok((candidate, true)),
-            Err(err) => {
-                last_err = err;
-                candidate = match candidate.checked_mul(2) {
-                    Some(next) if next > candidate => next,
-                    _ => break,
-                };
-            }
-        }
-    }
-
-    Err(anyhow!(
-        "could not find a valid curve dimension >= {} for '{}': {}",
-        requested_side,
-        pattern_name,
-        last_err
-    ))
+    )?;
+    Ok((side, side != requested_side))
 }
 
 /// Render a map of a curve using a requested grid dimension.

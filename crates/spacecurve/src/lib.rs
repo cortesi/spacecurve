@@ -8,6 +8,7 @@
 //! # Supported Curves
 //!
 //! - Hilbert
+//! - Loom (ternary, balanced axis roles)
 //! - Z-order (Morton)
 //! - Gray Code
 //! - H-curve

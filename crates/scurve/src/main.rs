@@ -15,6 +15,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colornames::Color;
 use image::{Rgba, RgbaImage};
+use scurve::atlas;
 use spacecurve::registry;
 
 /// CLI command implementations.
@@ -179,6 +180,11 @@ enum ScreenshotPane {
 #[derive(Subcommand)]
 /// Subcommands supported by the `scurve` tool.
 enum Commands {
+    /// Generate the offline Loom research atlas and its measurement JSON.
+    LoomAtlas {
+        /// HTML output path; its parent directory must exist.
+        output: PathBuf,
+    },
     #[command(about = "Generate a map of a pattern")]
     /// Generate a map of a pattern.
     Map {
@@ -762,6 +768,14 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::LoomAtlas { output } => report_ok(
+            atlas::write(&output),
+            &format!(
+                "Wrote {} and {}",
+                output.display(),
+                output.with_extension("metrics.json").display()
+            ),
+        ),
         Commands::Vis {
             input,
             output,

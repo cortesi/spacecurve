@@ -1,5 +1,5 @@
 use crate::{
-    curves::{gray, hairyonion, hcurve, hilbert, onion, scan, zorder},
+    curves::{gray, hairyonion, hcurve, hilbert, loom, onion, scan, zorder},
     error,
     spacecurve::SpaceCurve,
     spec::GridSpec,
@@ -18,6 +18,8 @@ pub struct CurveEntry<C: Coord, I: Index> {
     pub display: &'static str,
     /// Human-friendly constraints summary suitable for help text.
     pub constraints: String,
+    /// Required side-length radix, or `None` when arbitrary side lengths work.
+    pub size_base: Option<u32>,
     /// Whether this curve is experimental and should be hidden in stable UIs.
     pub experimental: bool,
     /// Build a validated grid specification for this curve.
@@ -156,6 +158,16 @@ fn c_gray<C: Coord, I: Index>(
     )?))
 }
 
+/// Construct a boxed Loom instance.
+fn c_loom<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(loom::Loom::<C, I>::from_dimensions(
+        spec.dimension(),
+        spec.size(),
+    )?))
+}
+
 /// Public list of curve keys accepted by the library and CLI.
 pub const CURVE_NAMES: &[&str] = &[
     "hilbert",
@@ -165,6 +177,7 @@ pub const CURVE_NAMES: &[&str] = &[
     "onion",
     "hairyonion",
     "gray",
+    "loom",
 ];
 
 /// Build the registry entries for the requested numeric widths.
@@ -173,6 +186,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
     vec![
         CurveEntry {
             key: "hilbert",
+            size_base: Some(2),
             display: "Hilbert",
             constraints: format!(
                 "size=2^order; order*dimension < {} (index bits)",
@@ -184,6 +198,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         },
         CurveEntry {
             key: "scan",
+            size_base: None,
             display: "Scan",
             constraints: "any size>=1; any dimension>=1".to_string(),
             experimental: false,
@@ -192,6 +207,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         },
         CurveEntry {
             key: "zorder",
+            size_base: Some(2),
             display: "Z-order (Morton)",
             constraints: format!(
                 "size=2^bitwidth; bitwidth*dimension < {} (index bits)",
@@ -203,6 +219,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         },
         CurveEntry {
             key: "hcurve",
+            size_base: Some(2),
             display: "H-curve",
             constraints: format!(
                 "dimension>=2; dimension<32; size=2^order; order*dimension < {}",
@@ -214,6 +231,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         },
         CurveEntry {
             key: "onion",
+            size_base: None,
             display: "Onion",
             constraints: format!(
                 "any size>=1; any dimension>=1; length=size^dimension fits {}-bit index",
@@ -225,6 +243,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         },
         CurveEntry {
             key: "hairyonion",
+            size_base: None,
             display: "Hairy Onion",
             constraints: format!(
                 "any size>=1; any dimension>=1; length=size^dimension fits {}-bit index",
@@ -236,6 +255,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         },
         CurveEntry {
             key: "gray",
+            size_base: Some(2),
             display: "Gray (BRGC)",
             constraints: format!(
                 "size=2^bitwidth; bitwidth*dimension < {} (index bits)",
@@ -244,6 +264,17 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             experimental: false,
             build_spec: v_gray::<C, I>,
             ctor: c_gray::<C, I>,
+        },
+        CurveEntry {
+            key: "loom",
+            display: "Loom",
+            constraints: format!(
+                "size=3^order; dimension>=1; size^dimension fits {index_bits}-bit index"
+            ),
+            size_base: Some(3),
+            experimental: false,
+            build_spec: loom::grid_spec::<C, I>,
+            ctor: c_loom::<C, I>,
         },
     ]
 }
@@ -271,6 +302,36 @@ pub fn validate<C: Coord, I: Index>(key: &str, dimension: u32, size: C) -> error
         }
         None => Err(error::Error::Unknown(format!("unknown pattern: \"{key}\""))),
     }
+}
+
+/// Return the smallest supported side length at least as large as `requested`.
+///
+/// Power-constrained curves round to their own radix. Dimension, coordinate,
+/// and index-capacity errors remain errors; no clamping or downsampling occurs.
+pub fn next_valid_size<C: Coord, I: Index>(
+    key: &str,
+    dimension: u32,
+    requested: C,
+) -> error::Result<C> {
+    let entry = find::<C, I>(key)
+        .ok_or_else(|| error::Error::Unknown(format!("unknown pattern: \"{key}\"")))?;
+    if requested.is_zero() {
+        return Err(error::Error::Size("size must be >= 1".to_string()));
+    }
+    let size = if let Some(base) = entry.size_base {
+        let base = C::from(base).expect("radix fits coordinate type");
+        let mut size = C::one();
+        while size < requested {
+            size = size.checked_mul(&base).ok_or_else(|| {
+                error::Error::Size("next supported size exceeds coordinate bounds".to_string())
+            })?;
+        }
+        size
+    } else {
+        requested
+    };
+    (entry.build_spec)(dimension, size)?;
+    Ok(size)
 }
 
 /// Construct a curve by key after validating via the registry.
@@ -307,5 +368,18 @@ mod tests {
             registry_keys, names_list,
             "registry keys and CURVE_NAMES must be identical"
         );
+    }
+
+    #[test]
+    fn size_rounding_respects_each_radix_and_capacity() {
+        assert_eq!(next_valid_size::<u32, u64>("loom", 2, 10).unwrap(), 27);
+        assert_eq!(next_valid_size::<u32, u64>("loom", 3, 9).unwrap(), 9);
+        assert_eq!(next_valid_size::<u32, u64>("hilbert", 2, 10).unwrap(), 16);
+        assert_eq!(next_valid_size::<u32, u64>("scan", 2, 10).unwrap(), 10);
+        assert!(next_valid_size::<u32, u64>("loom", 0, 10).is_err());
+        assert!(next_valid_size::<u32, u64>("loom", 2, 0).is_err());
+        assert!(next_valid_size::<u32, u64>("loom", 2, u32::MAX).is_err());
+        assert!(next_valid_size::<u32, u32>("loom", 21, 3).is_err());
+        assert!(next_valid_size::<u32, u64>("unknown", 2, 10).is_err());
     }
 }

@@ -513,8 +513,8 @@ pub fn configure_visuals(ctx: &egui::Context) {
         FontData::from_static(FONT_ORBITRON_BOLD).into(),
     );
 
-    // Build stacks that fall back to default proportional fonts so symbols/emojis
-    // still render.
+    // Build stacks that fall back to default proportional fonts so
+    // symbols/emojis still render.
     let mut orbitron_stack = fonts
         .families
         .get(&FontFamily::Proportional)

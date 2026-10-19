@@ -100,7 +100,8 @@ fn hairy_onion_index_recursive<C: Coord, I: Index>(n: u32, l: C, p: &[C]) -> I {
     let p_2d = &p[0..2];
     let p_rest = &p[2..];
 
-    // 2. Calculate recursive index for the remaining dimensions (The Tile Index)
+    // 2. Calculate recursive index for the remaining dimensions (The Tile
+    //    Index)
     let index_rest = hairy_onion_index_recursive::<C, I>(n - 2, l, p_rest);
 
     // 3. Calculate the 2D index (Index within the tile)

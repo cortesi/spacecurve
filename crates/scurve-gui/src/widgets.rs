@@ -5,7 +5,7 @@ use egui::{
 use eguidev::{
     WidgetMeta, WidgetRange, WidgetRole, WidgetRoleMeta, WidgetValue, take_widget_value_override,
 };
-use spacecurve::curve_from_name;
+use spacecurve::{DefaultCoord, DefaultIndex, curve_from_name, registry};
 
 use crate::theme;
 
@@ -432,23 +432,52 @@ fn render_info_popup_contents(
     }
 }
 
-/// Common size selector widget for 2D curves
-pub fn size_selector_2d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget_id: &str) {
-    const OPTIONS: [u32; 6] = [4, 8, 16, 32, 64, 128];
+/// Supported display sizes, bounded to keep the interactive canvases
+/// responsive.
+fn size_options(curve_name: &str, dimension: u32) -> &'static [u32] {
+    let ternary = registry::find::<DefaultCoord, DefaultIndex>(curve_name)
+        .is_some_and(|entry| entry.size_base == Some(3));
+    match (ternary, dimension) {
+        (true, 2) => &[3, 9, 27, 81],
+        (true, _) => &[3, 9, 27],
+        (false, 2) => &[4, 8, 16, 32, 64, 128],
+        (false, _) => &[4, 8, 16, 32],
+    }
+}
 
-    if let Some(updated) = combo_override_index(ui, widget_id, OPTIONS.len()) {
-        *size = OPTIONS[updated];
+/// Keep a curve switch on a supported size, rounding up within the display cap.
+fn fit_size(size: &mut u32, options: &[u32]) {
+    *size = options
+        .iter()
+        .copied()
+        .find(|option| option >= size)
+        .unwrap_or(options[options.len() - 1]);
+}
+
+/// Common size selector widget for 2D curves
+pub fn size_selector_2d(
+    ui: &mut egui::Ui,
+    size: &mut u32,
+    curve_name: &str,
+    id_salt: &str,
+    widget_id: &str,
+) {
+    let options = size_options(curve_name, 2);
+    fit_size(size, options);
+
+    if let Some(updated) = combo_override_index(ui, widget_id, options.len()) {
+        *size = options[updated];
     }
 
     let response = egui::ComboBox::from_id_salt(id_salt)
         .selected_text(format!("{size}×{size}"))
         .show_ui(ui, |ui| {
-            for &s in &OPTIONS {
+            for &s in options {
                 ui.selectable_value(size, s, format!("{s}×{s}"));
             }
         });
 
-    let selected_index = OPTIONS
+    let selected_index = options
         .iter()
         .position(|option| option == size)
         .unwrap_or(0);
@@ -458,7 +487,7 @@ pub fn size_selector_2d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget
         &response.response,
         WidgetMeta {
             role: WidgetRoleMeta::ComboBox {
-                options: OPTIONS
+                options: options
                     .iter()
                     .map(|option| format!("{option}×{option}"))
                     .collect(),
@@ -471,23 +500,30 @@ pub fn size_selector_2d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget
 }
 
 /// Common size selector widget for 3D curves
-pub fn size_selector_3d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget_id: &str) {
-    const OPTIONS: [u32; 4] = [4, 8, 16, 32];
+pub fn size_selector_3d(
+    ui: &mut egui::Ui,
+    size: &mut u32,
+    curve_name: &str,
+    id_salt: &str,
+    widget_id: &str,
+) {
+    let options = size_options(curve_name, 3);
+    fit_size(size, options);
 
-    if let Some(updated) = combo_override_index(ui, widget_id, OPTIONS.len()) {
-        *size = OPTIONS[updated];
+    if let Some(updated) = combo_override_index(ui, widget_id, options.len()) {
+        *size = options[updated];
     }
 
     let response = egui::ComboBox::from_id_salt(id_salt)
         .selected_text(format!("{size}×{size}×{size}"))
         .show_ui(ui, |ui| {
-            for &s in &OPTIONS {
+            for &s in options {
                 // Smaller max size for 3D due to cubic growth
                 ui.selectable_value(size, s, format!("{s}×{s}×{s}"));
             }
         });
 
-    let selected_index = OPTIONS
+    let selected_index = options
         .iter()
         .position(|option| option == size)
         .unwrap_or(0);
@@ -497,7 +533,7 @@ pub fn size_selector_3d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget
         &response.response,
         WidgetMeta {
             role: WidgetRoleMeta::ComboBox {
-                options: OPTIONS
+                options: options
                     .iter()
                     .map(|option| format!("{option}×{option}×{option}"))
                     .collect(),
@@ -556,8 +592,8 @@ fn settings_panel_content(
     shared: &mut crate::SharedSettings,
     show_spin_speed: bool,
 ) {
-    // Logarithmic opacity slider constant - maps opacity (0.01 to 1.0) to log scale
-    // (0 to 100)
+    // Logarithmic opacity slider constant - maps opacity (0.01 to 1.0) to log
+    // scale (0 to 100)
     const LOG_MIN: f32 = -4.605;
 
     ui.spacing_mut().item_spacing.y = theme::spacing::MEDIUM - 2.0;
@@ -850,5 +886,32 @@ pub fn settings_dropdown(
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         *settings_open = false;
         *settings_pos = None;
+    }
+}
+
+#[cfg(test)]
+mod size_tests {
+    use super::*;
+
+    #[test]
+    fn switching_radices_keeps_both_viewers_on_supported_grids() {
+        for dimension in [2, 3] {
+            let mut size = if dimension == 2 { 64 } else { 8 };
+            for curve in ["loom", "hilbert", "loom", "scan"] {
+                let options = size_options(curve, dimension);
+                fit_size(&mut size, options);
+                assert!(options.contains(&size));
+                assert!(
+                    registry::validate::<DefaultCoord, DefaultIndex>(curve, dimension, size)
+                        .is_ok()
+                );
+                for &option in options {
+                    assert!(
+                        registry::validate::<DefaultCoord, DefaultIndex>(curve, dimension, option)
+                            .is_ok()
+                    );
+                }
+            }
+        }
     }
 }

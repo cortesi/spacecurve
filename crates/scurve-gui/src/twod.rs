@@ -60,6 +60,7 @@ pub fn show_2d_pane(
                         widgets::size_selector_2d(
                             ui,
                             &mut selected_curve.size,
+                            &selected_curve.name,
                             "size_selector",
                             "pane.2d.size",
                         );
@@ -145,8 +146,8 @@ fn draw_2d_canvas(
                 .max(1.0);
 
             // Calculate interpolated tail position
-            // When we snap for a long jump, we update both segment and frac to the snapped
-            // position
+            // When we snap for a long jump, we update both segment and frac to
+            // the snapped position
             let tail_pos = snake_offset % curve_len;
             let raw_tail_segment = tail_pos.floor() as usize % curve_points.len();
             let raw_tail_frac = tail_pos.fract();
@@ -154,12 +155,14 @@ fn draw_2d_canvas(
             let tail_adjacent =
                 is_adjacent_2d(&curve_points[raw_tail_segment], &curve_points[tail_next]);
 
-            // Effective tail position: either interpolated or snapped to next point
-            // When PARTWAY through a long jump with snake_long_jumps=false, skip to the end
-            // (If exactly at a point, don't snap - the body naturally starts there)
+            // Effective tail position: either interpolated or snapped to next
+            // point When PARTWAY through a long jump with
+            // snake_long_jumps=false, skip to the end (If exactly
+            // at a point, don't snap - the body naturally starts there)
             let (tail_segment, tail_frac, tail_screen) =
                 if raw_tail_frac > 0.0 && !tail_adjacent && !shared_settings.snake_long_jumps {
-                    // Long jump with snake_long_jumps=false: snap to END of segment
+                    // Long jump with snake_long_jumps=false: snap to END of
+                    // segment
                     (tail_next, 0.0, screen_points[tail_next])
                 } else if raw_tail_frac > 0.0 {
                     // Smooth interpolation
@@ -182,12 +185,14 @@ fn draw_2d_canvas(
             let head_adjacent =
                 is_adjacent_2d(&curve_points[raw_head_segment], &curve_points[head_next]);
 
-            // Effective head position: either interpolated or snapped to next point
-            // When PARTWAY through a long jump with snake_long_jumps=false, skip to the end
-            // (If exactly at a point, don't snap - the body naturally ends there)
+            // Effective head position: either interpolated or snapped to next
+            // point When PARTWAY through a long jump with
+            // snake_long_jumps=false, skip to the end (If exactly
+            // at a point, don't snap - the body naturally ends there)
             let (head_segment, head_frac, head_screen) =
                 if raw_head_frac > 0.0 && !head_adjacent && !shared_settings.snake_long_jumps {
-                    // Long jump with snake_long_jumps=false: snap to END of segment
+                    // Long jump with snake_long_jumps=false: snap to END of
+                    // segment
                     (head_next, 0.0, screen_points[head_next])
                 } else if raw_head_frac > 0.0 {
                     // Smooth interpolation
@@ -374,10 +379,10 @@ fn draw_snake_overlay(
     }
 
     // Build the list of integer point indices from tail to head.
-    // The path goes: tail_screen -> point[first_int] -> ... -> point[last_int] ->
-    // head_screen where first_int is the first integer point AFTER the tail
-    // interpolation position and last_int is the last integer point BEFORE the
-    // head interpolation position.
+    // The path goes: tail_screen -> point[first_int] -> ... -> point[last_int]
+    // -> head_screen where first_int is the first integer point AFTER the
+    // tail interpolation position and last_int is the last integer point
+    // BEFORE the head interpolation position.
     let first_int = if tail_frac > 0.0 {
         (tail_segment + 1) % n
     } else {
@@ -406,7 +411,8 @@ fn draw_snake_overlay(
         // Build single continuous path
         let mut snake_path = Vec::with_capacity(int_points.len() + 2);
 
-        // Start with interpolated tail (if it's not exactly at an integer point)
+        // Start with interpolated tail (if it's not exactly at an integer
+        // point)
         if tail_frac > 0.0 {
             snake_path.push(tail_screen);
         }

@@ -576,7 +576,8 @@ impl ScurveApp {
             return;
         };
 
-        // Request a screenshot on the second frame to ensure overlays are fully drawn.
+        // Request a screenshot on the second frame to ensure overlays are fully
+        // drawn.
         if !screenshot.requested {
             screenshot.requested = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
@@ -600,7 +601,8 @@ impl ScurveApp {
             }
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else {
-            // Keep driving frames until the platform delivers the screenshot event.
+            // Keep driving frames until the platform delivers the screenshot
+            // event.
             ctx.request_repaint();
         }
     }

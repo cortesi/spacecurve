@@ -556,8 +556,8 @@ fn onion_index_rect<C: Coord, I: Index>(sizes: &[C], p: &[C]) -> I {
             .expect("overflow in offset_p");
     }
 
-    // 4) Select sub-part on dimension i* (low vs high). If L_i*==1 there is only
-    //    one side.
+    // 4) Select sub-part on dimension i* (low vs high). If L_i*==1 there is
+    //    only one side.
     let pre_i: I = sizes[..i_star].iter().fold(I::one(), |acc, &l_k| {
         acc.checked_mul(&to_index::<C, I>(l_k.saturating_sub(two())))
             .expect("overflow in pre_i")
@@ -573,8 +573,8 @@ fn onion_index_rect<C: Coord, I: Index>(sizes: &[C], p: &[C]) -> I {
         offset_sub = face_block;
     }
 
-    // 5) Index within the chosen half‑face using a rectangular onion on remaining
-    //    dims.
+    // 5) Index within the chosen half‑face using a rectangular onion on
+    //    remaining dims.
     let mut face_sizes: Vec<C> = Vec::with_capacity(sizes.len().saturating_sub(1));
     let mut face_coords: Vec<C> = Vec::with_capacity(p.len().saturating_sub(1));
 

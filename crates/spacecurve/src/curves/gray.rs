@@ -166,7 +166,8 @@ mod tests {
             assert_eq!(Vec::<u32>::from(gray2.point(idx as u32)), *coords);
         }
 
-        // For 3D hypercube with size 2 ensure adjacency differs by one coordinate.
+        // For 3D hypercube with size 2 ensure adjacency differs by one
+        // coordinate.
         let gray3 = Gray::<u32, u32>::from_dimensions(3, 2).unwrap();
         for i in 1..gray3.length() {
             let prev: Vec<u32> = gray3.point(i - 1).into();

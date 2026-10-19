@@ -351,6 +351,47 @@ fn map_warns_when_rounding_dimension() {
 }
 
 #[test]
+fn loom_map_rounds_to_ternary_grid() {
+    let td = tempdir().expect("tmp");
+    let output = td.path().join("loom.png");
+    let result = run_map(&output, "loom", 128, 10).success();
+    assert!(String::from_utf8_lossy(&result.get_output().stderr).contains("using 27"));
+    assert_eq!(read_image(&output).width(), 128);
+}
+
+#[test]
+fn loom_atlas_contains_offline_data_and_reproducible_measurements() {
+    let td = tempdir().expect("tmp");
+    let output = td.path().join("loom.html");
+    Command::new(env!("CARGO_BIN_EXE_scurve"))
+        .arg("loom-atlas")
+        .arg(&output)
+        .assert()
+        .success();
+    let html = fs::read_to_string(&output).unwrap();
+    assert!(html.contains("loom-6-1"));
+    assert!(!html.contains("__LOOM_DATA__"));
+    let metrics: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(output.with_extension("metrics.json")).unwrap())
+            .unwrap();
+    assert_eq!(metrics["version"], 1);
+    assert_eq!(metrics["transfers"].as_array().unwrap().len(), 6);
+    for curve in metrics["curves"].as_array().unwrap() {
+        assert!(curve.get("points").is_none());
+        if curve["family"] == "loom" {
+            assert_eq!(curve["metrics"]["jumps"], 0);
+        }
+    }
+    assert!(
+        metrics["transfer_metrics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|item| { item["mean_target_distance"].as_f64().unwrap() >= 1.0 })
+    );
+}
+
+#[test]
 fn map_respects_custom_colors() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("map_colors.png");

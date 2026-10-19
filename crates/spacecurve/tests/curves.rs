@@ -112,7 +112,8 @@ mod tests {
         assert_eq!(cube.point(0).as_slice(), &[0, 0, 0]);
         assert_eq!(cube.point(25).as_slice(), &[4, 0, 0]);
 
-        // Following three indices should cover the S3(t) line along x with y=z=0.
+        // Following three indices should cover the S3(t) line along x with
+        // y=z=0.
         assert_eq!(cube.point(50).as_slice(), &[1, 0, 0]);
         assert_eq!(cube.point(51).as_slice(), &[2, 0, 0]);
         assert_eq!(cube.point(52).as_slice(), &[3, 0, 0]);

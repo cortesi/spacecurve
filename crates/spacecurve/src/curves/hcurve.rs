@@ -166,8 +166,9 @@ fn h_index<C: Coord, I: Index>(d: u32, n: u32, p: &[C], corners: &[Vec<I>]) -> I
     if p.len() != d as usize {
         return I::zero();
     }
-    // Transpose coordinates P (D elements, N bits) to Alphas (N elements, D bits).
-    // We pass N (Order) as the width (bits per coordinate) to bit_transpose.
+    // Transpose coordinates P (D elements, N bits) to Alphas (N elements, D
+    // bits). We pass N (Order) as the width (bits per coordinate) to
+    // bit_transpose.
     let alphas = ops::bit_transpose(n, p);
     let converted: Vec<I> = alphas
         .iter()
@@ -196,13 +197,14 @@ fn h_point<C: Coord, I: Index>(d: u32, n: u32, idx: I, corners: &[Vec<I>]) -> Sm
         let r0_u32 = r0 as u32;
 
         // 2. Calculate Alpha.
-        // CRITICAL FIX: Use Grey code for decoding (Index->Point) to ensure continuity.
-        // The C implementation incorrectly used Inverse Grey (grey_fast).
+        // CRITICAL FIX: Use Grey code for decoding (Index->Point) to ensure
+        // continuity. The C implementation incorrectly used Inverse
+        // Grey (grey_fast).
         let alpha = cached_grey(I::from(r0_u32).expect("alpha fits index type"), corners);
         alphas[i as usize] = alpha;
 
-        // 3. Calculate the transformation (r_shift). This must match the encoding
-        //    logic.
+        // 3. Calculate the transformation (r_shift). This must match the
+        //    encoding logic.
         let alpha_inv = alpha ^ (two_power_d - I::one());
         let need_to_change_last = I::one() ^ parity(alpha_inv);
         let index = to_usize(alpha_inv + two_power_d * need_to_change_last);
@@ -254,8 +256,8 @@ impl<C: Coord, I: Index> HCurve<C, I> {
         let spec = GridSpec::<C, I>::power_of_two(dimension, size)?;
         let order = spec.order().unwrap();
 
-        // Enforce constraints required by the implementation (u32 limits and bit
-        // shifts).
+        // Enforce constraints required by the implementation (u32 limits and
+        // bit shifts).
         if dimension >= 32 {
             return Err(error::Error::Shape("Dimension must be < 32".to_string()));
         }

@@ -182,7 +182,8 @@ fn show_about_area(
                                 egui::ScrollArea::vertical()
                                     .max_height(theme::window::ABOUT_SCROLL_HEIGHT)
                                     .show(ui, |ui| {
-                                        // Override visuals for readable markdown content
+                                        // Override visuals for readable
+                                        // markdown content
                                         ui.visuals_mut().override_text_color =
                                             Some(theme::TEXT_BODY);
                                         CommonMarkViewer::new().show(ui, cache, about_content());

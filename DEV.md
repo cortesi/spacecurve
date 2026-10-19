@@ -11,6 +11,12 @@
 
 Prod output: `dist/` with `index.html`, `scurve-web.js`, `scurve-web_bg.wasm` (auto-optimized with `wasm-opt` if available).
 
+Production packaging requires `wasm-bindgen-cli` to match the `wasm-bindgen`
+version in `Cargo.lock` exactly. To use a matching CLI locally, install it with
+`cargo install wasm-bindgen-cli --version <locked-version> --locked --root tmp/web-tools`
+and prepend `$PWD/tmp/web-tools/bin` to `PATH` for builds and `ncode test`.
+The Loom validation used version `0.2.126` in `tmp/loom-tools`.
+
 ## Tidy
 - Format + clippy (with fixes): `ncode tidy`
 

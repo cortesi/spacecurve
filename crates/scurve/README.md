@@ -48,6 +48,18 @@ scurve evals nns --size 64 --dim 2
 scurve gui
 ```
 
+#### Explore Loom and Dimensional Regridding
+```sh
+scurve map -d 27 loom loom.png
+scurve loom-atlas loom.html
+```
+
+`loom-atlas` writes a standalone interactive HTML atlas and `loom.metrics.json`.
+It includes linked 3D↔2D and N-D views, reference curves, and exhaustive locality
+measurements. Open the HTML directly in a browser. Loom uses powers of three;
+`map` rounds up to a supported side and the GUI selects matching sizes.
+The binary-grid `allrgb` command is not compatible with Loom.
+
 ### Options
 
 - `-p, --pattern`: Space-filling curve pattern (hilbert, zorder, etc.)

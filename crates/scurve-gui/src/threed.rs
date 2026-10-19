@@ -167,6 +167,7 @@ pub fn show_3d_pane(
                         widgets::size_selector_3d(
                             ui,
                             &mut selected_3d_curve.size,
+                            &selected_3d_curve.name,
                             "3d_size_selector",
                             "pane.3d.size",
                         );
@@ -304,8 +305,8 @@ fn draw_3d_space_curve(
             .max(1.0);
 
         // Calculate interpolated tail position
-        // When we snap for a long jump, we update both segment and frac to the snapped
-        // position
+        // When we snap for a long jump, we update both segment and frac to the
+        // snapped position
         let tail_pos = snake_offset % curve_len;
         let raw_tail_segment = tail_pos.floor() as usize % original_curve_points.len();
         let raw_tail_frac = tail_pos.fract();
@@ -316,8 +317,9 @@ fn draw_3d_space_curve(
         );
 
         // Effective tail position: either interpolated or snapped to next point
-        // When PARTWAY through a long jump with snake_long_jumps=false, skip to the end
-        // (If exactly at a point, don't snap - the body naturally starts there)
+        // When PARTWAY through a long jump with snake_long_jumps=false, skip to
+        // the end (If exactly at a point, don't snap - the body
+        // naturally starts there)
         let (tail_segment, tail_frac, tail_screen, tail_depth) =
             if raw_tail_frac > 0.0 && !tail_adjacent && !shared_settings.snake_long_jumps {
                 // Long jump with snake_long_jumps=false: snap to END of segment
@@ -359,8 +361,9 @@ fn draw_3d_space_curve(
         );
 
         // Effective head position: either interpolated or snapped to next point
-        // When PARTWAY through a long jump with snake_long_jumps=false, skip to the end
-        // (If exactly at a point, don't snap - the body naturally ends there)
+        // When PARTWAY through a long jump with snake_long_jumps=false, skip to
+        // the end (If exactly at a point, don't snap - the body
+        // naturally ends there)
         let (head_segment, head_frac, head_screen, head_depth) =
             if raw_head_frac > 0.0 && !head_adjacent && !shared_settings.snake_long_jumps {
                 // Long jump with snake_long_jumps=false: snap to END of segment
@@ -699,7 +702,8 @@ fn collect_snake_draws(
         let mut snake_pts: Vec<egui::Pos2> = Vec::with_capacity(int_points.len() + 2);
         let mut snake_depths: Vec<f32> = Vec::with_capacity(int_points.len() + 2);
 
-        // Start with interpolated tail (if it's not exactly at an integer point)
+        // Start with interpolated tail (if it's not exactly at an integer
+        // point)
         if tail_frac > 0.0 {
             snake_pts.push(tail_screen);
             snake_depths.push(tail_depth);

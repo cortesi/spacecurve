@@ -14,6 +14,9 @@ use spacecurve::{DefaultIndex, curve_from_name, registry};
 /// property.
 fn curve_configs() -> Vec<(&'static str, u32, u32, DefaultIndex)> {
     vec![
+        ("loom", 2, 27, 729),
+        ("loom", 3, 9, 729),
+        ("loom", 6, 3, 729),
         // Hilbert (power-of-two, order*dim < 32)
         ("hilbert", 2, 4, 16),   // 4x4 = 16 points
         ("hilbert", 2, 8, 64),   // 8x8 = 64 points
@@ -228,6 +231,7 @@ fn all_registered_curves_satisfy_bijection() {
         .map(|&name| {
             // Choose valid (dim, size) for each curve
             match name {
+                "loom" => (name, 2, 9),
                 "hilbert" | "zorder" | "gray" => (name, 2, 4),
                 "hcurve" => (name, 2, 4), // hcurve requires dim >= 2
                 "scan" | "onion" | "hairyonion" => (name, 2, 4),

@@ -7,6 +7,7 @@ A Rust library for N-dimensional space-filling curves and spatial indexing.
 
 *   **Supported Curves:**
     *   **Hilbert** (2D optimized, N-D generic)
+    *   **Loom** (ternary N-D curve with balanced axis roles and exact regridding)
     *   **Z-order / Morton** (optimized bit-interleaving)
     *   **Gray Code** (Binary Reflected)
     *   **H-curve**
