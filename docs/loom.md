@@ -26,6 +26,7 @@ cargo run -p scurve -- map -d 27 -s 1200 loom /tmp/loom.png
 cargo run -p scurve -- evals --curves loom --json nns --size 27 --dim 3
 cargo run -p spacecurve --example loom
 cargo run -p scurve -- loom-atlas docs/loom/atlas.html
+cargo run --release -p scurve -- allrgb loom docs/loom/allrgb.png
 cargo run -p scurve -- gui
 ```
 
@@ -212,6 +213,15 @@ uses the first three coordinates and is labeled accordingly.
 A [PNG of the 2D curve](loom/curve.png) is also included for use outside the
 interactive atlas.
 
+The [full RGB image](loom/allrgb.png) contains all 16,777,216 RGB colors exactly
+once in 4096×4096 pixels. Its [verification record](loom/allrgb.json) includes
+the image hash and an independent, exhaustive count of the decoded colors.
+The `allrgb` command embeds the pixel grid uniformly in a native 6561² Loom
+grid and the RGB cube in a native 729³ Loom grid. It rounds to the nearest
+coordinates with both endpoints included, sorts each set by native curve rank,
+and pairs equal positions in the two sorted sets. This preserves every pixel
+and color. Sampled steps need not remain face-adjacent.
+
 There are unavoidable limits:
 
 - Nearby ranks stay spatially close; arbitrary spatial neighbors can have
@@ -223,8 +233,8 @@ There are unavoidable limits:
 - Axis-role balance is not physical step isotropy, equal coverage of all
   orientations, or an optimality result for visualization.
 - Rectangular grids, non-ternary sides, and irregular point clouds need a
-  separate quantization or padding policy. The existing `allrgb` command uses
-  binary-sized grids and does not accept Loom as a working pattern.
+  separate quantization or sampling policy, such as the uniform sampling used
+  by `allrgb` above.
 
 ## Prior art and the novelty boundary
 

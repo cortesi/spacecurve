@@ -36,6 +36,7 @@ scurve map -s 512 -w 2 -d 16 hilbert
 #### Create AllRGB Visualization
 ```bash
 scurve allrgb -c hilbert zorder
+scurve allrgb loom loom-allrgb.png
 ```
 
 #### Evaluate Curve Locality Metrics
@@ -58,7 +59,11 @@ scurve loom-atlas loom.html
 It includes linked 3D↔2D and N-D views, reference curves, and exhaustive locality
 measurements. Open the HTML directly in a browser. Loom uses powers of three;
 `map` rounds up to a supported side and the GUI selects matching sizes.
-The binary-grid `allrgb` command is not compatible with Loom.
+`allrgb loom` contains all 16,777,216 RGB colors exactly once in a 4096×4096
+image. It embeds the pixel and color grids uniformly in Loom's next supported
+grids (6561² and 729³), rounds to the nearest coordinates with both endpoints
+included, and pairs their sorted ranks. This sampling preserves every color
+and pixel; it does not preserve the native curve's face-adjacent steps.
 
 ### Options
 

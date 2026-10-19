@@ -60,7 +60,9 @@ pub struct SnakeRender {
 /// Generate a 4096×4096 image containing every RGB color exactly once.
 ///
 /// The pixels are laid out following `pattern_name`; the colors are chosen by
-/// walking `colormap_name` in RGB space.
+/// walking `colormap_name` in RGB space. Curves with incompatible grid sizes
+/// order uniformly embedded samples by their native ranks. This preserves
+/// every pixel and color, but does not guarantee face-adjacent sampled steps.
 pub fn allrgb(pattern_name: &str, colormap_name: &str) -> anyhow::Result<RgbaImage>;
 
 /// Render a map of a curve using a requested grid dimension.
