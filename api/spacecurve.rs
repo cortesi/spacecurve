@@ -13,6 +13,9 @@
 //! # Supported Curves
 //!
 //! - Hilbert
+//! - Harmonious Hilbert (compatible origin-face orderings in N-D)
+//! - Moore (closed planar Hilbert-family curve)
+//! - Peano, Coil, and Half-coil (ternary N-D curves)
 //! - Loom (ternary, balanced axis roles)
 //! - Meurthe (ternary Peano-family curve)
 //! - Z-order (Morton)
@@ -154,6 +157,39 @@ pub mod curves {
     //! Implementations of specific space‑filling curves.
     //! Modules implementing individual curve families.
 
+    pub mod coil {
+        //! Coil: ternary Peano-family curve with reversed child axis orders.
+        //! Coil's ternary Peano-family curve in any dimension.
+        //!
+        //! The child axis order reverses at each subdivision.
+        //! The construction follows section 6 of Haverkort's survey,
+        //! <https://arxiv.org/abs/1711.04473>.
+
+        /// A face-continuous Coil curve on a grid with power-of-three side lengths.
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        #[derive(Debug)]
+        pub struct Coil<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> Coil<C, I> {
+            /// Construct a `size^dimension` curve, with `size = 3^order`, including
+            /// one.
+            pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
+
+            /// Number of ternary subdivision levels.
+            pub fn order(&self) -> u32;
+
+            /// Side length per axis.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for Coil<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+    }
+
     pub mod gray {
         //! Gray-code based traversal over a hyper-rectangular grid.
 
@@ -191,6 +227,77 @@ pub mod curves {
         }
 
         impl<C: Coord, I: Index> SpaceCurve for HairyOnionCurve<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+    }
+
+    pub mod half_coil {
+        //! Half-coil: ternary Peano-family curve with alternating child axis orders.
+        //! Half-coil's ternary Peano-family curve in any dimension.
+        //!
+        //! The child axis order reverses at even zero-based child ranks.
+        //! The construction follows section 6 of Haverkort's survey,
+        //! <https://arxiv.org/abs/1711.04473>.
+
+        /// A face-continuous Half-coil curve on a grid with power-of-three side
+        /// lengths.
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        #[derive(Debug)]
+        pub struct HalfCoil<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> HalfCoil<C, I> {
+            /// Construct a `size^dimension` curve, with `size = 3^order`, including
+            /// one.
+            pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
+
+            /// Number of ternary subdivision levels.
+            pub fn order(&self) -> u32;
+
+            /// Side length per axis.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for HalfCoil<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+    }
+
+    pub mod harmonious {
+        //! Harmonious Hilbert: compatible traversals of origin-anchored faces.
+        //! Haverkort's Harmonious Hilbert curve in any dimension.
+        //!
+        //! The binary Gray-code children use the signed permutations and traversal
+        //! reversals from section 5 of <https://arxiv.org/abs/1711.04473>. Coordinate
+        //! zero is axis 1 in that paper. Restricting the traversal to any coordinate
+        //! face containing the origin gives the corresponding lower-dimensional
+        //! traversal; see also section 5 of <https://arxiv.org/abs/1211.0175>.
+
+        /// A face-continuous Harmonious Hilbert curve on a power-of-two grid.
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory without enumerating the grid. On faces
+        /// containing the origin, the cell order agrees with the same curve in the
+        /// remaining dimensions.
+        #[derive(Debug)]
+        pub struct HarmoniousHilbert<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> HarmoniousHilbert<C, I> {
+            /// Construct a `size^dimension` curve, with `size = 2^order`, including
+            /// one.
+            pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
+
+            /// Number of binary subdivision levels.
+            pub fn order(&self) -> u32;
+
+            /// Side length per axis.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for HarmoniousHilbert<C, I> {
             type Coord = C;
             type Index = I;
         }
@@ -295,11 +402,10 @@ pub mod curves {
         //! Meurthe: ternary Peano-family curve with child-dependent axis permutations.
         //! Meurthe's ternary Peano-family curve in any dimension.
         //!
-        //! The child permutation follows section 6 of Haverkort's survey,
-        //! <https://arxiv.org/abs/1711.04473>. In the parent's fastest-first frame,
-        //! raw child trits equal to two retain their order at the front. The remaining
-        //! axes follow in reverse order. Reflections match the child's entry and exit
-        //! gates to the ternary reflected Gray-code traversal.
+        //! Raw child trits equal to two keep their order at the front.
+        //! The remaining axes follow in reverse order.
+        //! The construction follows section 6 of Haverkort's survey,
+        //! <https://arxiv.org/abs/1711.04473>.
 
         /// A face-continuous Meurthe curve on a grid with power-of-three side lengths.
         ///
@@ -326,6 +432,41 @@ pub mod curves {
         }
     }
 
+    pub mod moore {
+        //! Moore: closed planar traversal built from four Hilbert quadrants.
+        //! The planar Moore curve: four Hilbert quadrants with adjacent endpoints.
+        //!
+        //! Joining the last point to the first closes the curve. The construction is
+        //! described in Voss and Ballon, section II.A, figure 1:
+        //! <https://arxiv.org/abs/2403.16891>.
+
+        /// A closed Hilbert-family traversal of a square with power-of-two side length.
+        ///
+        /// The four quadrants contain oriented Hilbert curves. Consecutive points,
+        /// including the last and first, share an edge for every side length above one.
+        /// Each grid point occurs once; the first point is not repeated at the end.
+        /// Forward and inverse lookups take `O(order)` time and constant working
+        /// memory.
+        #[derive(Debug)]
+        pub struct Moore<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> Moore<C, I> {
+            /// Construct a planar Moore curve with `size = 2^order`, including one.
+            pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
+
+            /// Number of binary subdivision levels.
+            pub fn order(&self) -> u32;
+
+            /// Side length of the square.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for Moore<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+    }
+
     pub mod onion {
         //! Onion curve family operating on L∞ shells (single consolidated module).
 
@@ -339,6 +480,39 @@ pub mod curves {
         }
 
         impl<C: Coord, I: Index> SpaceCurve for OnionCurve<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+    }
+
+    pub mod peano {
+        //! Peano: ternary recursion with a fixed child axis order.
+        //! Peano's ternary Peano-family curve in any dimension.
+        //!
+        //! The child axis order stays the same at each subdivision.
+        //! The construction follows section 6 of Haverkort's survey,
+        //! <https://arxiv.org/abs/1711.04473>.
+
+        /// A face-continuous Peano curve on a grid with power-of-three side lengths.
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        #[derive(Debug)]
+        pub struct Peano<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> Peano<C, I> {
+            /// Construct a `size^dimension` curve, with `size = 3^order`, including
+            /// one.
+            pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
+
+            /// Number of ternary subdivision levels.
+            pub fn order(&self) -> u32;
+
+            /// Side length per axis.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for Peano<C, I> {
             type Coord = C;
             type Index = I;
         }

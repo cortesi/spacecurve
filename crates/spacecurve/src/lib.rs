@@ -8,6 +8,9 @@
 //! # Supported Curves
 //!
 //! - Hilbert
+//! - Harmonious Hilbert (compatible origin-face orderings in N-D)
+//! - Moore (closed planar Hilbert-family curve)
+//! - Peano, Coil, and Half-coil (ternary N-D curves)
 //! - Loom (ternary, balanced axis roles)
 //! - Meurthe (ternary Peano-family curve)
 //! - Z-order (Morton)

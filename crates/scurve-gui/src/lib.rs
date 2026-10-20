@@ -18,7 +18,7 @@ use eguidev::{
 #[cfg(all(not(target_arch = "wasm32"), feature = "devtools"))]
 use eguidev_runtime::attach as attach_runtime;
 use serde_json::{Value, json};
-use spacecurve::registry;
+use spacecurve::{DefaultCoord, DefaultIndex, registry};
 
 /// Canonical application name used across the GUI.
 pub const APP_NAME: &str = "spacecurve";
@@ -279,6 +279,8 @@ pub struct ScurveApp {
     state: Arc<Mutex<FixtureState>>,
     /// Curves available for selection in this run.
     available_curves: Vec<&'static str>,
+    /// Curves that also support the 3D viewer.
+    available_3d_curves: Vec<&'static str>,
     /// Active screenshot request state (when running in screenshot mode).
     screenshot: Option<ActiveScreenshot>,
     /// Whether to show developer diagnostics overlay.
@@ -479,6 +481,11 @@ impl ScurveApp {
             // Ensure we always have something to show even if filters change.
             available_curves = registry::curve_names(true);
         }
+        let available_3d_curves = available_curves
+            .iter()
+            .copied()
+            .filter(|name| registry::validate::<DefaultCoord, DefaultIndex>(name, 3, 1).is_ok())
+            .collect();
 
         let default_curve = available_curves
             .first()
@@ -535,6 +542,7 @@ impl ScurveApp {
             devmcp: build_devmcp(options.enable_mcp, &state, default_curve),
             state,
             available_curves,
+            available_3d_curves,
             screenshot: screenshot_runtime.take(),
             show_dev_overlay: options.show_dev_overlay,
         }
@@ -741,7 +749,7 @@ impl ScurveApp {
                     &mut s.app_state,
                     &mut s.render_cache,
                     &mut s.selected_3d_curve,
-                    &self.available_curves,
+                    &self.available_3d_curves,
                     &mut s.shared_settings,
                 );
             }

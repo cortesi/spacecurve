@@ -14,6 +14,19 @@ use spacecurve::{DefaultIndex, curve_from_name, registry};
 /// property.
 fn curve_configs() -> Vec<(&'static str, u32, u32, DefaultIndex)> {
     vec![
+        ("peano", 2, 27, 729),
+        ("peano", 3, 9, 729),
+        ("peano", 6, 3, 729),
+        ("coil", 2, 27, 729),
+        ("coil", 3, 9, 729),
+        ("coil", 6, 3, 729),
+        ("half-coil", 2, 27, 729),
+        ("half-coil", 3, 9, 729),
+        ("half-coil", 6, 3, 729),
+        ("harmonious-hilbert", 2, 16, 256),
+        ("harmonious-hilbert", 3, 8, 512),
+        ("harmonious-hilbert", 6, 2, 64),
+        ("moore", 2, 16, 256),
         ("loom", 2, 27, 729),
         ("loom", 3, 9, 729),
         ("loom", 6, 3, 729),

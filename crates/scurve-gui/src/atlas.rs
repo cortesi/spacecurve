@@ -27,6 +27,15 @@ pub fn show_atlas(
                 preview
             })
             .collect();
+        cache.atlas_curves.sort_by_cached_key(|curve| {
+            registry::find::<DefaultCoord, DefaultIndex>(&curve.name)
+                .expect("registered preview curve")
+                .display
+                .chars()
+                .filter(|c| c.is_alphanumeric())
+                .flat_map(char::to_lowercase)
+                .collect::<String>()
+        });
     }
     cache.last_canvas_rect = None;
     let mut selected = None;
@@ -144,14 +153,20 @@ fn show_card(
         ),
         StrokeKind::Inside,
     );
+    let mut title_font = FontId::new(
+        theme::font_size::TITLE,
+        egui::FontFamily::Name("Orbitron-Bold".into()),
+    );
+    let title_width = painter
+        .layout_no_wrap(label.to_string(), title_font.clone(), theme::TEXT_PRIMARY)
+        .size()
+        .x;
+    title_font.size *= ((width - 40.0) / title_width).min(1.0);
     painter.text(
         rect.min + Vec2::new(20.0, 25.0),
         Align2::LEFT_CENTER,
         label,
-        FontId::new(
-            theme::font_size::TITLE,
-            egui::FontFamily::Name("Orbitron-Bold".into()),
-        ),
+        title_font,
         theme::TEXT_PRIMARY,
     );
     painter.text(

@@ -1,5 +1,8 @@
 use crate::{
-    curves::{gray, hairyonion, hcurve, hilbert, loom, meurthe, onion, scan, zorder},
+    curves::{
+        coil, gray, hairyonion, half_coil, harmonious, hcurve, hilbert, loom, meurthe, moore,
+        onion, peano, scan, zorder,
+    },
     error,
     spacecurve::SpaceCurve,
     spec::GridSpec,
@@ -178,6 +181,55 @@ fn c_meurthe<C: Coord, I: Index>(
     )?))
 }
 
+/// Construct a boxed Peano instance.
+fn c_peano<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(peano::Peano::<C, I>::from_dimensions(
+        spec.dimension(),
+        spec.size(),
+    )?))
+}
+
+/// Construct a boxed Coil instance.
+fn c_coil<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(coil::Coil::<C, I>::from_dimensions(
+        spec.dimension(),
+        spec.size(),
+    )?))
+}
+
+/// Construct a boxed Half-coil instance.
+fn c_half_coil<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(half_coil::HalfCoil::<C, I>::from_dimensions(
+        spec.dimension(),
+        spec.size(),
+    )?))
+}
+
+/// Construct a boxed Harmonious Hilbert instance.
+fn c_harmonious<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(
+        harmonious::HarmoniousHilbert::<C, I>::from_dimensions(spec.dimension(), spec.size())?,
+    ))
+}
+
+/// Construct a boxed Moore instance.
+fn c_moore<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(moore::Moore::<C, I>::from_dimensions(
+        spec.dimension(),
+        spec.size(),
+    )?))
+}
+
 /// Public list of curve keys accepted by the library and CLI.
 pub const CURVE_NAMES: &[&str] = &[
     "hilbert",
@@ -189,6 +241,11 @@ pub const CURVE_NAMES: &[&str] = &[
     "gray",
     "loom",
     "meurthe",
+    "peano",
+    "coil",
+    "half-coil",
+    "harmonious-hilbert",
+    "moore",
 ];
 
 /// Build the registry entries for the requested numeric widths.
@@ -298,6 +355,59 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             build_spec: meurthe::grid_spec::<C, I>,
             ctor: c_meurthe::<C, I>,
         },
+        CurveEntry {
+            key: "peano",
+            display: "Peano",
+            constraints: format!(
+                "size=3^order; dimension>=1; size^dimension fits {index_bits}-bit index"
+            ),
+            size_base: Some(3),
+            experimental: false,
+            build_spec: peano::grid_spec::<C, I>,
+            ctor: c_peano::<C, I>,
+        },
+        CurveEntry {
+            key: "coil",
+            display: "Coil",
+            constraints: format!(
+                "size=3^order; dimension>=1; size^dimension fits {index_bits}-bit index"
+            ),
+            size_base: Some(3),
+            experimental: false,
+            build_spec: coil::grid_spec::<C, I>,
+            ctor: c_coil::<C, I>,
+        },
+        CurveEntry {
+            key: "half-coil",
+            display: "Half-coil",
+            constraints: format!(
+                "size=3^order; dimension>=1; size^dimension fits {index_bits}-bit index"
+            ),
+            size_base: Some(3),
+            experimental: false,
+            build_spec: half_coil::grid_spec::<C, I>,
+            ctor: c_half_coil::<C, I>,
+        },
+        CurveEntry {
+            key: "harmonious-hilbert",
+            display: "Harmonious Hilbert",
+            constraints: format!(
+                "size=2^order; dimension>=1; order*dimension < {index_bits} (index bits)"
+            ),
+            size_base: Some(2),
+            experimental: false,
+            build_spec: harmonious::grid_spec::<C, I>,
+            ctor: c_harmonious::<C, I>,
+        },
+        CurveEntry {
+            key: "moore",
+            display: "Moore",
+            constraints: format!("dimension=2; size=2^order; 2*order < {index_bits} (index bits)"),
+            size_base: Some(2),
+            experimental: false,
+            build_spec: moore::grid_spec::<C, I>,
+            ctor: c_moore::<C, I>,
+        },
     ]
 }
 
@@ -394,7 +504,7 @@ mod tests {
 
     #[test]
     fn size_rounding_respects_each_radix_and_capacity() {
-        for key in ["loom", "meurthe"] {
+        for key in ["loom", "meurthe", "peano", "coil", "half-coil"] {
             assert!(curve_names(false).contains(&key));
             assert_eq!(next_valid_size::<u32, u64>(key, 2, 10).unwrap(), 27);
             assert_eq!(next_valid_size::<u32, u64>(key, 3, 9).unwrap(), 9);
@@ -404,6 +514,12 @@ mod tests {
             assert!(next_valid_size::<u32, u32>(key, 21, 3).is_err());
         }
         assert_eq!(next_valid_size::<u32, u64>("hilbert", 2, 10).unwrap(), 16);
+        assert_eq!(
+            next_valid_size::<u32, u64>("harmonious-hilbert", 3, 10).unwrap(),
+            16
+        );
+        assert_eq!(next_valid_size::<u32, u64>("moore", 2, 10).unwrap(), 16);
+        assert!(next_valid_size::<u32, u64>("moore", 3, 10).is_err());
         assert_eq!(next_valid_size::<u32, u64>("scan", 2, 10).unwrap(), 10);
         assert!(next_valid_size::<u32, u64>("unknown", 2, 10).is_err());
     }

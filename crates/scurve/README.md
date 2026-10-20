@@ -34,8 +34,10 @@ scurve map -s 512 -w 2 -d 16 hilbert
 scurve map -d 27 meurthe meurthe.png
 ```
 
-Meurthe is available in the standard GUI selectors and all curve commands.
-It uses side lengths `1, 3, 9, 27, ...`; the GUI offers matching sizes.
+Peano, Coil, Half-coil, and Meurthe use side lengths `1, 3, 9, 27, ...`.
+Harmonious Hilbert and Moore use powers of two. All appear in the alphabetical
+Atlas and the 2D selector. Moore is planar, so the 3D selector excludes it.
+The GUI offers matching sizes for each family.
 
 #### Create AllRGB Visualization
 ```bash
@@ -98,6 +100,13 @@ curve requested with `-d 3` renders using `-d 4` and prints a warning).
 ### Available Curve Types
 
 - `hilbert` - Hilbert curve
+- `harmonious-hilbert` - Harmonious Hilbert curve
+- `moore` - Planar Moore curve with adjacent start and end points
+- `peano` - Ternary Peano curve
+- `coil` - Ternary Coil curve
+- `half-coil` - Ternary Half-coil curve
+- `meurthe` - Ternary Meurthe curve
+- `loom` - Ternary Loom curve
 - `zorder` - Z-order (Morton) curve  
 - `scan` - Linear scan
 - And more...

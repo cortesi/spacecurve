@@ -897,7 +897,16 @@ mod size_tests {
     fn switching_radices_keeps_both_viewers_on_supported_grids() {
         for dimension in [2, 3] {
             let mut size = if dimension == 2 { 64 } else { 8 };
-            for curve in ["loom", "hilbert", "meurthe", "hilbert", "loom", "scan"] {
+            for curve in [
+                "loom",
+                "hilbert",
+                "meurthe",
+                "harmonious-hilbert",
+                "peano",
+                "coil",
+                "half-coil",
+                "scan",
+            ] {
                 let options = size_options(curve, dimension);
                 fit_size(&mut size, options);
                 assert!(options.contains(&size));
