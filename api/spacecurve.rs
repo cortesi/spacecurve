@@ -14,6 +14,7 @@
 //!
 //! - Hilbert
 //! - Loom (ternary, balanced axis roles)
+//! - Meurthe (ternary Peano-family curve)
 //! - Z-order (Morton)
 //! - Gray Code
 //! - H-curve
@@ -285,6 +286,41 @@ pub mod curves {
         }
 
         impl<C: Coord, I: Index> SpaceCurve for Loom<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+    }
+
+    pub mod meurthe {
+        //! Meurthe: ternary Peano-family curve with child-dependent axis permutations.
+        //! Meurthe's ternary Peano-family curve in any dimension.
+        //!
+        //! The child permutation follows section 6 of Haverkort's survey,
+        //! <https://arxiv.org/abs/1711.04473>. In the parent's fastest-first frame,
+        //! raw child trits equal to two retain their order at the front. The remaining
+        //! axes follow in reverse order. Reflections match the child's entry and exit
+        //! gates to the ternary reflected Gray-code traversal.
+
+        /// A face-continuous Meurthe curve on a grid with power-of-three side lengths.
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        #[derive(Debug)]
+        pub struct Meurthe<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> Meurthe<C, I> {
+            /// Construct a `size^dimension` curve, with `size = 3^order`, including
+            /// one.
+            pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
+
+            /// Number of ternary subdivision levels.
+            pub fn order(&self) -> u32;
+
+            /// Side length per axis.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for Meurthe<C, I> {
             type Coord = C;
             type Index = I;
         }

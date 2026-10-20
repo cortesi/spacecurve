@@ -417,7 +417,14 @@ mod tests {
 
     #[test]
     fn sampled_allrgb_preserves_every_color() -> Result<()> {
-        for (pattern, colormap) in [("loom", "loom"), ("loom", "hilbert"), ("hilbert", "loom")] {
+        for (pattern, colormap) in [
+            ("loom", "loom"),
+            ("loom", "hilbert"),
+            ("hilbert", "loom"),
+            ("meurthe", "meurthe"),
+            ("meurthe", "hilbert"),
+            ("hilbert", "meurthe"),
+        ] {
             let image = allrgb_at_size(pattern, colormap, 4)?;
             assert_eq!(image.dimensions(), (8, 8));
             let mut seen = [false; 64];
@@ -436,7 +443,13 @@ mod tests {
 
     #[test]
     fn native_allrgb_matches_direct_curve_mapping() -> Result<()> {
-        for (name, side) in [("hilbert", 4), ("loom", 9), ("loom", 1)] {
+        for (name, side) in [
+            ("hilbert", 4),
+            ("loom", 9),
+            ("loom", 1),
+            ("meurthe", 9),
+            ("meurthe", 1),
+        ] {
             let image = allrgb_at_size(name, name, side)?;
             let pixels = curve_from_name(name, 2, image.width())?;
             let colors = curve_from_name(name, 3, side)?;

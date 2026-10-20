@@ -9,6 +9,7 @@
 //!
 //! - Hilbert
 //! - Loom (ternary, balanced axis roles)
+//! - Meurthe (ternary Peano-family curve)
 //! - Z-order (Morton)
 //! - Gray Code
 //! - H-curve

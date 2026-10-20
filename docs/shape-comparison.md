@@ -119,10 +119,11 @@ between separate original component labels identify actual region mergers.
 
 Loom uses the [project construction](loom.md). Hilbert uses the repository's
 specialized 2D implementation and generic N-D implementation. These results
-do not cover every Hilbert variant. Meurthe uses the atlas's published-rule
-reference implementation, following section 6 of
-[Haverkort's survey](https://arxiv.org/abs/1711.04473). The independent reference
-tests check coverage, face adjacency, and distinction from Loom. Haverkort's
+do not cover every Hilbert variant. Meurthe uses the standard library curve,
+following section 6 of [Haverkort's survey](https://arxiv.org/abs/1711.04473).
+Exhaustive tests compare its coordinates and inverse ranks with the atlas's
+independent recursive reference. Other tests check coverage, face adjacency,
+and distinction from Loom. Haverkort's
 [interdimensional study](https://arxiv.org/abs/1211.0175) describes stronger
 orientation and cross-dimensional properties of specific existing families;
 Loom does not inherit those properties from sharing a rank-transfer method.

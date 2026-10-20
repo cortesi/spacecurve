@@ -1,5 +1,5 @@
 use crate::{
-    curves::{gray, hairyonion, hcurve, hilbert, loom, onion, scan, zorder},
+    curves::{gray, hairyonion, hcurve, hilbert, loom, meurthe, onion, scan, zorder},
     error,
     spacecurve::SpaceCurve,
     spec::GridSpec,
@@ -168,6 +168,16 @@ fn c_loom<C: Coord, I: Index>(
     )?))
 }
 
+/// Construct a boxed Meurthe instance.
+fn c_meurthe<C: Coord, I: Index>(
+    spec: &GridSpec<C, I>,
+) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
+    Ok(Box::new(meurthe::Meurthe::<C, I>::from_dimensions(
+        spec.dimension(),
+        spec.size(),
+    )?))
+}
+
 /// Public list of curve keys accepted by the library and CLI.
 pub const CURVE_NAMES: &[&str] = &[
     "hilbert",
@@ -178,6 +188,7 @@ pub const CURVE_NAMES: &[&str] = &[
     "hairyonion",
     "gray",
     "loom",
+    "meurthe",
 ];
 
 /// Build the registry entries for the requested numeric widths.
@@ -276,6 +287,17 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             build_spec: loom::grid_spec::<C, I>,
             ctor: c_loom::<C, I>,
         },
+        CurveEntry {
+            key: "meurthe",
+            display: "Meurthe",
+            constraints: format!(
+                "size=3^order; dimension>=1; size^dimension fits {index_bits}-bit index"
+            ),
+            size_base: Some(3),
+            experimental: false,
+            build_spec: meurthe::grid_spec::<C, I>,
+            ctor: c_meurthe::<C, I>,
+        },
     ]
 }
 
@@ -372,14 +394,17 @@ mod tests {
 
     #[test]
     fn size_rounding_respects_each_radix_and_capacity() {
-        assert_eq!(next_valid_size::<u32, u64>("loom", 2, 10).unwrap(), 27);
-        assert_eq!(next_valid_size::<u32, u64>("loom", 3, 9).unwrap(), 9);
+        for key in ["loom", "meurthe"] {
+            assert!(curve_names(false).contains(&key));
+            assert_eq!(next_valid_size::<u32, u64>(key, 2, 10).unwrap(), 27);
+            assert_eq!(next_valid_size::<u32, u64>(key, 3, 9).unwrap(), 9);
+            assert!(next_valid_size::<u32, u64>(key, 0, 10).is_err());
+            assert!(next_valid_size::<u32, u64>(key, 2, 0).is_err());
+            assert!(next_valid_size::<u32, u64>(key, 2, u32::MAX).is_err());
+            assert!(next_valid_size::<u32, u32>(key, 21, 3).is_err());
+        }
         assert_eq!(next_valid_size::<u32, u64>("hilbert", 2, 10).unwrap(), 16);
         assert_eq!(next_valid_size::<u32, u64>("scan", 2, 10).unwrap(), 10);
-        assert!(next_valid_size::<u32, u64>("loom", 0, 10).is_err());
-        assert!(next_valid_size::<u32, u64>("loom", 2, 0).is_err());
-        assert!(next_valid_size::<u32, u64>("loom", 2, u32::MAX).is_err());
-        assert!(next_valid_size::<u32, u32>("loom", 21, 3).is_err());
         assert!(next_valid_size::<u32, u64>("unknown", 2, 10).is_err());
     }
 }

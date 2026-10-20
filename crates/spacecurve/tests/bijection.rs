@@ -17,6 +17,9 @@ fn curve_configs() -> Vec<(&'static str, u32, u32, DefaultIndex)> {
         ("loom", 2, 27, 729),
         ("loom", 3, 9, 729),
         ("loom", 6, 3, 729),
+        ("meurthe", 2, 27, 729),
+        ("meurthe", 3, 9, 729),
+        ("meurthe", 6, 3, 729),
         // Hilbert (power-of-two, order*dim < 32)
         ("hilbert", 2, 4, 16),   // 4x4 = 16 points
         ("hilbert", 2, 8, 64),   // 8x8 = 64 points
@@ -225,18 +228,15 @@ fn exhaustive_bijection_small_curves() {
 /// Verify all curve types in CURVE_NAMES are testable and satisfy bijection.
 #[test]
 fn all_registered_curves_satisfy_bijection() {
-    // Use the smallest valid configuration for each curve type
+    // Let the registry choose a valid side for each curve's radix.
     let configs: Vec<(&str, u32, u32)> = registry::CURVE_NAMES
         .iter()
         .map(|&name| {
-            // Choose valid (dim, size) for each curve
-            match name {
-                "loom" => (name, 2, 9),
-                "hilbert" | "zorder" | "gray" => (name, 2, 4),
-                "hcurve" => (name, 2, 4), // hcurve requires dim >= 2
-                "scan" | "onion" | "hairyonion" => (name, 2, 4),
-                _ => (name, 2, 4), // fallback
-            }
+            (
+                name,
+                2,
+                registry::next_valid_size::<u32, DefaultIndex>(name, 2, 4).unwrap(),
+            )
         })
         .collect();
 

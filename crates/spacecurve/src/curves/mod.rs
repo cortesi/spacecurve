@@ -16,6 +16,8 @@ mod hilbert_common;
 mod hilbertn;
 /// Loom: ternary recursion with address-sensitive, balanced axis roles.
 pub mod loom;
+/// Meurthe: ternary Peano-family curve with child-dependent axis permutations.
+pub mod meurthe;
 /// Onion curve family operating on L∞ shells (single consolidated module).
 pub mod onion;
 /// Simple serpentine scan (boustrophedon) traversal.

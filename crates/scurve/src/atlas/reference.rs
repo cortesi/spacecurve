@@ -139,9 +139,27 @@ struct Cell {
 mod tests {
     use std::collections::HashSet;
 
-    use spacecurve::{SpaceCurve, curves::loom::Loom};
+    use spacecurve::{
+        SpaceCurve,
+        curves::{loom::Loom, meurthe::Meurthe},
+        point::Point,
+    };
 
     use super::*;
+
+    #[test]
+    fn meurthe_random_access_matches_independent_recursive_reference() {
+        for (dimension, order) in [(1, 0), (1, 4), (2, 4), (3, 3), (4, 2), (5, 2)] {
+            let curve = Meurthe::<u32, u64>::from_dimensions(dimension, 3u32.pow(order)).unwrap();
+            let reference = Family::Meurthe.points(dimension, order);
+            assert_eq!(curve.length(), reference.len() as u64);
+            for (rank, coordinates) in reference.iter().enumerate() {
+                let point = Point::new(coordinates.clone());
+                assert_eq!(curve.point(rank as u64), point, "{dimension}D at {rank}");
+                assert_eq!(curve.index(&point), rank as u64, "{dimension}D at {rank}");
+            }
+        }
+    }
 
     /// Test every signed coordinate permutation and optional rank reversal.
     fn equivalent(left: &[Vec<u32>], right: &[Vec<u32>], side: u32) -> bool {

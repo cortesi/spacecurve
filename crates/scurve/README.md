@@ -31,7 +31,11 @@ scurve vis -p hilbert -w 512 input.bin
 #### Generate a Curve Pattern Map  
 ```bash
 scurve map -s 512 -w 2 -d 16 hilbert
+scurve map -d 27 meurthe meurthe.png
 ```
+
+Meurthe is available in the standard GUI selectors and all curve commands.
+It uses side lengths `1, 3, 9, 27, ...`; the GUI offers matching sizes.
 
 #### Create AllRGB Visualization
 ```bash

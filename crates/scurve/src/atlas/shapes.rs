@@ -8,9 +8,7 @@ use std::{collections::BTreeSet, f64::consts::FRAC_PI_4, fs, path::Path};
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
-use spacecurve::{curve_from_name, point::Point};
-
-use super::reference;
+use spacecurve::{curve_from_name, point::Point, registry::next_valid_size};
 
 /// A bounded Cartesian grid, with the first coordinate varying fastest.
 #[derive(Clone, Copy, Serialize)]
@@ -385,7 +383,7 @@ fn build() -> Result<Comparison> {
         Choice {
             key: "meurthe",
             label: "Meurthe",
-            description: "Published ternary Meurthe construction from Haverkort, section 6, implemented by the atlas reference code.",
+            description: "Published ternary Meurthe construction from Haverkort, section 6; the standard library implementation is checked against an independent recursive reference.",
         },
     ];
     let shapes = shapes();
@@ -489,43 +487,16 @@ fn build() -> Result<Comparison> {
 
 /// Return sampled cells in native-rank order, and the native grid side.
 fn order(family: &str, grid: Grid, policy: Policy) -> Result<(Vec<usize>, usize)> {
-    let base = if family == "hilbert" { 2 } else { 3 };
-    let mut native_side = 1usize;
-    let mut depth = 0;
-    while native_side < grid.side {
-        native_side *= base;
-        depth += 1;
-    }
-    let reference_ranks = if family == "meurthe" {
-        let points = reference::Family::Meurthe.points(grid.dimension as u32, depth);
-        let mut ranks = vec![0u64; points.len()];
-        for (rank, point) in points.iter().enumerate() {
-            ranks[super::address(point, native_side)] = rank as u64;
-        }
-        Some(ranks)
-    } else {
-        None
-    };
-    let curve = if family == "meurthe" {
-        None
-    } else {
-        Some(curve_from_name(
-            family,
-            grid.dimension as u32,
-            native_side as u32,
-        )?)
-    };
+    let native_side =
+        next_valid_size::<u32, u64>(family, grid.dimension as u32, grid.side as u32)? as usize;
+    let curve = curve_from_name(family, grid.dimension as u32, native_side as u32)?;
     let mut samples = Vec::with_capacity(grid.len());
     let mut point = Point::new(vec![0; grid.dimension]);
     for cell in 0..grid.len() {
         for (slot, coordinate) in grid.point(cell).iter().take(grid.dimension).enumerate() {
             point.0[slot] = policy.coordinate(*coordinate, grid.side, native_side) as u32;
         }
-        let rank = if let Some(curve) = &curve {
-            curve.index(&point)
-        } else {
-            reference_ranks.as_ref().unwrap()[super::address(point.as_slice(), native_side)]
-        };
+        let rank = curve.index(&point);
         samples.push((rank, cell));
     }
     samples.sort_unstable();
