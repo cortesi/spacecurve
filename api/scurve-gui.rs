@@ -99,6 +99,8 @@ pub enum Pane {
     TwoD,
     /// The 3D curve visualization pane.
     ThreeD,
+    /// Display-sized samples of the curve's full AllRGB image.
+    AllRgb,
 }
 
 /// Transient rendering buffers and cache state.
@@ -134,6 +136,7 @@ pub struct RenderCache {
     pub cache_2d_run: Vec<Pos2>,
     /// Reusable buffer for depth binning (3D).
     pub cache_bins: Vec<Vec<usize>>,
+    /* private fields */
 }
 
 /// Configuration for screenshot mode.
@@ -180,6 +183,9 @@ impl ScurveApp {
 }
 
 impl App for ScurveApp {}
+
+impl !Send for ScurveApp {}
+impl !Sync for ScurveApp {}
 
 /// 3D selection state.
 pub type Selected3DCurve = CurveSelection<3>;

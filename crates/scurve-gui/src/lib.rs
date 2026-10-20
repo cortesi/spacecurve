@@ -36,6 +36,8 @@ pub enum Pane {
     TwoD,
     /// The 3D curve visualization pane.
     ThreeD,
+    /// Display-sized samples of the curve's full AllRGB image.
+    AllRgb,
 }
 
 /// Screenshot target specifying which UI state to capture.
@@ -88,6 +90,8 @@ pub struct GuiOptions {
 
 /// About dialog contents and helpers.
 pub mod about;
+/// Progressive AllRGB image rendering.
+mod allrgb;
 /// Static gallery of the available curves.
 mod atlas;
 /// Shared selection/cache helpers for 2D and 3D panes.
@@ -195,6 +199,8 @@ impl Default for AppState {
 
 /// Transient rendering buffers and cache state.
 pub struct RenderCache {
+    /// Observable state of the AllRGB renderer, reset by fixtures.
+    allrgb_status: Option<allrgb::RenderStatus>,
     /// Cached curve selections used by the static Atlas previews.
     pub atlas_curves: Vec<SelectedCurve>,
     /// Reusable buffer for 2D snake segment indices.
@@ -230,6 +236,7 @@ pub struct RenderCache {
 impl Default for RenderCache {
     fn default() -> Self {
         Self {
+            allrgb_status: None,
             atlas_curves: Vec::new(),
             snake_segments_2d: Vec::new(),
             snake_segments_3d: Vec::new(),
@@ -283,6 +290,8 @@ pub struct ScurveApp {
     screenshot: Option<ActiveScreenshot>,
     /// Whether to show developer diagnostics overlay.
     show_dev_overlay: bool,
+    /// The sampler and texture belong to the UI thread, outside fixture locks.
+    allrgb: allrgb::AllRgbView,
 }
 
 /// Result type used when applying named DevMCP fixtures.
@@ -363,6 +372,10 @@ impl FixtureState {
                 self.app_state.current_pane = Pane::ThreeD;
                 Ok(())
             }
+            "spacecurve.allrgb" => {
+                self.app_state.current_pane = Pane::AllRgb;
+                Ok(())
+            }
             "spacecurve.settings.3d" => {
                 self.app_state.current_pane = Pane::ThreeD;
                 self.app_state.settings_dropdown_open = true;
@@ -401,6 +414,11 @@ fn gui_fixtures() -> Vec<FixtureSpec> {
             "Stable 3D baseline with overlays closed and animation disabled.",
         )
         .ready("pane.3d.canvas"),
+        FixtureSpec::new(
+            "spacecurve.allrgb",
+            "Progressive AllRGB image of the default curve.",
+        )
+        .ready("pane.allrgb.canvas"),
         FixtureSpec::new(
             "spacecurve.settings.3d",
             "Stable 3D baseline with the settings panel open.",
@@ -445,6 +463,7 @@ fn build_devmcp(enable_mcp: bool, state: &Arc<Mutex<FixtureState>>, default_curv
 fn render_diagnostic(state: &FixtureState) -> Value {
     json!({
         "pane": pane_name(state.app_state.current_pane),
+        "allrgb": state.render_cache.allrgb_status.as_ref().map(allrgb::RenderStatus::diagnostic),
         "overlays": {
             "settings_open": state.app_state.settings_dropdown_open,
             "about_open": state.app_state.about_open,
@@ -482,6 +501,7 @@ const fn pane_name(pane: Pane) -> &'static str {
         Pane::Atlas => "atlas",
         Pane::TwoD => "2d",
         Pane::ThreeD => "3d",
+        Pane::AllRgb => "allrgb",
     }
 }
 
@@ -579,6 +599,7 @@ impl ScurveApp {
             available_curves,
             screenshot: screenshot_runtime.take(),
             show_dev_overlay: options.show_dev_overlay,
+            allrgb: allrgb::AllRgbView::default(),
         }
     }
 
@@ -649,7 +670,7 @@ impl ScurveApp {
                                     3,
                                     s.selected_3d_curve.size,
                                 ),
-                                Pane::Atlas => {}
+                                Pane::Atlas | Pane::AllRgb => {}
                             }
                         }
 
@@ -690,8 +711,19 @@ impl ScurveApp {
                                 egui::RichText::new("3D").size(15.0),
                             );
                         }
+                        ui.add_space(theme::menu_bar::TAB_SPACING);
+                        ui.dev_selectable_value(
+                            "curve.tab.allrgb",
+                            &mut pane,
+                            Pane::AllRgb,
+                            egui::RichText::new("AllRGB").size(15.0),
+                        );
                         if pane != s.app_state.current_pane {
                             s.navigate(pane);
+                        }
+
+                        if pane == Pane::AllRgb {
+                            return;
                         }
 
                         ui.separator();
@@ -715,7 +747,7 @@ impl ScurveApp {
                                 "3d_size_selector",
                                 "pane.3d.size",
                             ),
-                            Pane::Atlas => {}
+                            Pane::Atlas | Pane::AllRgb => {}
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let prefix = format!("pane.{}", pane_name(pane));
@@ -852,7 +884,7 @@ impl ScurveApp {
     }
 
     /// Render the active main pane into the remaining content area.
-    fn show_current_pane(&self, s: &mut FixtureState, ui: &mut egui::Ui) {
+    fn show_current_pane(&mut self, s: &mut FixtureState, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show(ui, |ui| {
             if s.app_state.current_pane != Pane::Atlas {
                 self.show_curve_menu(s, ui);
@@ -883,6 +915,13 @@ impl ScurveApp {
                         &s.shared_settings,
                     );
                 }
+                Pane::AllRgb => {
+                    s.render_cache.last_canvas_rect = Some(self.allrgb.show(
+                        ui,
+                        &s.selected_curve.name,
+                        &mut s.render_cache.allrgb_status,
+                    ));
+                }
             }
         });
     }
@@ -909,7 +948,7 @@ impl eframe::App for ScurveApp {
         s.last_time = Some(now);
 
         // Only request a repaint when there is time-based animation to show
-        let needs_repaint = (s.app_state.current_pane != Pane::Atlas
+        let needs_repaint = (matches!(s.app_state.current_pane, Pane::TwoD | Pane::ThreeD)
             && !s.app_state.paused
             && (s.shared_settings.snake_enabled
                 || (s.app_state.current_pane == Pane::ThreeD
@@ -931,7 +970,8 @@ impl eframe::App for ScurveApp {
         let ctx = ui.ctx().clone();
         let devmcp = self.devmcp.clone();
         let _guard = FrameGuard::new(&devmcp, &ctx);
-        let mut guard = self.state.lock().expect("fixture state lock");
+        let state = Arc::clone(&self.state);
+        let mut guard = state.lock().expect("fixture state lock");
         let s = &mut *guard;
         self.show_menu_bar(s, ui);
 
@@ -1103,7 +1143,7 @@ mod navigation_tests {
         s.shared_settings.curve_opacity = 0.8;
         s.selected_curve.snake_offset = 10.0;
         s.selected_3d_curve.snake_offset = 20.0;
-        for pane in [Pane::ThreeD, Pane::TwoD, Pane::Atlas] {
+        for pane in [Pane::ThreeD, Pane::TwoD, Pane::AllRgb, Pane::Atlas] {
             s.app_state.settings_dropdown_open = true;
             s.app_state.settings_dropdown_pos = Some(egui::pos2(10.0, 20.0));
             s.app_state.mouse_dragging = true;
@@ -1126,6 +1166,27 @@ mod navigation_tests {
         assert!(s.app_state.paused);
         assert_eq!(s.app_state.rotation_angle, 1.5);
         assert_eq!(s.shared_settings.curve_opacity, 0.8);
+    }
+
+    #[test]
+    fn allrgb_does_not_advance_inactive_curve_animations() {
+        let mut s = state();
+        s.open_curve(card("moore"));
+        s.app_state.paused = false;
+        s.shared_settings.snake_enabled = true;
+        s.navigate(Pane::AllRgb);
+        assert_eq!(s.app_state.current_pane, Pane::AllRgb);
+        AnimationController::update(
+            1.0,
+            &mut s.app_state,
+            &s.shared_settings,
+            &mut s.selected_curve,
+            &mut s.selected_3d_curve,
+        );
+        assert_eq!(s.app_state.animation_time, 0.0);
+        assert_eq!(s.app_state.rotation_angle, 0.0);
+        assert_eq!(s.selected_curve.snake_offset, 0.0);
+        assert_eq!(s.selected_3d_curve.snake_offset, 0.0);
     }
 
     #[test]

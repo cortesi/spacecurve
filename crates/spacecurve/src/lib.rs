@@ -27,6 +27,8 @@
 //! `curve_from_name_typed` or construct curve types directly. There are no
 //! runtime width switches.
 
+/// Random-access sampling of complete RGB images.
+pub mod allrgb;
 /// Implementations of specific space‑filling curves.
 pub mod curves;
 /// Error types used across the crate.

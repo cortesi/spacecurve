@@ -153,6 +153,40 @@ pub fn curve_from_name_typed<C: Coord, I: Index>(
     size: C,
 ) -> crate::error::Result<Box<dyn SpaceCurve<Coord = C, Index = I> + 'static>>;
 
+pub mod allrgb {
+    //! Random-access sampling of complete RGB images.
+    //! Exact random-access sampling of complete RGB images.
+    //!
+    //! A pixel's position in the planar traversal selects the same position in
+    //! the RGB traversal. Incompatible native grids use uniformly embedded cells,
+    //! ordered by native curve rank, without constructing the complete ordering.
+
+    /// Side length of a complete 24-bit RGB image.
+    pub const ALL_RGB_SIDE: u32 = 4096;
+
+    /// An exact sampler for a 4096 × 4096 image containing every RGB color once.
+    ///
+    /// Construction does not enumerate the image. Ternary grids retain bounded,
+    /// lazily populated caches of subtree populations to accelerate nearby queries.
+    pub struct AllRgbSampler {/* private fields */}
+
+    impl AllRgbSampler {
+        /// Return the exact RGB color at a full-resolution image coordinate.
+        ///
+        /// # Panics
+        /// Panics when either coordinate is outside the image.
+        pub fn color_at(&mut self, x: u32, y: u32) -> [u8; 3];
+
+        /// Construct the pixel and RGB traversals from registry curve names.
+        ///
+        /// Unsupported dimensions remain errors, including Moore in RGB space.
+        pub fn new(pattern: &str, colormap: &str) -> crate::error::Result<Self>;
+    }
+
+    impl !Send for AllRgbSampler {}
+    impl !Sync for AllRgbSampler {}
+}
+
 pub mod curves {
     //! Implementations of specific space‑filling curves.
     //! Modules implementing individual curve families.

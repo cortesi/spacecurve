@@ -45,6 +45,7 @@ png = "0.18"
 eguidev_runtime = { path = "../../../eguidev/crates/eguidev_runtime", optional = true }
 eguidev = { path = "../../../eguidev/crates/eguidev" }
 serde_json = "1.0"
+web-time = "1.1"
 
 # (Bevy removed; using egui/eframe)
 

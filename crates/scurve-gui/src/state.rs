@@ -16,8 +16,11 @@ impl AnimationController {
         selected_curve: &mut SelectedCurve,
         selected_3d_curve: &mut Selected3DCurve,
     ) {
-        // The Atlas is static, including the animation state of inactive panes.
-        if app_state.current_pane == Pane::Atlas || app_state.paused || app_state.mouse_dragging {
+        // Static views also leave the inactive curve animations untouched.
+        if !matches!(app_state.current_pane, Pane::TwoD | Pane::ThreeD)
+            || app_state.paused
+            || app_state.mouse_dragging
+        {
             return;
         }
 
