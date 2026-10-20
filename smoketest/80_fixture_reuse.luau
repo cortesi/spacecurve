@@ -1,5 +1,6 @@
 -- Verify all fixtures can be applied repeatedly
 local fixture_names = {
+    "spacecurve.atlas",
     "spacecurve.default",
     "spacecurve.3d",
     "spacecurve.about",
@@ -24,6 +25,7 @@ end
 
 -- Verify rapid alternation between fixtures
 for _ = 1, 5 do
+    eguidev.fixture("spacecurve.atlas")
     eguidev.fixture("spacecurve.default")
     eguidev.fixture("spacecurve.3d")
 end

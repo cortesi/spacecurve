@@ -1,34 +1,31 @@
 -- Stress test: rapid fixture cycling and settings manipulation.
 
 -- Phase 1: Rapid fixture cycling
+eguidev.fixture("spacecurve.atlas")
 eguidev.fixture("spacecurve.default")
 eguidev.fixture("spacecurve.3d")
 eguidev.fixture("spacecurve.about")
 eguidev.fixture("spacecurve.settings.2d")
 eguidev.fixture("spacecurve.settings.3d")
-eguidev.fixture("spacecurve.default")
+eguidev.fixture("spacecurve.atlas")
 
 -- Phase 2: Curve switching in 2D
-local vp = eguidev.root
-eguidev.widget("pane.2d.curve"):expect({ visible = true })
 local function expect_2d_canvas_painted()
     eguidev.widget("pane.2d.canvas"):expect({ visible = true })
     eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 4 } })
 end
 
-local curve = eguidev.widget("pane.2d.curve")
-local options = assert(curve:state()).options :: { string }
-
-for i = 1, #options do
-    curve:set_value(i - 1)
-    eguidev.widget("pane.2d.curve"):wait(function(w)
-        return w ~= nil and w.value == i - 1
-    end)
+local curves: { string } = { "loom", "moore", "peano", "harmonious-hilbert" }
+for _, key in ipairs(curves) do
+    local card = eguidev.widget("pane.atlas.curve." .. key)
+    card:scroll_into_view()
+    card:click()
+    eguidev.widget("curve.tab.2d"):expect({ selected = true })
+    eguidev.widget("app.tab.atlas"):click()
 end
 
 -- Phase 3: Settings manipulation with animation
 eguidev.fixture("spacecurve.settings.2d")
-vp = eguidev.root
 
 eguidev.widget("settings.snake_enabled"):set_value(true)
 eguidev.widget("settings.snake_enabled"):wait(function(w)
@@ -47,5 +44,4 @@ end)
 
 -- Phase 4: Final fixture to confirm everything still works
 eguidev.fixture("spacecurve.default")
-vp = eguidev.root
 expect_2d_canvas_painted()

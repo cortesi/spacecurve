@@ -4,8 +4,7 @@ use egui::{
 };
 use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 
-// pattern_from_name used in caching method only; no direct use here
-use super::{AppState, widgets};
+use super::AppState;
 use crate::{
     selection::Selected3DCurve,
     snake::{fill_snake_segments, is_adjacent_3d, snake_mask_contains, snake_membership_mask},
@@ -119,77 +118,15 @@ struct SnakeDraw {
     shorten: Option<(bool, bool)>,
 }
 
-/// Render the 3D pane, including controls and the curve canvas.
+/// Render the selected curve in the interactive 3D canvas.
 pub fn show_3d_pane(
     ui: &mut egui::Ui,
     app_state: &mut AppState,
     render_cache: &mut crate::RenderCache,
     selected_3d_curve: &mut Selected3DCurve,
-    available_curves: &[&str],
-    shared_settings: &mut crate::SharedSettings,
+    shared_settings: &crate::SharedSettings,
 ) {
     eguidev::container(ui, "pane.3d", |ui| {
-        egui::Frame::new()
-            .inner_margin(egui::Margin {
-                left: theme::control_bar::PADDING_HORIZONTAL as i8,
-                right: theme::control_bar::PADDING_HORIZONTAL as i8,
-                top: theme::control_bar::PADDING_VERTICAL as i8,
-                bottom: theme::control_bar::PADDING_VERTICAL as i8,
-            })
-            .show(ui, |ui| {
-                eguidev::container(ui, "pane.3d.toolbar", |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new("Curve:")
-                                .size(theme::font_size::INFO)
-                                .color(theme::TEXT_DIM),
-                        );
-                        widgets::curve_selector_combo(
-                            ui,
-                            &mut selected_3d_curve.name,
-                            available_curves,
-                            widgets::CurveSelectorConfig {
-                                widget_id: "pane.3d.curve",
-                                id_salt: "3d_curve_selector",
-                                info_open: &mut selected_3d_curve.info_open,
-                                dim: 3,
-                                size: selected_3d_curve.size,
-                            },
-                        );
-
-                        ui.separator();
-
-                        ui.label(
-                            egui::RichText::new("Size:")
-                                .size(theme::font_size::INFO)
-                                .color(theme::TEXT_DIM),
-                        );
-                        widgets::size_selector_3d(
-                            ui,
-                            &mut selected_3d_curve.size,
-                            &selected_3d_curve.name,
-                            "3d_size_selector",
-                            "pane.3d.size",
-                        );
-
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            widgets::settings_dropdown(
-                                ui,
-                                &mut app_state.settings_dropdown_open,
-                                &mut app_state.settings_dropdown_pos,
-                                shared_settings,
-                                true,
-                                "pane.3d.settings.toggle",
-                            );
-                            ui.add_space(theme::spacing::SMALL);
-                            widgets::pause_play_button(ui, &mut app_state.paused, "pane.3d.pause");
-                        });
-                    });
-                });
-            });
-
-        ui.separator();
-
         let available_rect = ui.available_rect_before_wrap();
         render_cache.last_canvas_rect = Some(available_rect);
         let bg = theme::CANVAS_BACKGROUND;

@@ -1,7 +1,7 @@
 //! Static previews that open the corresponding interactive 2D view.
 
 use egui::{Align2, FontId, Rect, Response, Sense, Stroke, StrokeKind, Vec2, pos2};
-use eguidev::{WidgetMeta, WidgetRoleMeta};
+use eguidev::{DevScrollAreaExt, WidgetMeta, WidgetRoleMeta};
 use spacecurve::{DefaultCoord, DefaultIndex, registry};
 
 use crate::{RenderCache, SelectedCurve, theme, twod};
@@ -46,7 +46,7 @@ pub fn show_atlas(
                 egui::ScrollArea::vertical()
                     .id_salt("atlas_scroll")
                     .auto_shrink([false, false])
-                    .show(ui, |ui| {
+                    .dev_show(ui, "pane.atlas.scroll", |ui| {
                         let width = ui.available_width().min(MAX_GALLERY_WIDTH);
                         let inset = ((ui.available_width() - width) / 2.0).max(0.0);
                         ui.horizontal(|ui| {
@@ -179,7 +179,7 @@ fn show_card(
     painter.text(
         pos2(rect.right() - 20.0, rect.bottom() - 24.0),
         Align2::RIGHT_CENTER,
-        "Open 2D",
+        "Open curve",
         FontId::proportional(theme::font_size::VERSION),
         if highlighted {
             theme::TEXT_LINK

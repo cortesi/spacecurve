@@ -157,74 +157,14 @@ fn slider_row_with_value(
     .inner
 }
 
-/// Configuration for the reusable curve-selector helpers.
-pub struct CurveSelectorConfig<'a> {
-    /// Stable DevMCP id for the combo box.
-    pub widget_id: &'a str,
-    /// Unique egui id salt for popup state.
-    pub id_salt: &'a str,
-    /// Whether the info popup is currently open.
-    pub info_open: &'a mut bool,
-    /// Dimensionality of the selected curve.
-    pub dim: u32,
-    /// Current curve size used for info rendering.
-    pub size: u32,
-}
-
-/// Curve selector combo box only (without label).
-/// Use this when you want to style the label separately.
-pub fn curve_selector_combo(
+/// Toggle information about the current curve and dimension.
+pub fn curve_info_button(
     ui: &mut egui::Ui,
-    curve_name: &mut String,
-    available_curves: &[&str],
-    config: CurveSelectorConfig<'_>,
+    curve_name: &str,
+    info_open: &mut bool,
+    dim: u32,
+    size: u32,
 ) {
-    let CurveSelectorConfig {
-        widget_id,
-        id_salt,
-        info_open,
-        dim,
-        size,
-    } = config;
-
-    if let Some(updated) = combo_override_index(ui, widget_id, available_curves.len()) {
-        *curve_name = available_curves[updated].to_string();
-    }
-
-    // Track if any curve was selected
-    let mut curve_was_selected = false;
-
-    let combo_response = egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(&*curve_name)
-        .show_ui(ui, |ui| {
-            for &name in available_curves {
-                if ui
-                    .selectable_value(curve_name, name.to_string(), name)
-                    .clicked()
-                {
-                    curve_was_selected = true;
-                }
-            }
-        });
-
-    let selected_index = available_curves
-        .iter()
-        .position(|name| *name == curve_name.as_str())
-        .unwrap_or(0);
-    track_widget(
-        ui,
-        widget_id,
-        &combo_response.response,
-        WidgetMeta {
-            role: WidgetRoleMeta::ComboBox {
-                options: available_curves.iter().map(ToString::to_string).collect(),
-            },
-            label: Some("Curve".to_string()),
-            value: Some(WidgetValue::Int(selected_index as i64)),
-            ..Default::default()
-        },
-    );
-
     // Info button with better styling
     let info_button = ui.add(
         egui::Button::new("ℹ")
@@ -237,7 +177,7 @@ pub fn curve_selector_combo(
     );
     track_widget(
         ui,
-        format!("{widget_id}.info_toggle"),
+        "curve.info_toggle",
         &info_button,
         WidgetMeta {
             role: WidgetRoleMeta::Button {
@@ -252,66 +192,26 @@ pub fn curve_selector_combo(
     }
 
     if *info_open {
-        draw_curve_info_pane(
-            ui.ctx(),
-            InfoPaneArgs {
-                id_salt,
-                widget_id,
-                info_open,
-                curve_name,
-                dim,
-                size,
-                curve_was_selected,
-                combo_response: &combo_response.response,
-                info_button: &info_button,
-            },
-        );
+        draw_curve_info_pane(ui.ctx(), curve_name, dim, size, info_open, &info_button);
     }
 }
 
-/// Arguments for the curve info pane helper.
-struct InfoPaneArgs<'a> {
-    /// Unique salt used for UI ids tied to this selector.
-    id_salt: &'a str,
-    /// Base widget id used for DevMCP instrumentation.
-    widget_id: &'a str,
-    /// Mutable flag controlling whether the pane is open.
-    info_open: &'a mut bool,
-    /// Currently selected curve name.
-    curve_name: &'a str,
-    /// Dimensionality of the curve (2 or 3).
-    dim: u32,
-    /// Grid size used when querying pattern info.
-    size: u32,
-    /// Whether a selection just occurred in the combo box.
-    curve_was_selected: bool,
-    /// Response for the combo box area (used for outside‑click detection).
-    combo_response: &'a egui::Response,
-    /// Response for the info button (used for positioning and outside‑click
-    /// detection).
-    info_button: &'a egui::Response,
-}
-
 /// Render the floating curve info pane and handle its interactions.
-fn draw_curve_info_pane(ctx: &egui::Context, args: InfoPaneArgs<'_>) {
-    let InfoPaneArgs {
-        id_salt,
-        widget_id,
-        info_open,
-        curve_name,
-        dim,
-        size,
-        curve_was_selected,
-        combo_response,
-        info_button,
-    } = args;
+fn draw_curve_info_pane(
+    ctx: &egui::Context,
+    curve_name: &str,
+    dim: u32,
+    size: u32,
+    info_open: &mut bool,
+    info_button: &egui::Response,
+) {
     let button_rect = info_button.rect;
     let anchor_pos = egui::pos2(
         button_rect.max.x + theme::popup::ANCHOR_OFFSET,
         button_rect.max.y + theme::popup::ANCHOR_OFFSET,
     );
 
-    let area = egui::Area::new(egui::Id::new(format!("{}_info_pane", id_salt)))
+    let area = egui::Area::new(egui::Id::new("curve_info_pane"))
         .movable(false)
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::LEFT_TOP)
@@ -333,7 +233,7 @@ fn draw_curve_info_pane(ctx: &egui::Context, args: InfoPaneArgs<'_>) {
                 });
         });
     eguidev::track_response(
-        format!("{widget_id}.info_pane"),
+        "curve.info_pane",
         &area.response,
         WidgetMeta {
             role: WidgetRoleMeta::Plain(WidgetRole::Window),
@@ -343,20 +243,12 @@ fn draw_curve_info_pane(ctx: &egui::Context, args: InfoPaneArgs<'_>) {
         },
     );
 
-    if !curve_was_selected {
-        let pointer_pos = ctx.input(|i| i.pointer.interact_pos());
-        let combo_dropdown_open = egui::Popup::is_id_open(ctx, egui::Id::new(id_salt));
-        if ctx.input(|i| i.pointer.primary_clicked())
-            && !combo_dropdown_open
-            && let Some(pos) = pointer_pos
-        {
-            let inside_button = info_button.rect.contains(pos);
-            let inside_pane = area.response.rect.contains(pos);
-            let inside_combo = combo_response.rect.contains(pos);
-            if !inside_button && !inside_pane && !inside_combo {
-                *info_open = false;
-            }
-        }
+    if ctx.input(|i| i.pointer.primary_clicked())
+        && let Some(pos) = ctx.input(|i| i.pointer.interact_pos())
+        && !info_button.rect.contains(pos)
+        && !area.response.rect.contains(pos)
+    {
+        *info_open = false;
     }
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         *info_open = false;

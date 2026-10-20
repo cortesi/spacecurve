@@ -4,85 +4,20 @@ use egui::{
 };
 use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 
-use super::widgets;
 use crate::{
-    AppState,
     selection::SelectedCurve,
     snake::{fill_snake_segments, is_adjacent_2d, snake_membership_mask},
     theme::{self, curve_glow_color, curve_glow_color_alpha},
 };
 
-/// Render the 2D pane, including controls and the curve canvas.
+/// Render the selected curve in the 2D canvas.
 pub fn show_2d_pane(
     ui: &mut egui::Ui,
-    app_state: &mut AppState,
     render_cache: &mut crate::RenderCache,
     selected_curve: &mut SelectedCurve,
-    available_curves: &[&str],
-    shared_settings: &mut crate::SharedSettings,
+    shared_settings: &crate::SharedSettings,
 ) {
     eguidev::container(ui, "pane.2d", |ui| {
-        egui::Frame::new()
-            .inner_margin(egui::Margin {
-                left: theme::control_bar::PADDING_HORIZONTAL as i8,
-                right: theme::control_bar::PADDING_HORIZONTAL as i8,
-                top: theme::control_bar::PADDING_VERTICAL as i8,
-                bottom: theme::control_bar::PADDING_VERTICAL as i8,
-            })
-            .show(ui, |ui| {
-                eguidev::container(ui, "pane.2d.toolbar", |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new("Curve:")
-                                .size(theme::font_size::INFO)
-                                .color(theme::TEXT_DIM),
-                        );
-                        widgets::curve_selector_combo(
-                            ui,
-                            &mut selected_curve.name,
-                            available_curves,
-                            widgets::CurveSelectorConfig {
-                                widget_id: "pane.2d.curve",
-                                id_salt: "curve_selector",
-                                info_open: &mut selected_curve.info_open,
-                                dim: 2,
-                                size: selected_curve.size,
-                            },
-                        );
-
-                        ui.separator();
-
-                        ui.label(
-                            egui::RichText::new("Size:")
-                                .size(theme::font_size::INFO)
-                                .color(theme::TEXT_DIM),
-                        );
-                        widgets::size_selector_2d(
-                            ui,
-                            &mut selected_curve.size,
-                            &selected_curve.name,
-                            "size_selector",
-                            "pane.2d.size",
-                        );
-
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            widgets::settings_dropdown(
-                                ui,
-                                &mut app_state.settings_dropdown_open,
-                                &mut app_state.settings_dropdown_pos,
-                                shared_settings,
-                                false,
-                                "pane.2d.settings.toggle",
-                            );
-                            ui.add_space(theme::spacing::SMALL);
-                            widgets::pause_play_button(ui, &mut app_state.paused, "pane.2d.pause");
-                        });
-                    });
-                });
-            });
-
-        ui.separator();
-
         draw_2d_canvas(ui, render_cache, selected_curve, shared_settings);
     });
 }

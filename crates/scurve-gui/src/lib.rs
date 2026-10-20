@@ -1,6 +1,6 @@
 //! GUI application for exploring space‑filling curves using egui/eframe.
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "devtools")))]
 use std::io::{Error, ErrorKind};
 use std::{
     fs::File,
@@ -76,7 +76,7 @@ struct ActiveScreenshot {
 /// Launch configuration for the GUI.
 #[derive(Debug, Clone, Default)]
 pub struct GuiOptions {
-    /// Include experimental curves in selectors when true.
+    /// Include experimental curves in the Atlas when true.
     pub include_experimental_curves: bool,
     /// Optional screenshot capture settings.
     pub screenshot: Option<ScreenshotConfig>,
@@ -279,8 +279,6 @@ pub struct ScurveApp {
     state: Arc<Mutex<FixtureState>>,
     /// Curves available for selection in this run.
     available_curves: Vec<&'static str>,
-    /// Curves that also support the 3D viewer.
-    available_3d_curves: Vec<&'static str>,
     /// Active screenshot request state (when running in screenshot mode).
     screenshot: Option<ActiveScreenshot>,
     /// Whether to show developer diagnostics overlay.
@@ -291,6 +289,43 @@ pub struct ScurveApp {
 type FixtureResult = StdResult<(), String>;
 
 impl FixtureState {
+    /// Whether the current curve has a spatial view.
+    fn supports_3d(&self) -> bool {
+        registry::validate::<DefaultCoord, DefaultIndex>(&self.selected_curve.name, 3, 1).is_ok()
+    }
+
+    /// Change views without changing the selected curve or its viewing
+    /// settings.
+    fn navigate(&mut self, pane: Pane) {
+        if pane == Pane::ThreeD && !self.supports_3d() {
+            return;
+        }
+        self.app_state.current_pane = pane;
+        self.app_state.settings_dropdown_open = false;
+        self.app_state.settings_dropdown_pos = None;
+        self.app_state.mouse_dragging = false;
+        self.selected_curve.info_open = false;
+        self.selected_3d_curve.info_open = false;
+        self.render_cache.last_canvas_rect = None;
+    }
+
+    /// Open an Atlas card, retaining view state when returning to the same
+    /// curve.
+    fn open_curve(&mut self, selected: SelectedCurve) {
+        if selected.name != self.selected_curve.name {
+            self.selected_3d_curve = Selected3DCurve::with_name(&selected.name);
+            if let Ok(size) = registry::next_valid_size::<DefaultCoord, DefaultIndex>(
+                &selected.name,
+                3,
+                self.selected_3d_curve.size,
+            ) {
+                self.selected_3d_curve.size = size;
+            }
+            self.selected_curve = selected;
+        }
+        self.navigate(Pane::TwoD);
+    }
+
     /// Reset to a deterministic baseline.
     fn reset(&mut self, default_curve: &str) {
         self.selected_curve = SelectedCurve::with_name(default_curve);
@@ -481,12 +516,6 @@ impl ScurveApp {
             // Ensure we always have something to show even if filters change.
             available_curves = registry::curve_names(true);
         }
-        let available_3d_curves = available_curves
-            .iter()
-            .copied()
-            .filter(|name| registry::validate::<DefaultCoord, DefaultIndex>(name, 3, 1).is_ok())
-            .collect();
-
         let default_curve = available_curves
             .first()
             .copied()
@@ -528,8 +557,14 @@ impl ScurveApp {
             app_state.paused = true;
         }
 
+        let mut selected_curve = SelectedCurve::with_name(default_curve);
+        if app_state.current_pane == Pane::Atlas {
+            selected_curve.size =
+                registry::next_valid_size::<DefaultCoord, DefaultIndex>(default_curve, 2, 16)
+                    .expect("the default curve supports the Atlas preview size");
+        }
         let state = Arc::new(Mutex::new(FixtureState {
-            selected_curve: SelectedCurve::with_name(default_curve),
+            selected_curve,
             selected_3d_curve: Selected3DCurve::with_name(default_curve),
             app_state,
             shared_settings: Default::default(),
@@ -542,13 +577,12 @@ impl ScurveApp {
             devmcp: build_devmcp(options.enable_mcp, &state, default_curve),
             state,
             available_curves,
-            available_3d_curves,
             screenshot: screenshot_runtime.take(),
             show_dev_overlay: options.show_dev_overlay,
         }
     }
 
-    /// Render the top menu bar with title, tabs, and About button.
+    /// Render the Atlas breadcrumb and the selected curve's name.
     fn show_menu_bar(&self, s: &mut FixtureState, ui: &mut egui::Ui) {
         eguidev::container(ui, "app.menu_bar", |ui| {
             egui::Panel::top("menu_bar")
@@ -575,27 +609,49 @@ impl ScurveApp {
 
                         ui.add_space(theme::menu_bar::TITLE_SPACING);
 
-                        let tab_text_size = 15.0;
-                        ui.dev_selectable_value(
-                            "app.tab.atlas",
-                            &mut s.app_state.current_pane,
-                            Pane::Atlas,
-                            egui::RichText::new("Atlas").size(tab_text_size),
-                        );
-                        ui.add_space(theme::menu_bar::TAB_SPACING);
-                        ui.dev_selectable_value(
-                            "app.tab.2d",
-                            &mut s.app_state.current_pane,
-                            Pane::TwoD,
-                            egui::RichText::new("2D").size(tab_text_size),
-                        );
-                        ui.add_space(theme::menu_bar::TAB_SPACING);
-                        ui.dev_selectable_value(
-                            "app.tab.3d",
-                            &mut s.app_state.current_pane,
-                            Pane::ThreeD,
-                            egui::RichText::new("3D").size(tab_text_size),
-                        );
+                        let mut pane = s.app_state.current_pane;
+                        if ui
+                            .dev_selectable_value(
+                                "app.tab.atlas",
+                                &mut pane,
+                                Pane::Atlas,
+                                egui::RichText::new("Atlas").size(15.0),
+                            )
+                            .clicked()
+                        {
+                            s.navigate(Pane::Atlas);
+                        }
+
+                        if s.app_state.current_pane != Pane::Atlas {
+                            ui.label(egui::RichText::new("›").color(theme::TEXT_DIM));
+                            let display_name = registry::find::<DefaultCoord, DefaultIndex>(
+                                &s.selected_curve.name,
+                            )
+                            .map_or(s.selected_curve.name.as_str(), |entry| entry.display);
+                            ui.dev_label(
+                                "app.curve.name",
+                                egui::RichText::new(display_name)
+                                    .size(15.0)
+                                    .color(theme::TEXT_HEADING),
+                            );
+                            match s.app_state.current_pane {
+                                Pane::TwoD => widgets::curve_info_button(
+                                    ui,
+                                    &s.selected_curve.name,
+                                    &mut s.selected_curve.info_open,
+                                    2,
+                                    s.selected_curve.size,
+                                ),
+                                Pane::ThreeD => widgets::curve_info_button(
+                                    ui,
+                                    &s.selected_3d_curve.name,
+                                    &mut s.selected_3d_curve.info_open,
+                                    3,
+                                    s.selected_3d_curve.size,
+                                ),
+                                Pane::Atlas => {}
+                            }
+                        }
 
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.add_space(theme::menu_bar::BUTTON_PADDING);
@@ -606,6 +662,82 @@ impl ScurveApp {
                     });
                 });
         });
+    }
+
+    /// Render dimensions and viewing controls within the selected curve.
+    fn show_curve_menu(&self, s: &mut FixtureState, ui: &mut egui::Ui) {
+        eguidev::container(ui, "curve.menu", |ui| {
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(
+                    theme::control_bar::PADDING_HORIZONTAL as i8,
+                    theme::control_bar::PADDING_VERTICAL as i8,
+                ))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        let mut pane = s.app_state.current_pane;
+                        ui.dev_selectable_value(
+                            "curve.tab.2d",
+                            &mut pane,
+                            Pane::TwoD,
+                            egui::RichText::new("2D").size(15.0),
+                        );
+                        if s.supports_3d() {
+                            ui.add_space(theme::menu_bar::TAB_SPACING);
+                            ui.dev_selectable_value(
+                                "curve.tab.3d",
+                                &mut pane,
+                                Pane::ThreeD,
+                                egui::RichText::new("3D").size(15.0),
+                            );
+                        }
+                        if pane != s.app_state.current_pane {
+                            s.navigate(pane);
+                        }
+
+                        ui.separator();
+                        ui.label(
+                            egui::RichText::new("Size:")
+                                .size(theme::font_size::INFO)
+                                .color(theme::TEXT_DIM),
+                        );
+                        match pane {
+                            Pane::TwoD => widgets::size_selector_2d(
+                                ui,
+                                &mut s.selected_curve.size,
+                                &s.selected_curve.name,
+                                "size_selector",
+                                "pane.2d.size",
+                            ),
+                            Pane::ThreeD => widgets::size_selector_3d(
+                                ui,
+                                &mut s.selected_3d_curve.size,
+                                &s.selected_3d_curve.name,
+                                "3d_size_selector",
+                                "pane.3d.size",
+                            ),
+                            Pane::Atlas => {}
+                        }
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let prefix = format!("pane.{}", pane_name(pane));
+                            widgets::settings_dropdown(
+                                ui,
+                                &mut s.app_state.settings_dropdown_open,
+                                &mut s.app_state.settings_dropdown_pos,
+                                &mut s.shared_settings,
+                                pane == Pane::ThreeD,
+                                &format!("{prefix}.settings.toggle"),
+                            );
+                            ui.add_space(theme::spacing::SMALL);
+                            widgets::pause_play_button(
+                                ui,
+                                &mut s.app_state.paused,
+                                &format!("{prefix}.pause"),
+                            );
+                        });
+                    });
+                });
+        });
+        ui.separator();
     }
 
     /// Handle multi-frame screenshot capture and saving to disk.
@@ -721,37 +853,36 @@ impl ScurveApp {
 
     /// Render the active main pane into the remaining content area.
     fn show_current_pane(&self, s: &mut FixtureState, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show(ui, |ui| match s.app_state.current_pane {
-            Pane::Atlas => {
-                if let Some(selected) =
-                    atlas::show_atlas(ui, &mut s.render_cache, &self.available_curves)
-                {
-                    s.selected_curve = selected;
-                    s.app_state.current_pane = Pane::TwoD;
-                    s.app_state.settings_dropdown_open = false;
-                    s.app_state.settings_dropdown_pos = None;
-                    ui.ctx().request_repaint();
+        egui::CentralPanel::default().show(ui, |ui| {
+            if s.app_state.current_pane != Pane::Atlas {
+                self.show_curve_menu(s, ui);
+            }
+            match s.app_state.current_pane {
+                Pane::Atlas => {
+                    if let Some(selected) =
+                        atlas::show_atlas(ui, &mut s.render_cache, &self.available_curves)
+                    {
+                        s.open_curve(selected);
+                        ui.ctx().request_repaint();
+                    }
                 }
-            }
-            Pane::TwoD => {
-                show_2d_pane(
-                    ui,
-                    &mut s.app_state,
-                    &mut s.render_cache,
-                    &mut s.selected_curve,
-                    &self.available_curves,
-                    &mut s.shared_settings,
-                );
-            }
-            Pane::ThreeD => {
-                show_3d_pane(
-                    ui,
-                    &mut s.app_state,
-                    &mut s.render_cache,
-                    &mut s.selected_3d_curve,
-                    &self.available_3d_curves,
-                    &mut s.shared_settings,
-                );
+                Pane::TwoD => {
+                    show_2d_pane(
+                        ui,
+                        &mut s.render_cache,
+                        &mut s.selected_curve,
+                        &s.shared_settings,
+                    );
+                }
+                Pane::ThreeD => {
+                    show_3d_pane(
+                        ui,
+                        &mut s.app_state,
+                        &mut s.render_cache,
+                        &mut s.selected_3d_curve,
+                        &s.shared_settings,
+                    );
+                }
             }
         });
     }
@@ -791,13 +922,6 @@ impl eframe::App for ScurveApp {
             ctx.request_repaint_after(Duration::from_millis(16));
         }
 
-        // Synchronize selection between panes based on the active pane
-        AnimationController::sync_panes(
-            s.app_state.current_pane,
-            &mut s.selected_curve,
-            &mut s.selected_3d_curve,
-            &self.available_curves,
-        );
         drop(guard);
 
         self.handle_screenshot(ctx);
@@ -917,4 +1041,110 @@ fn validate_gui_options(options: &GuiOptions) -> Result<()> {
 pub fn gui() -> Result<()> {
     // Web is launched from src/web.rs using eframe's WebRunner
     Ok(())
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::*;
+
+    fn state() -> FixtureState {
+        FixtureState {
+            selected_curve: SelectedCurve::default(),
+            selected_3d_curve: Selected3DCurve::default(),
+            app_state: AppState::default(),
+            shared_settings: SharedSettings::default(),
+            render_cache: RenderCache::default(),
+            last_time: None,
+            commonmark_cache: Default::default(),
+        }
+    }
+
+    fn card(name: &str) -> SelectedCurve {
+        let mut selected = SelectedCurve::with_name(name);
+        selected.size = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 2, 16)
+            .expect("valid Atlas preview");
+        selected
+    }
+
+    #[test]
+    fn atlas_selection_initializes_both_dimensions_before_rendering() {
+        let mut s = state();
+        // Start with a different selection so every card changes the curve.
+        s.open_curve(card("scan"));
+        for name in registry::curve_names(false) {
+            s.navigate(Pane::Atlas);
+            s.open_curve(card(name));
+            assert_eq!(s.app_state.current_pane, Pane::TwoD);
+            assert_eq!(s.selected_curve.name, name);
+            assert_eq!(s.selected_3d_curve.name, name);
+            assert_eq!(
+                s.selected_curve.ensure_cached_points().unwrap().len(),
+                s.selected_curve.size.pow(2) as usize,
+            );
+            if s.supports_3d() {
+                s.navigate(Pane::ThreeD);
+                assert_eq!(s.app_state.current_pane, Pane::ThreeD);
+                assert_eq!(
+                    s.selected_3d_curve.ensure_cached_points().unwrap().len(),
+                    s.selected_3d_curve.size.pow(3) as usize,
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn returning_to_a_curve_preserves_view_settings_and_closes_overlays() {
+        let mut s = state();
+        s.open_curve(card("meurthe"));
+        s.selected_curve.size = 81;
+        s.selected_3d_curve.size = 27;
+        s.app_state.paused = true;
+        s.app_state.rotation_angle = 1.5;
+        s.shared_settings.curve_opacity = 0.8;
+        s.selected_curve.snake_offset = 10.0;
+        s.selected_3d_curve.snake_offset = 20.0;
+        for pane in [Pane::ThreeD, Pane::TwoD, Pane::Atlas] {
+            s.app_state.settings_dropdown_open = true;
+            s.app_state.settings_dropdown_pos = Some(egui::pos2(10.0, 20.0));
+            s.app_state.mouse_dragging = true;
+            s.selected_curve.info_open = true;
+            s.selected_3d_curve.info_open = true;
+            s.navigate(pane);
+            assert_eq!(s.app_state.current_pane, pane);
+            assert!(!s.app_state.settings_dropdown_open);
+            assert!(s.app_state.settings_dropdown_pos.is_none());
+            assert!(!s.app_state.mouse_dragging);
+            assert!(!s.selected_curve.info_open);
+            assert!(!s.selected_3d_curve.info_open);
+        }
+        s.open_curve(card("meurthe"));
+        assert_eq!(s.app_state.current_pane, Pane::TwoD);
+        assert_eq!(s.selected_curve.size, 81);
+        assert_eq!(s.selected_3d_curve.size, 27);
+        assert_eq!(s.selected_curve.snake_offset, 10.0);
+        assert_eq!(s.selected_3d_curve.snake_offset, 20.0);
+        assert!(s.app_state.paused);
+        assert_eq!(s.app_state.rotation_angle, 1.5);
+        assert_eq!(s.shared_settings.curve_opacity, 0.8);
+    }
+
+    #[test]
+    fn planar_curve_cannot_reopen_the_previous_spatial_curve() {
+        let mut s = state();
+        s.navigate(Pane::ThreeD);
+        s.navigate(Pane::Atlas);
+        s.open_curve(card("moore"));
+        assert!(!s.supports_3d());
+        s.navigate(Pane::ThreeD);
+        assert_eq!(s.app_state.current_pane, Pane::TwoD);
+        assert_eq!(s.selected_curve.name, "moore");
+        assert_eq!(s.selected_3d_curve.name, "moore");
+        s.navigate(Pane::Atlas);
+        s.open_curve(card("coil"));
+        s.navigate(Pane::ThreeD);
+        assert_eq!(s.app_state.current_pane, Pane::ThreeD);
+        assert_eq!(s.selected_curve.name, "coil");
+        assert_eq!(s.selected_3d_curve.name, "coil");
+        assert_eq!(s.selected_3d_curve.size, 9);
+    }
 }

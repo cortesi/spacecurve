@@ -1,69 +1,70 @@
-eguidev.fixture("spacecurve.default")
-local vp = eguidev.root
-eguidev.widget("pane.2d.curve"):expect({ visible = true })
+eguidev.fixture("spacecurve.atlas")
 
-local function expect_2d_canvas_painted()
+local function open_curve(key: string)
+    local card = eguidev.widget("pane.atlas.curve." .. key)
+    card:scroll_into_view()
+    card:click()
+    eguidev.widget("curve.tab.2d"):expect({ selected = true })
     eguidev.widget("pane.2d.canvas"):expect({ visible = true })
-    eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 4 } })
 end
 
-local function expect_3d_canvas_painted()
-    eguidev.widget("pane.3d.canvas"):expect({ visible = true })
-    eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
+local function expect_selection(key: string, pane: string, size_2d: number, size_3d: number)
+    eguidev.wait(function()
+        local render = eguidev.diagnostic("render")
+        return render.pane == pane
+            and render.two_d.curve == key
+            and render.three_d.curve == key
+            and render.two_d.size == size_2d
+            and render.three_d.size == size_3d
+    end)
 end
 
--- Select a non-default curve in 2D
-local curve_2d = eguidev.widget("pane.2d.curve")
-local options_2d = assert(curve_2d:state()).options :: { string }
-assert(#options_2d >= 3, "need at least 3 curves for cross-pane test")
+open_curve("harmonious-hilbert")
+expect_selection("harmonious-hilbert", "2d", 16, 8)
+eguidev.widget("pane.2d.size"):set_value(3)
+eguidev.widget("pane.2d.size"):expect({ value = 3 })
 
-curve_2d:set_value(2)
-eguidev.widget("pane.2d.curve"):wait(function(w)
-    return w ~= nil and w.value == 2
+eguidev.widget("curve.tab.3d"):click()
+eguidev.widget("app.curve.name"):expect({ label = "Harmonious Hilbert" })
+expect_selection("harmonious-hilbert", "3d", 32, 8)
+eguidev.widget("pane.3d.size"):set_value(2)
+eguidev.widget("pane.3d.size"):expect({ value = 2 })
+eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
+
+-- Each dimension keeps its size when switching views or reopening this curve.
+eguidev.widget("curve.tab.2d"):click()
+expect_selection("harmonious-hilbert", "2d", 32, 16)
+eguidev.widget("pane.2d.size"):expect({ value = 3 })
+eguidev.widget("app.tab.atlas"):click()
+open_curve("harmonious-hilbert")
+expect_selection("harmonious-hilbert", "2d", 32, 16)
+eguidev.widget("curve.tab.3d"):click()
+expect_selection("harmonious-hilbert", "3d", 32, 16)
+eguidev.widget("pane.3d.size"):expect({ value = 2 })
+
+-- Moore must not inherit the previous 3D view or expose an unsupported dimension.
+eguidev.widget("app.tab.atlas"):click()
+open_curve("moore")
+eguidev.widget("app.curve.name"):expect({ label = "Moore" })
+eguidev.widget("curve.tab.3d"):expect({ present = false })
+eguidev.widget("pane.3d.canvas"):expect({ present = false })
+eguidev.wait(function()
+    local render = eguidev.diagnostic("render")
+    return render.pane == "2d"
+        and render.two_d.curve == "moore"
+        and render.three_d.curve == "moore"
+        and render.two_d.size == 16
 end)
-local chosen_name = options_2d[3]
+eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 4 } })
 
--- Switch to 3D: curve name should sync
-eguidev.widget("app.tab.3d"):click()
-expect_3d_canvas_painted()
-
-local curve_3d = assert(eguidev.widget("pane.3d.curve"):state())
-local curve_3d_value = assert(curve_3d.value) :: number
-local name_3d = (curve_3d.options :: { string })[curve_3d_value + 1]
-assert(
-    name_3d == chosen_name,
-    "3D curve should sync from 2D: expected " .. chosen_name .. " got " .. tostring(name_3d)
-)
-
--- Now change curve in 3D and switch back
-local options_3d = curve_3d.options :: { string }
-eguidev.widget("pane.3d.curve"):set_value(0)
-eguidev.widget("pane.3d.curve"):wait(function(w)
-    return w ~= nil and w.value == 0
-end)
-local chosen_3d = options_3d[1]
-
-eguidev.widget("app.tab.2d"):click()
-expect_2d_canvas_painted()
-
-local after_2d = assert(eguidev.widget("pane.2d.curve"):state())
-local after_2d_value = assert(after_2d.value) :: number
-local after_name = (after_2d.options :: { string })[after_2d_value + 1]
-assert(
-    after_name == chosen_3d,
-    "2D curve should sync from 3D: expected " .. chosen_3d .. " got " .. tostring(after_name)
-)
-
--- Verify pause state toggles and persists across pane switches
-eguidev.widget("pane.2d.pause"):click()
-local paused_2d = eguidev.widget("pane.2d.pause"):wait(function(w)
-    return w ~= nil and w.selected == false
-end)
-assert(paused_2d ~= nil, "2D pause button should remain present")
-assert(paused_2d.selected == false, "pause should toggle off in 2D")
-
-eguidev.widget("app.tab.3d"):click()
-expect_3d_canvas_painted()
-
-local paused_3d = assert(eguidev.widget("pane.3d.pause"):state())
-assert(paused_3d.selected == false, "pause state should persist across pane switch")
+-- A ternary curve restores the 3D choice with valid, independent default sizes.
+eguidev.widget("app.tab.atlas"):click()
+open_curve("meurthe")
+eguidev.widget("app.curve.name"):expect({ label = "Meurthe" })
+expect_selection("meurthe", "2d", 27, 9)
+eguidev.widget("curve.tab.3d"):click()
+expect_selection("meurthe", "3d", 27, 9)
+eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
+eguidev.widget("curve.tab.2d"):click()
+expect_selection("meurthe", "2d", 27, 9)
+eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 4 } })

@@ -79,7 +79,7 @@ pub struct FixtureState {
 /// Launch configuration for the GUI.
 #[derive(Clone, Debug, Default)]
 pub struct GuiOptions {
-    /// Include experimental curves in selectors when true.
+    /// Include experimental curves in the Atlas when true.
     pub include_experimental_curves: bool,
     /// Optional screenshot capture settings.
     pub screenshot: Option<ScreenshotConfig>,
@@ -315,17 +315,6 @@ pub mod state {
     pub struct AnimationController;
 
     impl AnimationController {
-        /// Synchronize selection between 2D and 3D panes.
-        ///
-        /// Propagates the selection from the active pane to the inactive pane,
-        /// provided the curve name is valid in the target context.
-        pub fn sync_panes(
-            current_pane: Pane,
-            selected_curve: &mut SelectedCurve,
-            selected_3d_curve: &mut Selected3DCurve,
-            available_curves: &[&str],
-        );
-
         /// Advance time-based state by `delta` seconds and update animations.
         pub fn update(
             delta: f32,
@@ -695,55 +684,38 @@ pub mod theme {
 pub mod threed {
     //! 3D view and interactions.
 
-    /// Render the 3D pane, including controls and the curve canvas.
+    /// Render the selected curve in the interactive 3D canvas.
     pub fn show_3d_pane(
         ui: &mut Ui,
         app_state: &mut AppState,
         render_cache: &mut RenderCache,
         selected_3d_curve: &mut Selected3DCurve,
-        available_curves: &[&str],
-        shared_settings: &mut SharedSettings,
+        shared_settings: &SharedSettings,
     );
 }
 
 pub mod twod {
     //! 2D view and interactions.
 
-    /// Render the 2D pane, including controls and the curve canvas.
+    /// Render the selected curve in the 2D canvas.
     pub fn show_2d_pane(
         ui: &mut Ui,
-        app_state: &mut AppState,
         render_cache: &mut RenderCache,
         selected_curve: &mut SelectedCurve,
-        available_curves: &[&str],
-        shared_settings: &mut SharedSettings,
+        shared_settings: &SharedSettings,
     );
 }
 
 pub mod widgets {
     //! Reusable GUI widgets.
 
-    /// Configuration for the reusable curve-selector helpers.
-    pub struct CurveSelectorConfig<'a> {
-        /// Stable DevMCP id for the combo box.
-        pub widget_id: &'a str,
-        /// Unique egui id salt for popup state.
-        pub id_salt: &'a str,
-        /// Whether the info popup is currently open.
-        pub info_open: &'a mut bool,
-        /// Dimensionality of the selected curve.
-        pub dim: u32,
-        /// Current curve size used for info rendering.
-        pub size: u32,
-    }
-
-    /// Curve selector combo box only (without label).
-    /// Use this when you want to style the label separately.
-    pub fn curve_selector_combo(
+    /// Toggle information about the current curve and dimension.
+    pub fn curve_info_button(
         ui: &mut Ui,
-        curve_name: &mut String,
-        available_curves: &[&str],
-        config: CurveSelectorConfig<'_>,
+        curve_name: &str,
+        info_open: &mut bool,
+        dim: u32,
+        size: u32,
     );
 
     /// Checkbox with a distinct neon-backed card for better contrast.

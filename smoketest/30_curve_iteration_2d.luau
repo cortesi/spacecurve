@@ -1,29 +1,33 @@
-eguidev.fixture("spacecurve.default")
+eguidev.fixture("spacecurve.atlas")
 local vp = eguidev.root
-eguidev.widget("pane.2d.curve"):expect({ visible = true })
 
 local function expect_2d_canvas_painted()
     eguidev.widget("pane.2d.canvas"):expect({ visible = true })
-    eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 4 } })
+    -- A static curve can use just its line color and the background.
+    eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 2 } })
 end
 
-local curve = eguidev.widget("pane.2d.curve")
-local state = assert(curve:state())
-local options = state.options :: { string }
-assert(#options >= 6, "expected at least 6 curve options, got " .. #options)
-expect_2d_canvas_painted()
+local cards = vp:widgets({ id_prefix = "pane.atlas.curve." })
+assert(#cards >= 13, "expected all 13 standard curves in the atlas")
 
-for i = 2, #options do
-    curve:set_value(i - 1)
-    eguidev.widget("pane.2d.curve"):wait(function(w)
-        return w ~= nil and w.value == i - 1
+for _, card in ipairs(cards) do
+    local name = assert(assert(card:state()).label, "atlas cards should name their curves")
+    local key = string.sub(card.id, #"pane.atlas.curve." + 1)
+    card:scroll_into_view()
+    card:click()
+    eguidev.widget("app.curve.name"):expect({ label = name })
+    eguidev.wait(function()
+        local render = eguidev.diagnostic("render")
+        return render.pane == "2d"
+            and render.two_d.curve == key
+            and render.two_d.screen_points == render.two_d.size ^ 2
     end)
     expect_2d_canvas_painted()
+    eguidev.widget("app.tab.atlas"):click()
 end
 
 -- Verify all sizes render for the default curve
 eguidev.fixture("spacecurve.default")
-vp = eguidev.root
 eguidev.widget("pane.2d.size"):expect({ visible = true })
 
 local size = eguidev.widget("pane.2d.size")
