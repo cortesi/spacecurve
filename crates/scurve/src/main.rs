@@ -162,6 +162,8 @@ struct Cli {
 /// Screenshot target for the GUI.
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 enum ScreenshotPane {
+    /// The static curve gallery.
+    Atlas,
     /// The 2D curve visualization pane.
     #[value(name = "2d")]
     TwoD,
@@ -731,6 +733,7 @@ fn handle_screenshot(pane: ScreenshotPane, output: PathBuf) {
     use scurve_gui::{ScreenshotConfig, ScreenshotTarget};
 
     let target = match pane {
+        ScreenshotPane::Atlas => ScreenshotTarget::Atlas,
         ScreenshotPane::TwoD => ScreenshotTarget::TwoD,
         ScreenshotPane::ThreeD => ScreenshotTarget::ThreeD,
         ScreenshotPane::About => ScreenshotTarget::About,

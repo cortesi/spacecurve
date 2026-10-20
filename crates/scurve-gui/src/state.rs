@@ -16,8 +16,8 @@ impl AnimationController {
         selected_curve: &mut SelectedCurve,
         selected_3d_curve: &mut Selected3DCurve,
     ) {
-        // Skip when paused or user is dragging in 3D view
-        if app_state.paused || app_state.mouse_dragging {
+        // The Atlas is static, including the animation state of inactive panes.
+        if app_state.current_pane == Pane::Atlas || app_state.paused || app_state.mouse_dragging {
             return;
         }
 
@@ -62,6 +62,7 @@ impl AnimationController {
         let is_supported = |name: &str| available_curves.contains(&name);
 
         match current_pane {
+            Pane::Atlas => {}
             Pane::TwoD => {
                 if selected_3d_curve.name != selected_curve.name {
                     // Ensure name is valid for 3D

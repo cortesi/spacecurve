@@ -92,8 +92,10 @@ pub struct GuiOptions {
 /// Represents the currently active view pane.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Pane {
-    /// The 2D curve visualization pane.
+    /// The gallery of static 2D curve previews.
     #[default]
+    Atlas,
+    /// The 2D curve visualization pane.
     TwoD,
     /// The 3D curve visualization pane.
     ThreeD,
@@ -102,6 +104,8 @@ pub enum Pane {
 /// Transient rendering buffers and cache state.
 #[derive(Default)]
 pub struct RenderCache {
+    /// Cached curve selections used by the static Atlas previews.
+    pub atlas_curves: Vec<SelectedCurve>,
     /// Reusable buffer for 2D snake segment indices.
     pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
@@ -144,6 +148,8 @@ pub struct ScreenshotConfig {
 /// Screenshot target specifying which UI state to capture.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScreenshotTarget {
+    /// Capture the Atlas gallery.
+    Atlas,
     /// Capture the 2D pane.
     TwoD,
     /// Capture the 3D pane.

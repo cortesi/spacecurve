@@ -6,6 +6,7 @@ This crate provides the GUI components for space-filling curve visualization. It
 
 ## Features
 
+- **Curve atlas**: Static previews of every available curve; select one to open its 2D view
 - **Complete GUI functionality**: Interactive 2D and 3D curve visualizations
 - **Web-first design**: Optimized for WebGL2 rendering in browsers
 - **Library interface**: Can be imported by other Rust applications

@@ -31,7 +31,7 @@ through its package manager.
 
 ## GUI Screenshots
 - Build with feature: `cargo build --package scurve --features screenshot`
-- Panes: `2d`, `3d`, `about`, `settings`, `settings-3d` (3D settings shows spin speed).
+- Panes: `atlas`, `2d`, `3d`, `about`, `settings`, `settings-3d` (3D settings shows spin speed).
 - Capture: `cargo run --package scurve --features screenshot -- screenshot -p <pane> /tmp/out.png`
 - Behavior: waits one extra frame so overlays (About, settings) render; single-frame capture then exit.
 

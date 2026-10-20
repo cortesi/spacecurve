@@ -29,8 +29,10 @@ pub const APP_REPO_URL: &str = "https://github.com/cortesi/spacecurve";
 /// Represents the currently active view pane.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Pane {
-    /// The 2D curve visualization pane.
+    /// The gallery of static 2D curve previews.
     #[default]
+    Atlas,
+    /// The 2D curve visualization pane.
     TwoD,
     /// The 3D curve visualization pane.
     ThreeD,
@@ -39,6 +41,8 @@ pub enum Pane {
 /// Screenshot target specifying which UI state to capture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScreenshotTarget {
+    /// Capture the Atlas gallery.
+    Atlas,
     /// Capture the 2D pane.
     TwoD,
     /// Capture the 3D pane.
@@ -84,6 +88,8 @@ pub struct GuiOptions {
 
 /// About dialog contents and helpers.
 pub mod about;
+/// Static gallery of the available curves.
+mod atlas;
 /// Shared selection/cache helpers for 2D and 3D panes.
 pub mod selection;
 /// Shared helpers for snake overlays.
@@ -170,7 +176,7 @@ pub struct AppState {
 impl Default for AppState {
     fn default() -> Self {
         Self {
-            current_pane: Pane::TwoD,
+            current_pane: Pane::Atlas,
             animation_time: 0.0,
             paused: false,
             rotation_angle: 0.0,
@@ -189,6 +195,8 @@ impl Default for AppState {
 
 /// Transient rendering buffers and cache state.
 pub struct RenderCache {
+    /// Cached curve selections used by the static Atlas previews.
+    pub atlas_curves: Vec<SelectedCurve>,
     /// Reusable buffer for 2D snake segment indices.
     pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
@@ -222,6 +230,7 @@ pub struct RenderCache {
 impl Default for RenderCache {
     fn default() -> Self {
         Self {
+            atlas_curves: Vec::new(),
             snake_segments_2d: Vec::new(),
             snake_segments_3d: Vec::new(),
             snake_mask_2d: Vec::new(),
@@ -285,6 +294,7 @@ impl FixtureState {
         self.selected_curve = SelectedCurve::with_name(default_curve);
         self.selected_3d_curve = Selected3DCurve::with_name(default_curve);
         self.app_state = AppState::default();
+        self.app_state.current_pane = Pane::TwoD;
         self.app_state.paused = true;
         self.render_cache = RenderCache::default();
         self.shared_settings = SharedSettings {
@@ -300,6 +310,10 @@ impl FixtureState {
         self.reset(default_curve);
         match name {
             "spacecurve.default" => Ok(()),
+            "spacecurve.atlas" => {
+                self.app_state.current_pane = Pane::Atlas;
+                Ok(())
+            }
             "spacecurve.about" => {
                 self.app_state.about_open = true;
                 Ok(())
@@ -325,6 +339,11 @@ impl FixtureState {
 /// Fixtures that reset the GUI into known automation baselines.
 fn gui_fixtures() -> Vec<FixtureSpec> {
     vec![
+        FixtureSpec::new(
+            "spacecurve.atlas",
+            "Static gallery of the available curves.",
+        )
+        .ready("pane.atlas"),
         FixtureSpec::new(
             "spacecurve.default",
             "Stable 2D baseline with overlays closed and animation disabled.",
@@ -423,6 +442,7 @@ fn render_diagnostic(state: &FixtureState) -> Value {
 /// Return the stable diagnostic name for an app pane.
 const fn pane_name(pane: Pane) -> &'static str {
     match pane {
+        Pane::Atlas => "atlas",
         Pane::TwoD => "2d",
         Pane::ThreeD => "3d",
     }
@@ -475,6 +495,9 @@ impl ScurveApp {
         // Configure initial state based on screenshot target
         if let Some(config) = screenshot_config {
             match config.target {
+                ScreenshotTarget::Atlas => {
+                    app_state.current_pane = Pane::Atlas;
+                }
                 ScreenshotTarget::TwoD => {
                     app_state.current_pane = Pane::TwoD;
                 }
@@ -545,6 +568,13 @@ impl ScurveApp {
                         ui.add_space(theme::menu_bar::TITLE_SPACING);
 
                         let tab_text_size = 15.0;
+                        ui.dev_selectable_value(
+                            "app.tab.atlas",
+                            &mut s.app_state.current_pane,
+                            Pane::Atlas,
+                            egui::RichText::new("Atlas").size(tab_text_size),
+                        );
+                        ui.add_space(theme::menu_bar::TAB_SPACING);
                         ui.dev_selectable_value(
                             "app.tab.2d",
                             &mut s.app_state.current_pane,
@@ -684,6 +714,17 @@ impl ScurveApp {
     /// Render the active main pane into the remaining content area.
     fn show_current_pane(&self, s: &mut FixtureState, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show(ui, |ui| match s.app_state.current_pane {
+            Pane::Atlas => {
+                if let Some(selected) =
+                    atlas::show_atlas(ui, &mut s.render_cache, &self.available_curves)
+                {
+                    s.selected_curve = selected;
+                    s.app_state.current_pane = Pane::TwoD;
+                    s.app_state.settings_dropdown_open = false;
+                    s.app_state.settings_dropdown_pos = None;
+                    ui.ctx().request_repaint();
+                }
+            }
             Pane::TwoD => {
                 show_2d_pane(
                     ui,
@@ -729,9 +770,11 @@ impl eframe::App for ScurveApp {
         s.last_time = Some(now);
 
         // Only request a repaint when there is time-based animation to show
-        let needs_repaint = s.shared_settings.snake_enabled
-            || (s.app_state.current_pane == Pane::ThreeD
-                && (!s.app_state.paused || s.app_state.mouse_dragging))
+        let needs_repaint = (s.app_state.current_pane != Pane::Atlas
+            && !s.app_state.paused
+            && (s.shared_settings.snake_enabled
+                || (s.app_state.current_pane == Pane::ThreeD
+                    && s.shared_settings.spin_speed > 0.0)))
             || self.devmcp.is_enabled();
         if needs_repaint {
             ctx.request_repaint();
