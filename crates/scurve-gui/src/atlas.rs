@@ -67,10 +67,6 @@ fn show_gallery(ui: &mut egui::Ui, cache: &mut RenderCache, width: f32) -> Optio
             .strong()
             .color(theme::TEXT_HEADING),
     );
-    ui.add_space(theme::spacing::MEDIUM);
-    ui.label(
-        egui::RichText::new("Select a curve to explore it in 2D.").color(theme::TEXT_SECONDARY),
-    );
     ui.add_space(theme::spacing::LARGE * 2.0);
 
     let gap = theme::spacing::LARGE;
@@ -100,12 +96,6 @@ fn show_gallery(ui: &mut egui::Ui, cache: &mut RenderCache, width: f32) -> Optio
                 }
             }
         });
-    ui.add_space(theme::spacing::LARGE);
-    ui.label(
-        egui::RichText::new("Static previews · start marked in magenta")
-            .small()
-            .color(theme::TEXT_DIM),
-    );
     selected
 }
 
