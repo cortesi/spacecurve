@@ -92,7 +92,7 @@ pub struct GuiOptions {
 pub mod about;
 /// Progressive AllRGB image rendering.
 mod allrgb;
-/// Static gallery of the available curves.
+/// Gallery with planar, spatial, and AllRGB preview modes.
 mod atlas;
 /// Shared selection/cache helpers for 2D and 3D panes.
 pub mod selection;
@@ -201,8 +201,9 @@ impl Default for AppState {
 pub struct RenderCache {
     /// Observable state of the AllRGB renderer, reset by fixtures.
     allrgb_status: Option<allrgb::RenderStatus>,
-    /// Cached curve selections used by the static Atlas previews.
-    pub atlas_curves: Vec<SelectedCurve>,
+    /// Observable atlas state, reset by fixtures; samplers stay on the UI
+    /// thread.
+    atlas_status: Option<Value>,
     /// Reusable buffer for 2D snake segment indices.
     pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
@@ -237,7 +238,7 @@ impl Default for RenderCache {
     fn default() -> Self {
         Self {
             allrgb_status: None,
-            atlas_curves: Vec::new(),
+            atlas_status: None,
             snake_segments_2d: Vec::new(),
             snake_segments_3d: Vec::new(),
             snake_mask_2d: Vec::new(),
@@ -292,6 +293,8 @@ pub struct ScurveApp {
     show_dev_overlay: bool,
     /// The sampler and texture belong to the UI thread, outside fixture locks.
     allrgb: allrgb::AllRgbView,
+    /// Cached atlas geometry, mode, and progressive image previews.
+    atlas: atlas::AtlasView,
 }
 
 /// Result type used when applying named DevMCP fixtures.
@@ -306,7 +309,7 @@ impl FixtureState {
     /// Change views without changing the selected curve or its viewing
     /// settings.
     fn navigate(&mut self, pane: Pane) {
-        if pane == Pane::ThreeD && !self.supports_3d() {
+        if matches!(pane, Pane::ThreeD | Pane::AllRgb) && !self.supports_3d() {
             return;
         }
         self.app_state.current_pane = pane;
@@ -391,7 +394,7 @@ fn gui_fixtures() -> Vec<FixtureSpec> {
     vec![
         FixtureSpec::new(
             "spacecurve.atlas",
-            "Static gallery of the available curves.",
+            "Gallery of the available curves, initially in 2D mode.",
         )
         .ready("pane.atlas"),
         FixtureSpec::new(
@@ -463,6 +466,7 @@ fn build_devmcp(enable_mcp: bool, state: &Arc<Mutex<FixtureState>>, default_curv
 fn render_diagnostic(state: &FixtureState) -> Value {
     json!({
         "pane": pane_name(state.app_state.current_pane),
+        "atlas": state.render_cache.atlas_status,
         "allrgb": state.render_cache.allrgb_status.as_ref().map(allrgb::RenderStatus::diagnostic),
         "overlays": {
             "settings_open": state.app_state.settings_dropdown_open,
@@ -600,6 +604,7 @@ impl ScurveApp {
             screenshot: screenshot_runtime.take(),
             show_dev_overlay: options.show_dev_overlay,
             allrgb: allrgb::AllRgbView::default(),
+            atlas: atlas::AtlasView::default(),
         }
     }
 
@@ -710,14 +715,14 @@ impl ScurveApp {
                                 Pane::ThreeD,
                                 egui::RichText::new("3D").size(15.0),
                             );
+                            ui.add_space(theme::menu_bar::TAB_SPACING);
+                            ui.dev_selectable_value(
+                                "curve.tab.allrgb",
+                                &mut pane,
+                                Pane::AllRgb,
+                                egui::RichText::new("AllRGB").size(15.0),
+                            );
                         }
-                        ui.add_space(theme::menu_bar::TAB_SPACING);
-                        ui.dev_selectable_value(
-                            "curve.tab.allrgb",
-                            &mut pane,
-                            Pane::AllRgb,
-                            egui::RichText::new("AllRGB").size(15.0),
-                        );
                         if pane != s.app_state.current_pane {
                             s.navigate(pane);
                         }
@@ -891,10 +896,12 @@ impl ScurveApp {
             }
             match s.app_state.current_pane {
                 Pane::Atlas => {
-                    if let Some(selected) =
-                        atlas::show_atlas(ui, &mut s.render_cache, &self.available_curves)
+                    if let Some((selected, pane)) =
+                        self.atlas
+                            .show(ui, &mut s.render_cache, &self.available_curves)
                     {
                         s.open_curve(selected);
+                        s.navigate(pane);
                         ui.ctx().request_repaint();
                     }
                 }
@@ -1171,7 +1178,7 @@ mod navigation_tests {
     #[test]
     fn allrgb_does_not_advance_inactive_curve_animations() {
         let mut s = state();
-        s.open_curve(card("moore"));
+        s.open_curve(card("loom"));
         s.app_state.paused = false;
         s.shared_settings.snake_enabled = true;
         s.navigate(Pane::AllRgb);
@@ -1197,6 +1204,8 @@ mod navigation_tests {
         s.open_curve(card("moore"));
         assert!(!s.supports_3d());
         s.navigate(Pane::ThreeD);
+        assert_eq!(s.app_state.current_pane, Pane::TwoD);
+        s.navigate(Pane::AllRgb);
         assert_eq!(s.app_state.current_pane, Pane::TwoD);
         assert_eq!(s.selected_curve.name, "moore");
         assert_eq!(s.selected_3d_curve.name, "moore");

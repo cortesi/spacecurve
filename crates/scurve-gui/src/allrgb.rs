@@ -6,16 +6,15 @@ use egui::{Color32, ColorImage, TextureHandle, TextureOptions};
 use eguidev::{DevUiExt, WidgetMeta, WidgetRole, WidgetRoleMeta};
 use serde_json::{Value, json};
 use spacecurve::{
-    DefaultCoord, DefaultIndex,
     allrgb::{ALL_RGB_SIDE, AllRgbSampler},
-    error, registry,
+    error,
 };
 use web_time::Instant;
 
 use crate::theme;
 
 /// Work per frame is bounded independently of the requested image size.
-const FRAME_BUDGET: Duration = Duration::from_millis(6);
+pub const FRAME_BUDGET: Duration = Duration::from_millis(6);
 /// Limit texture copies while continuing to process input every frame.
 const UPLOAD_INTERVAL: f64 = 0.1;
 /// Avoid starting a new render for every intermediate window size.
@@ -24,18 +23,16 @@ const RESIZE_DELAY: f64 = 0.15;
 /// A snapshot kept with fixture state; the sampler stays on the UI thread.
 #[derive(Clone)]
 pub struct RenderStatus {
-    /// Curve used for planar pixel ordering.
+    /// Curve used for both the planar and RGB orderings.
     curve: String,
-    /// Curve used to traverse RGB space.
-    colormap: String,
     /// Current raster side, limited to the image's width in logical pixels.
-    side: usize,
+    pub(crate) side: usize,
     /// Number of final pixel samples already calculated.
-    completed: usize,
+    pub(crate) completed: usize,
     /// Whether a new display size is waiting to settle.
-    resizing: bool,
+    pub(crate) resizing: bool,
     /// Construction failure, if the requested curves are unsupported.
-    error: Option<String>,
+    pub(crate) error: Option<String>,
 }
 
 impl RenderStatus {
@@ -43,7 +40,7 @@ impl RenderStatus {
     pub(crate) fn diagnostic(&self) -> Value {
         json!({
             "curve": self.curve,
-            "colormap": self.colormap,
+            "colormap": self.curve,
             "source_side": ALL_RGB_SIDE,
             "side": self.side,
             "samples_done": self.completed,
@@ -126,15 +123,6 @@ fn display_side(logical_side: f32, texture_limit: usize) -> usize {
     (logical_side.floor() as usize).clamp(1, (ALL_RGB_SIDE as usize).min(texture_limit).max(1))
 }
 
-/// Use the selected 3D curve, or Hilbert for curves restricted to the plane.
-fn colormap_for(curve: &str) -> &str {
-    if registry::validate::<DefaultCoord, DefaultIndex>(curve, 3, 1).is_ok() {
-        curve
-    } else {
-        "hilbert"
-    }
-}
-
 /// Incremental pixel work and its mutable image buffer.
 struct RenderJob {
     /// Exact, random-access source mapping.
@@ -151,9 +139,9 @@ struct RenderJob {
 
 impl RenderJob {
     /// Allocate only the requested preview and bounded sampler caches.
-    fn new(curve: &str, colormap: &str, side: usize) -> error::Result<Self> {
+    fn new(curve: &str, side: usize) -> error::Result<Self> {
         Ok(Self {
-            sampler: AllRgbSampler::new(curve, colormap)?,
+            sampler: AllRgbSampler::new(curve, curve)?,
             image: ColorImage::filled([side, side], theme::CANVAS_BACKGROUND),
             samples: Samples::new(side),
             completed: 0,
@@ -167,7 +155,7 @@ impl RenderJob {
     }
 
     /// Process at most `limit` pixels, yielding when the frame budget expires.
-    fn advance(&mut self, limit: usize) {
+    fn advance(&mut self, limit: usize, budget: Duration) {
         let started = Instant::now();
         let side = self.image.size[0];
         for i in 0..limit {
@@ -191,7 +179,7 @@ impl RenderJob {
                 self.dirty_rows = Some(y..end_row);
             }
             self.completed += 1;
-            if i.is_multiple_of(16) && started.elapsed() >= FRAME_BUDGET {
+            if i.is_multiple_of(16) && started.elapsed() >= budget {
                 break;
             }
         }
@@ -203,8 +191,6 @@ impl RenderJob {
 pub struct AllRgbView {
     /// Curve whose render is cached.
     curve: String,
-    /// RGB ordering, including the explicit fallback for planar curves.
-    colormap: String,
     /// Work retained when another tab is active.
     job: Option<RenderJob>,
     /// Last uploaded preview, retained while a resize settles.
@@ -222,11 +208,9 @@ pub struct AllRgbView {
 impl AllRgbView {
     /// Replace the previous render after a curve or settled size change.
     fn start(&mut self, curve: &str, side: usize) {
-        let colormap = colormap_for(curve);
-        let job = RenderJob::new(curve, colormap, side);
+        let job = RenderJob::new(curve, side);
         *self = Self {
             curve: curve.to_owned(),
-            colormap: colormap.to_owned(),
             ..Self::default()
         };
         match job {
@@ -257,36 +241,22 @@ impl AllRgbView {
         }
     }
 
-    /// Advance a bounded batch and paint the preview with its progress footer.
-    pub(crate) fn show(
+    /// Advance a bounded batch and paint into an existing image rectangle.
+    /// Call only for visible previews; inactive images keep their cached work.
+    pub(crate) fn draw_preview(
         &mut self,
-        ui: &mut egui::Ui,
+        ui: &egui::Ui,
         curve: &str,
-        status: &mut Option<RenderStatus>,
-    ) -> egui::Rect {
-        // Fixtures reset the observable state as well as any in-flight render.
-        if status.is_none() {
-            *self = Self::default();
-        }
-        let available = ui.available_rect_before_wrap();
-        let footer_height = 48.0;
-        let canvas = egui::Rect::from_min_max(
-            available.min,
-            egui::pos2(
-                available.max.x,
-                (available.max.y - footer_height).max(available.min.y),
-            ),
-        );
-        let logical_side = (canvas.width().min(canvas.height()) - 24.0).max(1.0);
-        let image_rect =
-            egui::Rect::from_center_size(canvas.center(), egui::Vec2::splat(logical_side));
+        image_rect: egui::Rect,
+        budget: Duration,
+    ) -> RenderStatus {
         let (now, texture_limit) = ui.input(|i| (i.time, i.max_texture_side));
-        let side = display_side(logical_side, texture_limit);
+        let side = display_side(image_rect.width().min(image_rect.height()), texture_limit);
         self.prepare(curve, side, now);
 
         if let Some(job) = &mut self.job {
             if self.pending_size.is_none() && !job.complete() {
-                job.advance(16_384);
+                job.advance(16_384, budget);
             }
             if job.completed != self.uploaded_samples
                 && (self.texture.is_none()
@@ -320,8 +290,6 @@ impl AllRgbView {
             }
         }
 
-        ui.painter()
-            .rect_filled(available, 0.0, theme::CANVAS_BACKGROUND);
         if let Some(texture) = &self.texture {
             ui.painter().image(
                 texture.id(),
@@ -330,6 +298,41 @@ impl AllRgbView {
                 Color32::WHITE,
             );
         }
+        RenderStatus {
+            curve: self.curve.clone(),
+            side: self.job.as_ref().map_or(side, |job| job.image.size[0]),
+            completed: self.job.as_ref().map_or(0, |job| job.completed),
+            resizing: self.pending_size.is_some(),
+            error: self.error.clone(),
+        }
+    }
+
+    /// Paint the full view with its persistent progress footer.
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        curve: &str,
+        status: &mut Option<RenderStatus>,
+    ) -> egui::Rect {
+        // Fixtures reset the observable state as well as any in-flight render.
+        if status.is_none() {
+            *self = Self::default();
+        }
+        let available = ui.available_rect_before_wrap();
+        let footer_height = 48.0;
+        let canvas = egui::Rect::from_min_max(
+            available.min,
+            egui::pos2(
+                available.max.x,
+                (available.max.y - footer_height).max(available.min.y),
+            ),
+        );
+        let logical_side = (canvas.width().min(canvas.height()) - 24.0).max(1.0);
+        let image_rect =
+            egui::Rect::from_center_size(canvas.center(), egui::Vec2::splat(logical_side));
+        ui.painter()
+            .rect_filled(available, 0.0, theme::CANVAS_BACKGROUND);
+        let rendered = self.draw_preview(ui, curve, image_rect, FRAME_BUDGET);
         let response = ui.allocate_rect(canvas, egui::Sense::hover());
         eguidev::track_response(
             "pane.allrgb.canvas",
@@ -341,8 +344,8 @@ impl AllRgbView {
                 ..Default::default()
             },
         );
-        let rendered_side = self.job.as_ref().map_or(side, |job| job.image.size[0]);
-        let completed = self.job.as_ref().map_or(0, |job| job.completed);
+        let rendered_side = rendered.side;
+        let completed = rendered.completed;
         let fraction = completed as f32 / (rendered_side * rendered_side) as f32;
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
@@ -364,13 +367,6 @@ impl AllRgbView {
                 "pane.allrgb.status",
                 egui::RichText::new(text).color(theme::TEXT_SECONDARY),
             );
-            if self.colormap != curve {
-                ui.separator();
-                ui.dev_label(
-                    "pane.allrgb.colormap",
-                    "Hilbert RGB ordering (this curve is 2D)",
-                );
-            }
         });
         // Reserve this space even once complete so the image never changes size
         // as a consequence of its own progress indicator disappearing.
@@ -386,14 +382,7 @@ impl AllRgbView {
                 theme::TEXT_SECONDARY,
             );
         }
-        *status = Some(RenderStatus {
-            curve: self.curve.clone(),
-            colormap: self.colormap.clone(),
-            side: rendered_side,
-            completed,
-            resizing: self.pending_size.is_some(),
-            error: self.error.clone(),
-        });
+        *status = Some(rendered);
         image_rect
     }
 }
@@ -478,13 +467,13 @@ mod tests {
 
     #[test]
     fn progressive_image_matches_direct_sampling() {
-        for curve in ["hilbert", "loom", "moore"] {
-            let mut job = RenderJob::new(curve, colormap_for(curve), 17).unwrap();
+        for curve in ["hilbert", "loom", "zorder"] {
+            let mut job = RenderJob::new(curve, 17).unwrap();
             while !job.complete() {
-                job.advance(31);
+                job.advance(31, FRAME_BUDGET);
             }
             assert_eq!(job.completed, 17 * 17);
-            job.advance(31);
+            job.advance(31, FRAME_BUDGET);
             assert_eq!(
                 job.completed,
                 17 * 17,
@@ -506,7 +495,7 @@ mod tests {
         let mut view = AllRgbView::default();
         view.prepare("hilbert", 32, 0.0);
         for _ in 0..7 {
-            view.job.as_mut().unwrap().advance(1);
+            view.job.as_mut().unwrap().advance(1, FRAME_BUDGET);
         }
         view.prepare("hilbert", 64, 1.0);
         assert_eq!(view.job.as_ref().unwrap().image.size[0], 32);
@@ -516,9 +505,17 @@ mod tests {
         view.prepare("hilbert", 65, 1.3);
         assert_eq!(view.job.as_ref().unwrap().image.size[0], 65);
         assert_eq!(view.job.as_ref().unwrap().completed, 0);
-        view.prepare("moore", 65, 1.4);
-        assert_eq!(view.curve, "moore");
-        assert_eq!(view.colormap, "hilbert");
+        view.prepare("zorder", 65, 1.4);
+        assert_eq!(view.curve, "zorder");
+        assert_eq!(view.job.as_ref().unwrap().completed, 0);
         assert!(view.pending_size.is_none());
+    }
+
+    #[test]
+    fn planar_only_curves_cannot_substitute_an_rgb_traversal() {
+        let mut view = AllRgbView::default();
+        view.prepare("moore", 17, 0.0);
+        assert!(view.job.is_none());
+        assert!(view.error.is_some());
     }
 }

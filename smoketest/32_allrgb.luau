@@ -13,6 +13,7 @@ local function ready(curve: string)
             and rgb.curve == curve and rgb.complete
     end, { timeout_ms = 30000 })
     local rgb = eguidev.diagnostic("render").allrgb
+    assert(rgb.colormap == curve, "both AllRGB traversals must use the selected curve")
     assert(rgb.samples_done == rgb.side * rgb.side, "only display pixels are computed")
     assert(rgb.samples_total < 4096 * 4096, "a small preview must not compute the full image")
     assert(rgb.error == nil, "AllRGB rendering failed")
@@ -51,12 +52,12 @@ eguidev.wait(function()
     return rgb.side == first.side and rgb.complete
 end)
 
--- Every standard curve renders; planar-only Moore uses an explicit fallback.
+-- Every standard curve with both 2D and 3D traversals renders its own AllRGB image.
 -- Keep this catalog check small; larger sizes and resizing were checked above.
 vp:resize({ inner_size = { x = 640, y = 260 } })
 local curves: {string} = {
     "coil", "gray", "half-coil", "harmonious-hilbert", "hcurve", "loom",
-    "meurthe", "moore", "onion", "peano", "scan", "zorder",
+    "meurthe", "onion", "peano", "scan", "zorder",
 }
 for _, curve in ipairs(curves) do
     eguidev.widget("app.tab.atlas"):click()
@@ -75,15 +76,19 @@ for _, curve in ipairs(curves) do
         assert(eguidev.diagnostic("render").allrgb.samples_done >= paused_count,
             "returning to AllRGB must retain earlier work")
     end
-    local rgb = ready(curve)
-    if curve == "moore" then
-        assert(rgb.colormap == "hilbert", "Moore requires a 3D colour ordering")
-        eguidev.widget("pane.allrgb.colormap"):expect({ visible = true })
-        eguidev.widget("curve.tab.3d"):expect({ present = false })
-    else
-        assert(rgb.colormap == curve, "RGB ordering should use the selected curve")
-    end
+    ready(curve)
 end
+
+-- Moore cannot offer AllRGB without substituting a different 3D curve.
+eguidev.widget("app.tab.atlas"):click()
+local moore = eguidev.widget("pane.atlas.curve.moore")
+moore:scroll_into_view()
+moore:click()
+eguidev.widget("curve.tab.2d"):expect({ selected = true })
+eguidev.widget("curve.tab.3d"):expect({ present = false })
+eguidev.widget("curve.tab.allrgb"):expect({ present = false })
+eguidev.widget("pane.allrgb.canvas"):expect({ present = false })
+assert(eguidev.diagnostic("render").two_d.curve == "moore")
 
 vp:resize({ inner_size = original_size })
 eguidev.fixture("spacecurve.default")

@@ -451,6 +451,26 @@ mod tests {
         }
     }
 
+    /// Independently split the same 24-bit Morton rank into two pixel axes
+    /// and three color channels, without using any curve implementation.
+    #[test]
+    fn zorder_maps_the_same_rank_from_the_rgb_cube_to_the_image() {
+        let mut sampler = AllRgbSampler::new("zorder", "zorder").unwrap();
+        let ranks = [0, 0xff_ffff, 0x12_3456, 0xab_cdef, 0xaa_aaaa, 0x55_5555]
+            .into_iter()
+            .chain((0..24).flat_map(|bit| [1 << bit, 0xff_ffff ^ (1 << bit)]));
+        for rank in ranks {
+            let mut pixel = [0; 2];
+            let mut rgb = [0; 3];
+            for bit in 0..24 {
+                let digit = (rank >> bit) & 1;
+                pixel[bit % 2] |= digit << (bit / 2);
+                rgb[bit % 3] |= (digit as u8) << (bit / 3);
+            }
+            assert_eq!(sampler.color_at(pixel[0], pixel[1]), rgb, "rank {rank}");
+        }
+    }
+
     /// Check sampled full-resolution coordinates against the existing PNG
     /// oracle.
     #[test]

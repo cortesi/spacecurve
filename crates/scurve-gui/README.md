@@ -6,7 +6,7 @@ This crate provides the GUI components for space-filling curve visualization. It
 
 ## Features
 
-- **Curve atlas**: Static previews of every available curve; open a curve and use its 2D, 3D, and AllRGB submenu to switch views. The Atlas breadcrumb returns to the gallery.
+- **Curve atlas**: Switch between 2D, rotating 3D, and AllRGB previews of every available curve. Open a card to explore that curve in the selected mode.
 - **AllRGB**: A progressive preview of the curve's complete 4096 × 4096 RGB image, sampled at the displayed image size.
 - **Complete GUI functionality**: Interactive 2D and 3D curve visualizations
 - **Web-first design**: Optimized for WebGL2 rendering in browsers
@@ -16,11 +16,24 @@ This crate provides the GUI components for space-filling curve visualization. It
 
 ## Usage
 
+### Atlas modes
+
+The atlas keeps the same card layout in each mode. Its 2D paths are static;
+3D paths rotate once in about eighteen seconds, independently of the individual
+curve's pause and speed settings. Moore's 3D and AllRGB cards show "2D only" and
+open its planar view. The Atlas breadcrumb restores the gallery's selected mode.
+
+AllRGB cards share a sampling budget and compute only while their image is
+visible. Each image refines to its displayed logical size. Scrolling away or
+changing mode suspends the work; returning reuses the cached preview.
+
 ### AllRGB previews
 
-AllRGB pairs the curve's 2D pixel ordering with its 3D RGB ordering. The full
-4096 × 4096 image contains each of the 16,777,216 colours once. Moore uses
-Hilbert for RGB ordering because Moore supports only two dimensions.
+AllRGB pairs the same curve's 2D pixel ordering with its 3D RGB ordering:
+`image[curve_2d(i)] = RGB(curve_3d(i))`. For example, Z-order uses a 4096 × 4096
+planar traversal and a 256 × 256 × 256 RGB traversal, matched by traversal index.
+The full image contains each of the 16,777,216 colours once. Moore has no AllRGB
+view because its implementation supports only two dimensions.
 
 The preview samples the full image once per logical display pixel. A 600 × 600
 image stops after 360,000 samples, including on Retina displays. Its resolution

@@ -106,8 +106,6 @@ pub enum Pane {
 /// Transient rendering buffers and cache state.
 #[derive(Default)]
 pub struct RenderCache {
-    /// Cached curve selections used by the static Atlas previews.
-    pub atlas_curves: Vec<SelectedCurve>,
     /// Reusable buffer for 2D snake segment indices.
     pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.

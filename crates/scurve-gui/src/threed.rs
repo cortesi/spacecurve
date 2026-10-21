@@ -24,6 +24,9 @@ use crate::{
 /// noticeable.
 const NUM_DEPTH_BINS: usize = 128;
 
+/// Match the start marker in the Atlas's 2D previews.
+const PREVIEW_START_RADIUS: f32 = 3.0;
+
 /// Helper to tessellate a line segment into a mesh (as a simple quad).
 ///
 /// We do this manually rather than using `painter.line_segment` to allow
@@ -116,6 +119,75 @@ struct SnakeDraw {
     points: Vec<egui::Pos2>,
     /// Optional cap-shortening flags for single segments.
     shorten: Option<(bool, bool)>,
+}
+
+/// Draw a rotating Atlas preview using the interactive canvas's depth styling.
+pub(crate) fn draw_preview(
+    painter: &egui::Painter,
+    rect: egui::Rect,
+    cache: &mut crate::RenderCache,
+    points: &[[u32; 3]],
+    size: u32,
+    angle: f32,
+) {
+    let scale = preview_scale(rect);
+    if points.is_empty() || size == 0 || scale <= 0.0 {
+        return;
+    }
+    let painter = painter.with_clip_rect(rect);
+    if size == 1 {
+        painter.circle_filled(rect.center(), PREVIEW_START_RADIUS, theme::TEXT_HEADING);
+        return;
+    }
+
+    project_points(
+        points,
+        size,
+        theme::canvas_3d::CAMERA_TILT,
+        angle,
+        rect.center(),
+        scale,
+        &mut cache.cache_3d_points,
+        &mut cache.cache_3d_screen,
+    );
+    compute_connected(points, &mut cache.cache_connected);
+    compute_shorten_caps(&cache.cache_connected, &mut cache.cache_caps);
+    build_segment_depths(
+        &cache.cache_3d_points,
+        &cache.cache_connected,
+        false,
+        &mut cache.cache_depths,
+    );
+    draw_curve_segments(
+        &painter,
+        &cache.cache_3d_screen,
+        &cache.cache_depths,
+        &cache.cache_caps,
+        0.8,
+        &mut cache.cache_bins,
+    );
+    draw_isolated_points(
+        &painter,
+        points,
+        &cache.cache_3d_screen,
+        &cache.cache_3d_points,
+    );
+    painter.circle_filled(
+        cache.cache_3d_screen[0],
+        PREVIEW_START_RADIUS,
+        theme::TEXT_HEADING,
+    );
+}
+
+/// Keep a constant scale that fits every rotation, including perspective.
+fn preview_scale(rect: egui::Rect) -> f32 {
+    // The normalized cube lies inside a sphere of radius sqrt(3). At camera
+    // distance d, that sphere projects to radius d*r/sqrt(d*d - r*r).
+    let distance = theme::canvas_3d::PERSPECTIVE_DISTANCE;
+    let projected_radius = distance * 3.0_f32.sqrt() / (distance * distance - 3.0).sqrt();
+    let side = rect.width().min(rect.height());
+    let padding = (side * 0.04).max(PREVIEW_START_RADIUS + 1.0);
+    (side * 0.5 - padding).max(0.0) / projected_radius
 }
 
 /// Render the selected curve in the interactive 3D canvas.
@@ -911,4 +983,49 @@ fn draw_head_marker_at(painter: &egui::Painter, pos: egui::Pos2, depth: f32) {
     let core_radius = theme::canvas_3d::HEAD_MARKER_RADIUS * (0.7 + 0.3 * brightness);
     let core_color = curve_glow_color(brightness);
     painter.circle_filled(pos, core_radius, core_color);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PREVIEW_START_RADIUS, preview_scale, project_points, theme};
+
+    #[test]
+    fn preview_cube_fits_through_a_full_rotation() {
+        let corners = [
+            [0, 0, 0],
+            [0, 0, 1],
+            [0, 1, 0],
+            [0, 1, 1],
+            [1, 0, 0],
+            [1, 0, 1],
+            [1, 1, 0],
+            [1, 1, 1],
+        ];
+        let mut points_3d = Vec::new();
+        let mut points_2d = Vec::new();
+        for size in [
+            egui::vec2(16.0, 16.0),
+            egui::vec2(160.0, 160.0),
+            egui::vec2(320.0, 120.0),
+        ] {
+            let rect = egui::Rect::from_min_size(egui::pos2(25.0, 50.0), size);
+            let marker_bounds = rect.shrink(PREVIEW_START_RADIUS);
+            for degrees in 0..360 {
+                project_points(
+                    &corners,
+                    2,
+                    theme::canvas_3d::CAMERA_TILT,
+                    (degrees as f32).to_radians(),
+                    rect.center(),
+                    preview_scale(rect),
+                    &mut points_3d,
+                    &mut points_2d,
+                );
+                assert!(
+                    points_2d.iter().all(|point| marker_bounds.contains(*point)),
+                    "cube or start marker exceeds {rect:?} at {degrees} degrees"
+                );
+            }
+        }
+    }
 }
