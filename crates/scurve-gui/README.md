@@ -7,7 +7,7 @@ This crate provides the GUI components for space-filling curve visualization. It
 ## Features
 
 - **Curve atlas**: Static previews of every available curve; open a curve and use its 2D, 3D, and AllRGB submenu to switch views. The Atlas breadcrumb returns to the gallery.
-- **AllRGB**: A progressive preview of the curve's complete 4096 × 4096 RGB image, sampled at the available physical screen resolution.
+- **AllRGB**: A progressive preview of the curve's complete 4096 × 4096 RGB image, sampled at the displayed image size.
 - **Complete GUI functionality**: Interactive 2D and 3D curve visualizations
 - **Web-first design**: Optimized for WebGL2 rendering in browsers
 - **Library interface**: Can be imported by other Rust applications
@@ -22,11 +22,11 @@ AllRGB pairs the curve's 2D pixel ordering with its 3D RGB ordering. The full
 4096 × 4096 image contains each of the 16,777,216 colours once. Moore uses
 Hilbert for RGB ordering because Moore supports only two dimensions.
 
-The preview samples the full image at the centres of the displayed pixels.
-Its resolution accounts for display scaling and is capped by the full image
-and the GPU's texture limit. Small views therefore compute fewer colours;
-they do not contain the entire colour set. These are point samples, not area
-averages, so fine patterns can alias at small sizes.
+The preview samples the full image once per logical display pixel. A 600 × 600
+image stops after 360,000 samples, including on Retina displays. Its resolution
+is capped by the full image and the GPU's texture limit. Small views therefore
+compute fewer colours; they do not contain the entire colour set. Samples use
+the centres of their source footprints, so fine patterns can alias at small sizes.
 
 The image starts coarse and refines in short batches. Each preview pixel is
 computed once, including pixels from the coarse passes. Changing tabs suspends

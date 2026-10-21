@@ -28,7 +28,7 @@ pub struct RenderStatus {
     curve: String,
     /// Curve used to traverse RGB space.
     colormap: String,
-    /// Current raster side in physical pixels.
+    /// Current raster side, limited to the image's width in logical pixels.
     side: usize,
     /// Number of final pixel samples already calculated.
     completed: usize,
@@ -120,10 +120,10 @@ fn source_coordinate(pixel: usize, side: usize) -> u32 {
     ((2 * pixel + 1) * ALL_RGB_SIDE as usize / (2 * side)) as u32
 }
 
-/// Fit the physical display without exceeding the source or GPU texture size.
-fn display_side(logical_side: f32, pixels_per_point: f32, texture_limit: usize) -> usize {
-    ((logical_side * pixels_per_point).floor() as usize)
-        .clamp(1, (ALL_RGB_SIDE as usize).min(texture_limit).max(1))
+/// Sample once per logical pixel, with source and GPU texture limits.
+/// Display density must not add further refinement passes.
+fn display_side(logical_side: f32, texture_limit: usize) -> usize {
+    (logical_side.floor() as usize).clamp(1, (ALL_RGB_SIDE as usize).min(texture_limit).max(1))
 }
 
 /// Use the selected 3D curve, or Hilbert for curves restricted to the plane.
@@ -235,7 +235,7 @@ impl AllRgbView {
         }
     }
 
-    /// Resize only once the requested physical resolution has settled.
+    /// Resize only once the displayed image size has settled.
     fn prepare(&mut self, curve: &str, side: usize, now: f64) {
         if self.curve != curve {
             self.start(curve, side);
@@ -281,7 +281,7 @@ impl AllRgbView {
         let image_rect =
             egui::Rect::from_center_size(canvas.center(), egui::Vec2::splat(logical_side));
         let (now, texture_limit) = ui.input(|i| (i.time, i.max_texture_side));
-        let side = display_side(logical_side, ui.ctx().pixels_per_point(), texture_limit);
+        let side = display_side(logical_side, texture_limit);
         self.prepare(curve, side, now);
 
         if let Some(job) = &mut self.job {
@@ -433,18 +433,48 @@ mod tests {
     }
 
     #[test]
-    fn resolution_uses_physical_pixels_with_source_and_texture_limits() {
-        assert_eq!(display_side(301.8, 2.0, 8192), 603);
-        assert_eq!(display_side(5000.0, 2.0, 8192), 4096);
-        assert_eq!(display_side(1500.0, 2.0, 2048), 2048);
-        assert_eq!(display_side(0.0, 2.0, 8192), 1);
-        for side in [1, 17, 603, 4096] {
+    fn resolution_fits_the_display_with_source_and_texture_limits() {
+        assert_eq!(display_side(301.8, 8192), 301);
+        assert_eq!(display_side(5000.0, 8192), 4096);
+        assert_eq!(display_side(2500.0, 2048), 2048);
+        assert_eq!(display_side(0.0, 8192), 1);
+        for side in [1, 17, 301, 4096] {
             let coordinates: Vec<_> = (0..side).map(|x| source_coordinate(x, side)).collect();
             assert!(coordinates.windows(2).all(|pair| pair[0] < pair[1]));
             assert!(coordinates.iter().all(|&x| x < ALL_RGB_SIDE));
         }
         for x in 0..4096 {
             assert_eq!(source_coordinate(x, 4096), x as u32);
+        }
+    }
+
+    #[test]
+    fn display_density_does_not_increase_preview_work() {
+        for density in [1.0, 2.0, 3.0] {
+            let context = egui::Context::default();
+            let mut input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(200.0, 180.0),
+                )),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .entry(egui::ViewportId::ROOT)
+                .or_default()
+                .native_pixels_per_point = Some(density);
+            let mut view = AllRgbView::default();
+            let mut status = None;
+            context
+                .run_ui(input, |ui| {
+                    let image_rect = view.show(ui, "hilbert", &mut status);
+                    assert_eq!(ui.ctx().pixels_per_point(), density);
+                    let status = status.as_ref().unwrap();
+                    assert_eq!(status.side, image_rect.width().floor() as usize);
+                    assert_eq!(status.side, 108);
+                })
+                .drop_without_applying_deltas();
         }
     }
 
@@ -456,6 +486,12 @@ mod tests {
                 job.advance(31);
             }
             assert_eq!(job.completed, 17 * 17);
+            job.advance(31);
+            assert_eq!(
+                job.completed,
+                17 * 17,
+                "completed previews must stop sampling"
+            );
             for y in 0..17 {
                 for x in 0..17 {
                     let [red, green, blue] = job

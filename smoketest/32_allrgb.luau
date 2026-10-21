@@ -16,7 +16,13 @@ local function ready(curve: string)
     assert(rgb.samples_done == rgb.side * rgb.side, "only display pixels are computed")
     assert(rgb.samples_total < 4096 * 4096, "a small preview must not compute the full image")
     assert(rgb.error == nil, "AllRGB rendering failed")
-    eguidev.widget("pane.allrgb.canvas"):expect({ painted = { min_colors = 16 } })
+    local canvas = eguidev.widget("pane.allrgb.canvas")
+    local state = canvas:state()
+    assert(state ~= nil, "AllRGB canvas should be present")
+    local rect = state.rect
+    assert(rgb.side <= math.min(rect.max.x - rect.min.x, rect.max.y - rect.min.y),
+        "refinement must not exceed the displayed size, even on Retina displays")
+    canvas:expect({ painted = { min_colors = 16 } })
     return rgb
 end
 
@@ -33,7 +39,7 @@ assert(eguidev.diagnostic("render").allrgb.complete, "returning to a finished im
 local retained = ready("hilbert")
 assert(retained.side == first.side, "tab changes must preserve preview resolution")
 
--- Physical output resolution follows the actual canvas after a resize.
+-- Output resolution follows the displayed canvas after a resize.
 vp:resize({ inner_size = { x = 640, y = 360 } })
 eguidev.wait(function()
     local rgb = eguidev.diagnostic("render").allrgb
