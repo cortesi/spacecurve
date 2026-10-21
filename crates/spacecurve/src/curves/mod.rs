@@ -1,5 +1,7 @@
 //! Modules implementing individual curve families.
 
+/// Accretion: center-out 3D research curves with continuous Hilbert refinement.
+pub mod accretion;
 /// Coil: ternary Peano-family curve with reversed child axis orders.
 pub mod coil;
 /// Gray-code based traversal over a hyper-rectangular grid.

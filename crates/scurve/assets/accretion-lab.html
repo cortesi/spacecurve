@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Accretion Lab · Spacecurve</title>
+<style>
+:root{--bg:#060814;--panel:#0b0f22;--well:#11152c;--line:#30304c;--ink:#e6edff;--muted:#9fb4da;--dim:#737f9d;--cyan:#29f0ff;--pink:#ff5af1;--gold:#ffcd7b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,"Avenir Next",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:13px/1.5 var(--sans)}button,input,select{font:inherit}button,select,input[type=number]{color:var(--ink);background:#161428;border:1px solid var(--line);border-radius:6px}button{padding:8px 13px;cursor:pointer;font-size:12px}button:hover:not(:disabled),select:hover{border-color:#686080;background:#232038}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}button.active,button[aria-pressed=true]{border-color:#528c9b;background:#163340;color:var(--cyan)}select{width:100%;padding:8px 25px 8px 10px;min-height:35px}input[type=range]{accent-color:var(--cyan);width:100%;cursor:pointer;margin:5px 0}input[type=checkbox]{accent-color:var(--cyan)}label,.field-label{display:block;font-size:10px;font-weight:600;letter-spacing:.065em;color:var(--muted);margin-bottom:6px;text-transform:uppercase}h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:580;letter-spacing:-.035em}a{color:var(--cyan)}[hidden]{display:none!important}.shell{max-width:1580px;margin:auto;padding:0 30px}.masthead{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 0;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:650;letter-spacing:-.035em}.mark{width:22px;height:22px;border:1px solid var(--cyan);box-shadow:inset 0 0 0 5px var(--bg),inset 0 0 0 6px var(--pink);transform:rotate(-8deg)}.brand small{font:10px var(--mono);letter-spacing:.07em;color:var(--muted);text-transform:uppercase;border-left:1px solid var(--line);padding-left:14px;margin-left:5px}.status-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);display:inline-block;margin-right:7px;box-shadow:0 0 9px #29f0ff55}.offline{font:10px var(--mono);color:var(--muted)}.hero{display:flex;align-items:end;justify-content:space-between;gap:40px;padding:28px 0 25px}.eyebrow{font:10px var(--mono);color:var(--pink);letter-spacing:.09em;text-transform:uppercase;margin-bottom:8px}h1{font-size:37px;line-height:1.15}h1 span{color:var(--cyan)}.intro{max-width:450px;color:var(--muted);font-size:12px;line-height:1.7}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.toolbar{display:grid;grid-template-columns:1.15fr .7fr 1fr 1.1fr;gap:20px;padding:16px 20px;border-bottom:1px solid var(--line);align-items:end}.mode-switch{display:flex;gap:5px}.mode-switch button{flex:1;white-space:nowrap}.view-controls{display:flex;gap:6px;align-items:center}.view-controls button{white-space:nowrap}.small-button{font-size:11px;padding:8px 10px}.signal-controls{padding:15px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:22px;background:#101326}.threshold-label{display:flex;justify-content:space-between;gap:15px}.threshold-label output{font-family:var(--mono);color:var(--cyan);letter-spacing:0;text-transform:none}.file-controls{display:flex;align-items:end;gap:10px}.file-controls>div{flex:1;min-width:120px}.file-button{white-space:nowrap;margin-bottom:1px}.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.signal-description{font-size:11px;line-height:1.6;color:var(--muted);padding:10px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:start;justify-content:space-between}.badge{font:9px var(--mono);letter-spacing:.035em;text-transform:uppercase;padding:3px 7px;border:1px solid #3b4160;border-radius:4px;color:var(--muted);white-space:nowrap}.badge.local{color:var(--gold);border-color:#635333}.file-status{padding:10px 20px;font:10px/1.65 var(--mono);color:var(--muted);border-bottom:1px solid var(--line)}.progress-track{height:2px;margin-top:6px;background:#2a2740}.progress-fill{height:100%;width:0;background:var(--cyan)}.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.view{min-width:0;position:relative}.view+.view{border-left:1px solid var(--line)}.view-header{display:flex;justify-content:space-between;align-items:start;gap:18px;padding:18px 20px 0}.view-title{max-width:320px;flex:1}.view-title label{font:9px var(--mono);color:var(--dim);margin-bottom:6px}.curve-select{font-size:21px;letter-spacing:-.03em;font-weight:550;background:transparent;border-color:transparent;padding:2px 25px 2px 0;min-height:34px}.curve-select:hover{background:transparent}.view-meta{font:10px/1.8 var(--mono);color:var(--muted);text-align:right;white-space:nowrap;padding-top:3px}.view-meta strong{color:var(--cyan);font-weight:500}.scene{height:390px;position:relative;margin:0 10px}.scene canvas{position:absolute;inset:0;display:block;width:100%;height:100%}.scene .overlay{touch-action:none;cursor:grab}.scene .overlay.dragging{cursor:grabbing}.scene .overlay:focus-visible{outline-offset:-5px}.empty-state{position:absolute;left:15%;right:15%;top:45%;text-align:center;color:var(--muted);font-size:12px;pointer-events:none}.view-foot{display:flex;justify-content:space-between;gap:12px;padding:0 20px 15px;font:10px var(--mono);color:var(--muted)}.view-foot strong{font-weight:500;color:var(--ink)}.prefix-controls{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:15px 20px;border-top:1px solid var(--line)}.play{min-width:84px;color:var(--cyan);border-color:#426372}.prefix-label{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.prefix-label label{margin:0}.prefix-label output{font:11px var(--mono);color:var(--ink)}.prefix-jumps{display:flex;gap:5px}.prefix-jumps button{font:10px var(--mono);padding:7px 8px}.signal-strip{padding:0 20px 12px}.signal-strip canvas{display:block;width:100%;height:45px;border:1px solid #262b44;border-radius:4px;cursor:crosshair;touch-action:none}.strip-labels{display:flex;justify-content:space-between;font:9px var(--mono);color:var(--dim);padding-top:4px}.legend-bar{border-top:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px;font-size:10px;color:var(--muted)}.color-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:20px}.gradient{width:120px;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--cyan),var(--pink))}.swatch{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.legend-item{white-space:nowrap}.display-options{display:flex;align-items:center;gap:16px;white-space:nowrap}.check{display:flex;align-items:center;gap:5px;margin:0;font-size:10px;letter-spacing:0;text-transform:none;font-weight:400;cursor:pointer}.point-control{display:flex;align-items:center;gap:8px}.point-control input{width:65px}.interaction-help{font-size:10px;color:var(--dim);margin:10px 2px 0;display:flex;align-items:center;justify-content:space-between;gap:15px}.interaction-help kbd{font:9px var(--mono);color:var(--muted)}.section{padding-top:28px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:14px}.section-heading h2{font-size:22px}.section-heading p{color:var(--muted);font-size:11px;max-width:580px}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}th,td{padding:11px 20px;border-bottom:1px solid #242941}thead th{font-size:10px;text-transform:uppercase;letter-spacing:.045em;color:var(--muted);font-weight:500}tbody th{font-weight:400;color:var(--muted);width:47%}td{font-family:var(--mono);font-size:12px}tr:last-child th,tr:last-child td{border-bottom:0}.metric-help{display:block;font:10px/1.5 var(--sans);color:var(--dim);margin-top:2px;max-width:550px}.best{color:var(--cyan)}.table-note{padding:12px 20px;font-size:10px;color:var(--dim);border-top:1px solid var(--line);line-height:1.7}.table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:14px 20px;border-bottom:1px solid var(--line)}.table-toolbar h3{font-size:15px}.table-toolbar select{width:160px;font-size:11px}.table-toolbar label{display:inline;margin:0 9px 0 0}.methods{margin:24px 0;border:1px solid var(--line);border-radius:9px;padding:0 20px;background:#0a0d1e}.methods summary{cursor:pointer;padding:15px 0;font-weight:550;font-size:12px;color:var(--muted)}.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:25px 45px;padding:7px 0 22px}.method-grid h3{font-size:14px;color:var(--ink);margin-bottom:8px}.method-grid p,.method-grid li{font-size:11px;line-height:1.8;color:var(--muted)}.method-grid code{font:10px var(--mono);color:var(--ink)}.method-grid ul{padding-left:18px;margin:5px 0}.method-details{font:10px/1.8 var(--mono);color:var(--muted);overflow-wrap:anywhere;white-space:pre-wrap}.sources{margin:8px 0}.sources a{display:inline-block;margin-right:15px;font-size:11px}.footer{border-top:1px solid var(--line);padding:18px 0 25px;display:flex;justify-content:space-between;gap:25px;font:9px/1.6 var(--mono);color:var(--dim)}.error{padding:16px 20px;border:1px solid #7b495b;border-radius:8px;background:#281a27;color:#ffb5c5;margin-bottom:20px}.notice{color:var(--gold)}.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)}
+.radial-panel{margin-top:22px;padding:16px 20px 13px}.radial-heading{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:8px}.radial-heading h2{font-size:18px}.radial-legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:10px}.line-key{display:inline-block;width:16px;border-top:2px solid;vertical-align:3px;margin-right:6px}.line-key.ideal{border-top-style:dashed;border-color:#9eabc9}.radial-chart{display:block;width:100%;height:205px}.radial-readout{font:10px/1.7 var(--mono);color:var(--muted);margin:2px 0 5px}.radial-note{font-size:10px;line-height:1.7;color:var(--dim)}.metric-filters{display:flex;align-items:end;gap:15px}.metric-filters label{display:block;margin:0 0 5px}.metric-filters select{width:170px}.metric-count{font:9px var(--mono);color:var(--dim);margin-top:4px}
+@media(min-width:1450px){.scene{height:440px}.hero{padding-top:33px}}
+@media(max-width:1050px){.shell{padding:0 20px}.toolbar{gap:13px;grid-template-columns:1.2fr .65fr 1fr}.view-controls{grid-column:1/-1;justify-content:flex-end;margin-top:-2px}.scene{height:340px}.signal-controls{grid-template-columns:1fr 1fr}.file-controls{grid-column:1/-1}.prefix-jumps button:nth-child(2){display:none}.legend-bar{align-items:start;flex-direction:column;gap:12px}.hero{gap:25px}.intro{max-width:340px}.curve-select{font-size:18px}.view-header{padding-left:16px;padding-right:16px}}
+@media(max-width:700px){.shell{padding:0 12px}.brand small{display:none}.offline{font-size:9px}.hero{display:block;padding:24px 0 20px}h1{font-size:31px}.intro{max-width:none;margin-top:12px}.toolbar{grid-template-columns:1.25fr .75fr;padding:14px;gap:13px}.toolbar>div:nth-child(3){grid-column:1}.view-controls{grid-column:2;flex-wrap:wrap;margin:0;justify-content:start}.view-controls button{font-size:10px;padding:7px}.signal-controls{padding:14px;gap:15px}.views{grid-template-columns:1fr}.view+.view{border-left:0;border-top:1px solid var(--line)}.scene{height:350px}.view-meta{font-size:9px}.curve-select{font-size:21px}.prefix-controls{padding:13px;gap:12px;grid-template-columns:auto 1fr}.prefix-jumps{grid-column:1/-1;justify-content:flex-end;margin-top:-5px}.prefix-jumps button:nth-child(2){display:block}.signal-strip{padding:0 13px 12px}.legend-bar{padding:12px 14px}.display-options{gap:13px;flex-wrap:wrap}.interaction-help{display:block;line-height:1.9}.section-heading{display:block}.section-heading p{margin-top:8px}.method-grid{grid-template-columns:1fr;gap:23px}.table-toolbar{padding:12px;align-items:start}.table-toolbar select{width:120px}.table-toolbar label{display:block;margin-bottom:4px}.table-toolbar h3{font-size:13px}th,td{padding:10px 12px}.footer{display:block}.footer span{display:block;margin:4px 0}.signal-description{padding:10px 14px}.file-status{padding:10px 14px}}
+@media(max-width:700px){.radial-panel{padding:14px 12px 12px}.radial-heading{display:block}.radial-legend{margin-top:10px;gap:12px}.radial-chart{height:195px}.metric-filters{gap:10px;flex-wrap:wrap}.metric-filters select{width:135px}.table-toolbar:has(.metric-filters){flex-direction:column;gap:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead"><div class="brand"><span class="mark" aria-hidden="true"></span>Spacecurve <small>Accretion lab</small></div><span class="offline"><span class="status-dot" aria-hidden="true"></span>Self-contained · local data</span></header>
+  <main>
+    <section class="hero"><div><div class="eyebrow">Center-out orderings / finite-grid research</div><h1>From the center, <span>outward.</span></h1></div><p class="intro">Watch the same rank sequence occupy two cubes. Compare growing prefixes, then reveal sparse signals to see how each ordering groups the data.</p></section>
+    <div id="data-error" class="error" role="alert" hidden></div>
+    <noscript><div class="error">This self-contained lab needs JavaScript to draw its embedded curve samples.</div></noscript>
+    <section class="panel" aria-label="Linked 3D curve comparison">
+      <div class="toolbar">
+        <div><span class="field-label" id="mode-label">What to reveal</span><div class="mode-switch" role="group" aria-labelledby="mode-label"><button id="mode-prefix" type="button" aria-pressed="true">Growing prefix</button><button id="mode-sparse" type="button" aria-pressed="false">Sparse signal</button></div></div>
+        <div><label for="grid-side">Grid side</label><select id="grid-side"></select></div>
+        <div><label for="color-mode">Color by</label><select id="color-mode"><option value="rank">Rank · cyan → magenta</option><option value="uniform">Uniform cyan</option><option value="burst">Contiguous signal burst</option><option value="entropy">Entropy · 0 → 8 bits/byte</option></select></div>
+        <div class="view-controls"><button id="rotate" class="small-button" type="button" aria-pressed="false">Rotate</button><button id="reset-camera" class="small-button" type="button">Reset view</button><button id="swap-curves" class="small-button" type="button" title="Swap the two selected curves">⇄ Swap</button></div>
+      </div>
+      <div id="signal-controls" class="signal-controls" hidden>
+        <div><label for="signal-source">Rank signal</label><select id="signal-source"></select></div>
+        <div><label class="threshold-label" for="threshold"><span>Keep entropy ≥</span><output id="threshold-value" for="threshold">5.50 bits/byte</output></label><input id="threshold" type="range" min="0" max="8" step="0.05" value="5.5"></div>
+        <div class="file-controls"><div><label for="block-size">Binary block size</label><select id="block-size"><option value="auto">Auto · at least 256 bytes/block</option><option value="64">64 bytes</option><option value="256">256 bytes</option><option value="1024">1 KiB</option><option value="4096">4 KiB</option><option value="16384">16 KiB</option><option value="65536">64 KiB</option><option value="1048576">1 MiB</option></select></div><button id="choose-file" class="file-button" type="button">Open binary…</button><input id="binary-file" class="file-input" type="file" tabindex="-1" aria-label="Choose a local binary file"></div>
+      </div>
+      <div class="signal-description"><span id="signal-description">Every voxel in the selected prefix is visible.</span><span id="source-badge" class="badge">Curve ranks</span></div>
+      <div id="file-status" class="file-status" role="status" hidden><span id="file-status-text"></span><div id="file-progress" class="progress-track" hidden><div id="file-progress-fill" class="progress-fill"></div></div></div>
+      <div class="views">
+        <article class="view"><div class="view-header"><div class="view-title"><label for="curve-left">A / candidate</label><select id="curve-left" class="curve-select"></select></div><div id="meta-left" class="view-meta"></div></div><div class="scene"><canvas id="canvas-left" aria-hidden="true"></canvas><canvas id="overlay-left" class="overlay" tabindex="0" role="img" aria-label="Left 3D curve. Drag to rotate both views; arrow keys rotate, plus and minus zoom."></canvas><div id="empty-left" class="empty-state" hidden></div></div><div class="view-foot"><span id="foot-left"></span><span id="radius-left"></span></div></article>
+        <article class="view"><div class="view-header"><div class="view-title"><label for="curve-right">B / comparison</label><select id="curve-right" class="curve-select"></select></div><div id="meta-right" class="view-meta"></div></div><div class="scene"><canvas id="canvas-right" aria-hidden="true"></canvas><canvas id="overlay-right" class="overlay" tabindex="0" role="img" aria-label="Right 3D curve. Drag to rotate both views; arrow keys rotate, plus and minus zoom."></canvas><div id="empty-right" class="empty-state" hidden></div></div><div class="view-foot"><span id="foot-right"></span><span id="radius-right"></span></div></article>
+      </div>
+      <div class="prefix-controls"><button id="play" class="play" type="button" aria-pressed="false">▶ Play</button><div><div class="prefix-label"><label for="prefix">Prefix accretion</label><output id="prefix-value" for="prefix"></output></div><input id="prefix" type="range" min="0" max="4096" step="1" value="512"></div><div class="prefix-jumps" aria-label="Set prefix fraction"><button type="button" data-fraction="0.01">1%</button><button type="button" data-fraction="0.125">⅛</button><button type="button" data-fraction="0.5">½</button><button type="button" data-fraction="1">All</button></div></div>
+      <div class="signal-strip"><canvas id="rank-strip" tabindex="0" role="slider" aria-label="Rank signal overview. Click to set prefix; arrow keys adjust." aria-valuemin="0" aria-valuemax="4096" aria-valuenow="512"></canvas><div class="strip-labels"><span>First rank</span><span id="strip-caption">Cyan → magenta follows sequence order</span><span>Last rank</span></div></div>
+      <div class="legend-bar"><div id="color-legend" class="color-legend"></div><div class="display-options"><label class="check"><input id="context-points" type="checkbox">Faint context sample</label><label class="check"><input id="cube-frame" type="checkbox" checked>Cube frame</label><label class="check point-control" for="point-size">Point size <input id="point-size" type="range" min="0.45" max="1.6" step="0.05" value="0.8"></label></div></div>
+    </section>
+    <div class="interaction-help"><span>Drag either cube to rotate both · scroll to zoom · <kbd>arrows</kbd> rotate · <kbd>+ / −</kbd> zoom · double-click resets</span><span id="render-status">Linked camera · exact visible voxel set</span></div>
+    <section class="panel radial-panel" aria-labelledby="radial-title"><div class="radial-heading"><h2 id="radial-title">Radial progression of the whole prefix</h2><div class="radial-legend"><span><span class="line-key" style="border-color:var(--cyan)"></span><span id="radial-left-label">A</span></span><span><span class="line-key" style="border-color:var(--pink)"></span><span id="radial-right-label">B</span></span><span><span class="line-key ideal"></span>Radius-sorted ideal</span></div></div><canvas id="radial-chart" class="radial-chart" role="img" aria-label="Mean normalized L-infinity radius of every nonempty rank prefix, for both selected curves and the radius-sorted ideal. A vertical line marks the current prefix."></canvas><div id="radial-readout" class="radial-readout"></div><p class="radial-note">Lower means more central concentration. L∞ radius follows cubic shells: max(|x − center|, |y − center|, |z − center|), divided by (side − 1) / 2. This chart always uses the whole prefix, including in sparse mode; entropy thresholds do not change it.</p></section>
+    <section class="section" aria-labelledby="live-title"><div class="section-heading"><h2 id="live-title">Measure what is visible.</h2><p>These values follow the prefix and threshold. Connectivity uses six face neighbors. Faint context points are excluded.</p></div><div class="panel"><div class="table-scroll"><table id="live-metrics"><caption class="sr-only">Measurements of the visible voxels in both selected curves.</caption><thead><tr><th scope="col">Current visible set</th><th id="live-left" scope="col">A</th><th id="live-right" scope="col">B</th></tr></thead><tbody id="live-body"></tbody></table></div><div id="live-note" class="table-note"></div></div></section>
+    <section class="section" aria-labelledby="metrics-title"><div class="section-heading"><h2 id="metrics-title">Compare the measurements.</h2><p>Measurements supplied with the dataset. Their definitions and scope are shown per row; they do not change with playback.</p></div><div class="panel"><div class="table-toolbar"><div><h3>Embedded curve measurements</h3><div id="metrics-count" class="metric-count"></div></div><div class="metric-filters"><div><label for="metrics-filter">Metric view</label><select id="metrics-filter"><option value="overview">Compact overview</option><option value="all">All metrics</option><option value="intervals">Intervals</option><option value="sparse">Sparse signals</option><option value="structural">Structure and locality</option></select></div><div><label for="metrics-side">Measurement grid</label><select id="metrics-side"></select></div></div></div><div class="table-scroll"><table><caption class="sr-only">Embedded metrics for the two selected curve families.</caption><thead><tr><th scope="col">Metric</th><th id="metrics-left" scope="col">A</th><th id="metrics-right" scope="col">B</th></tr></thead><tbody id="metrics-body"></tbody></table></div><div id="metrics-note" class="table-note"></div></div></section>
+    <details class="methods" id="methods"><summary>Mapping, measurements, and reproducibility</summary><div class="method-grid"><div><h3>A shared rank sequence</h3><p>Rank <code>i</code> places the same sample at each curve’s <code>points[i]</code>. Prefix <code>k</code> includes ranks <code>0 ≤ i &lt; k</code>. Camera, grid, prefix, threshold, and colors are shared. Point clouds show voxel centers; perspective can occlude interior samples.</p><p id="fixture-method" style="margin-top:9px"></p></div><div><h3>Local-file entropy</h3><p>Files are read locally with the File API. Bytes are divided into non-overlapping blocks. Shannon entropy is <code>H = −Σ p(b) log₂ p(b)</code>, in bits per byte, using 256 byte values. A final short block uses its actual length. A one-byte block has zero entropy.</p><p style="margin-top:9px">Auto block size is <code>max(256, ceil(file bytes / voxel count))</code>, so grid resolution does not force tiny entropy samples. If there are fewer blocks than voxels, each block spans consecutive ranks. If a manual size creates more blocks than voxels, each rank uses the <strong>maximum of its consecutive block entropies</strong>. This is not the entropy of pooled bytes. Below-threshold ranks are transparent; optional context is a separate gray sample.</p></div><div><h3>Finite-grid evidence</h3><p>These views compare sampled orderings and particular signals. They do not establish novelty, optimality, a continuous limit, or good behavior on every input. Face-connected components describe the occupied voxel set, not whether every consecutive step of a curve is adjacent.</p><p style="margin-top:9px">Live mean and farthest radius use L∞ distance from the geometric center, normalized by (side − 1) / 2. Euclidean centroid offset is separately normalized by the center-to-corner distance. The radial chart computes every nonempty prefix exactly and compares it with sorted voxel radii; only drawing is downsampled, preserving the minimum and maximum within each pixel column. Bounding-box occupancy is visible voxel count divided by the smallest axis-aligned voxel-box volume.</p></div><div><h3>Dataset and parameters</h3><div id="diagnostics" class="method-details"></div><div id="method-details" class="method-details" style="margin-top:10px"></div><div id="sources" class="sources"></div></div></div></details>
+  </main>
+  <footer class="footer"><span>Spacecurve / Accretion research viewer</span><span id="dataset-summary"></span></footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const AccretionMath = (() => {
+    const fallbackSignals = () => {
+      const single = Array(64).fill(0.25), four = Array(64).fill(0.25), striped = Array(64).fill(0.25);
+      for (let b = 0; b < 64; b++) {
+        if (b >= 28 && b <= 35) single[b] = 8;
+        if (b >= 8 && b <= 11) four[b] = 8;
+        if (b >= 22 && b <= 25) four[b] = 7;
+        if (b >= 36 && b <= 39) four[b] = 6;
+        if (b >= 50 && b <= 53) four[b] = 7.5;
+        if (Math.floor(b / 2) % 4 === 1) striped[b] = 7.5;
+      }
+      return [
+        {key:'single-burst',label:'One central burst',description:'64 synthetic rank bins: bins 28–35 have entropy 8; all others have 0.25 bits/byte.',values:single},
+        {key:'four-bursts',label:'Four separated bursts',description:'64 synthetic rank bins: 8–11 → 8, 22–25 → 7, 36–39 → 6, and 50–53 → 7.5 bits/byte. Background: 0.25.',values:four},
+        {key:'striped-bursts',label:'Repeated short bursts',description:'64 synthetic rank bins: floor(bin / 2) mod 4 = 1 gives 7.5 bits/byte; all others have 0.25.',values:striped},
+        {key:'iid',kind:'iid',label:'Independent sparse control',description:'Independent sparse samples; a control for which no bijective layout has an expected occupancy advantage.',values:[]}
+      ];
+    };
+    function entropy(counts, length) {
+      if (!length) return 0;
+      let h = 0;
+      for (let b = 0; b < counts.length; b++) if (counts[b]) {
+        const p = counts[b] / length;
+        h -= p * Math.log2(p);
+      }
+      return h;
+    }
+    function mapSignal(values, count) {
+      const mapped = new Float32Array(count), bins = values.length;
+      if (!bins) return mapped;
+      if (bins <= count) {
+        for (let i = 0; i < count; i++) mapped[i] = values[Math.floor(i * bins / count)];
+      } else {
+        for (let i = 0; i < count; i++) {
+          const end = Math.floor((i + 1) * bins / count);
+          let peak = 0;
+          for (let b = Math.floor(i * bins / count); b < end; b++) peak = Math.max(peak, values[b]);
+          mapped[i] = peak;
+        }
+      }
+      return mapped;
+    }
+    function categories(values, threshold) {
+      const ids = new Float32Array(values.length);
+      let runs = 0, inside = false;
+      for (let i = 0; i < values.length; i++) {
+        if (values[i] >= threshold) {
+          if (!inside) runs++;
+          ids[i] = runs;
+          inside = true;
+        } else inside = false;
+      }
+      return {ids, runs};
+    }
+    function autoBlockSize(bytes, count) { return Math.max(256, Math.ceil(bytes / count)); }
+    function rankSignal(signal, count) {
+      if (signal.kind !== 'iid') return mapSignal(signal.values, count);
+      const values = new Float32Array(count);
+      for (let rank = 0; rank < count; rank++) {
+        let x = rank ^ 0x9e3779b9;
+        x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+        x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+        x = (x ^ (x >>> 16)) >>> 0;
+        values[rank] = x % 32 === 0 ? 7.5 : 0.25;
+      }
+      return values;
+    }
+    function analyze(curve, values, prefix, sparse, threshold) {
+      const side = curve.side, n = curve.points.length, plane = side * side;
+      const mask = new Uint8Array(n), queue = new Int32Array(n), center = (side - 1) / 2;
+      const corner = Math.sqrt(3) * center;
+      let count = 0, radialSum = 0, maximum = 0, sx = 0, sy = 0, sz = 0;
+      let minx = side, miny = side, minz = side, maxx = -1, maxy = -1, maxz = -1;
+      for (let i = 0; i < prefix; i++) {
+        if (sparse && values[i] < threshold) continue;
+        const [x,y,z] = curve.points[i], radius = Math.max(Math.abs(x-center),Math.abs(y-center),Math.abs(z-center)) / center;
+        mask[x + side * y + plane * z] = 1;
+        count++; radialSum += radius; maximum = Math.max(maximum, radius);
+        sx += x; sy += y; sz += z;
+        minx = Math.min(minx,x); miny = Math.min(miny,y); minz = Math.min(minz,z);
+        maxx = Math.max(maxx,x); maxy = Math.max(maxy,y); maxz = Math.max(maxz,z);
+      }
+      let components = 0, largest = 0;
+      for (let start = 0; start < n; start++) {
+        if (mask[start] !== 1) continue;
+        components++;
+        let head = 0, tail = 1;
+        queue[0] = start; mask[start] = 2;
+        while (head < tail) {
+          const cell = queue[head++], x = cell % side, y = Math.floor(cell / side) % side, z = Math.floor(cell / plane);
+          if (x > 0 && mask[cell-1] === 1) { mask[cell-1]=2; queue[tail++]=cell-1; }
+          if (x+1 < side && mask[cell+1] === 1) { mask[cell+1]=2; queue[tail++]=cell+1; }
+          if (y > 0 && mask[cell-side] === 1) { mask[cell-side]=2; queue[tail++]=cell-side; }
+          if (y+1 < side && mask[cell+side] === 1) { mask[cell+side]=2; queue[tail++]=cell+side; }
+          if (z > 0 && mask[cell-plane] === 1) { mask[cell-plane]=2; queue[tail++]=cell-plane; }
+          if (z+1 < side && mask[cell+plane] === 1) { mask[cell+plane]=2; queue[tail++]=cell+plane; }
+        }
+        largest = Math.max(largest, tail);
+      }
+      return {count,components,largest_fraction:count?largest/count:null,mean_radius:count?radialSum/count:null,max_radius:count?maximum:null,centroid_offset:count?Math.hypot(sx/count-center,sy/count-center,sz/count-center)/corner:null,bbox_occupancy:count?count/((maxx-minx+1)*(maxy-miny+1)*(maxz-minz+1)):null};
+    }
+    function radialProgression(curve) {
+      const n = curve.points.length, half = (curve.side - 1) / 2;
+      const radii = new Float64Array(n), mean = new Float64Array(n + 1), ideal = new Float64Array(n + 1);
+      mean[0] = NaN; ideal[0] = NaN;
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const [x,y,z] = curve.points[i];
+        radii[i] = Math.max(Math.abs(x-half),Math.abs(y-half),Math.abs(z-half)) / half;
+        sum += radii[i]; mean[i+1] = sum / (i+1);
+      }
+      radii.sort(); sum = 0;
+      let excess = 0;
+      for (let i = 0; i < n; i++) {
+        sum += radii[i]; ideal[i+1] = sum / (i+1);
+        excess += mean[i+1] - ideal[i+1];
+      }
+      return {mean,ideal,excess:Math.max(0,excess/n)};
+    }
+    function radialDrawingIndices(values, columns) {
+      const n = values.length - 1, indices = [];
+      columns = Math.max(1,Math.min(n,Math.floor(columns)));
+      for (let column = 0; column < columns; column++) {
+        const first = Math.floor(column*n/columns)+1, last = Math.floor((column+1)*n/columns);
+        let low = first, high = first;
+        for (let i = first+1; i <= last; i++) {
+          if (values[i] < values[low]) low = i;
+          if (values[i] > values[high]) high = i;
+        }
+        for (const i of [...new Set([first,low,high,last])].sort((a,b)=>a-b)) indices.push(i);
+      }
+      return indices;
+    }
+    function metricIncluded(key, filter) {
+      if (filter === 'all') return true;
+      if (filter === 'intervals') return key.startsWith('interval_');
+      if (filter === 'sparse') return key.startsWith('fixture_');
+      if (filter === 'structural') return !key.startsWith('interval_') && !key.startsWith('fixture_');
+      return key === 'prefix_radius_excess' || key === 'step_jumps'
+        || /^neighbor_gap_(mean|p95)$/.test(key)
+        || /^interval_eval_\d+_bbox_(mean|p95)$/.test(key)
+        || /^fixture_(four_bursts|iid)_(false_contacts|false_contact_rate|occlusion|projection_mixing)$/.test(key);
+    }
+    return {fallbackSignals,entropy,mapSignal,categories,autoBlockSize,rankSignal,analyze,radialProgression,radialDrawingIndices,metricIncluded};
+  })();
+  const DATA = __ACCRETION_DATA__;
+  const $ = id => document.getElementById(id);
+  const integer = value => Math.round(value).toLocaleString('en-US');
+  const percent = value => value === null ? '—' : (100 * value).toFixed(2) + '%';
+  const palette = [[41,240,255],[255,90,241],[255,205,123],[116,242,174],[151,151,255],[255,133,152],[122,199,255],[230,224,148]];
+  const paletteCss = palette.map(c => 'rgb(' + c.join(',') + ')');
+  const clamp = (value,lo,hi) => Math.max(lo,Math.min(hi,value));
+  function fail(error) {
+    $('data-error').textContent = 'The lab could not load: ' + (error instanceof Error ? error.message : String(error));
+    $('data-error').hidden = false;
+    document.documentElement.dataset.accretionReady = 'error';
+    window.accretionLab = Object.freeze({ready:false,error:$('data-error').textContent});
+  }
+  try {
+    if (!DATA || DATA.version !== 1 || !Array.isArray(DATA.curves)) throw new Error('Expected a version 1 dataset with curves.');
+    const curves = DATA.curves.filter(c => c && Number.isInteger(c.side) && c.side >= 2 && typeof c.family === 'string' && typeof c.label === 'string');
+    const drawable = curves.filter(c => Array.isArray(c.points) && c.points.length === c.side ** 3);
+    if (!drawable.length) throw new Error('No complete 3D curve samples were supplied.');
+    for (const curve of drawable) {
+      if (curve.points.length > 2097152) throw new Error('A preview exceeds the two-million-voxel safety limit.');
+      const seen = new Uint8Array(curve.points.length);
+      for (const point of curve.points) {
+        if (!Array.isArray(point) || point.length !== 3 || point.some(v => !Number.isInteger(v) || v < 0 || v >= curve.side)) throw new Error('Invalid coordinate in ' + curve.label + '.');
+        const index = point[0] + curve.side * (point[1] + curve.side * point[2]);
+        if (seen[index]) throw new Error('Duplicate voxel in ' + curve.label + '.');
+        seen[index] = 1;
+      }
+    }
+    const signals = Array.isArray(DATA.signals) && DATA.signals.length ? DATA.signals : AccretionMath.fallbackSignals();
+    for (const signal of signals) if (!signal || typeof signal.key !== 'string' || !Array.isArray(signal.values) || (!signal.values.length && signal.kind !== 'iid') || signal.values.some(v => !Number.isFinite(v) || v < 0 || v > 8)) throw new Error('Signal values must be finite entropy values from 0 to 8, or an iid control.');
+    const sides = [...new Set(drawable.map(c => c.side))].sort((a,b) => a-b);
+    const metricSides = [...new Set(curves.map(c => c.side))].sort((a,b) => a-b);
+    const state = {side:sides.includes(32)?32:sides[0],left:'accretion',right:'hilbert',prefix:0,mode:'prefix',color:'rank',signal:signals.some(s=>s.key==='four-bursts')?'four-bursts':signals[0].key,threshold:5.5,context:false,frame:true,pointSize:0.8,playing:false,rotating:false,yaw:-0.65,pitch:0.42,zoom:1,metricSide:0,metricFilter:'overview'};
+    state.prefix = Math.round(state.side ** 3 / 8); state.metricSide = state.side;
+    const prefixFractions = {prefix:0.125,sparse:1};
+    let mapped = new Float32Array(0), burst = {ids:new Float32Array(0),runs:0}, fileData = null, fileJob = 0;
+    let dirty = true, metricsDirty = true, radialDirty = true, lastMetrics = 0, lastFrame = 0, animationPrefix = state.prefix;
+    const radialProfiles = new WeakMap(), radialSamples = new WeakMap();
+    const views = [];
+    function option(select,value,label) { const item=document.createElement('option'); item.value=String(value); item.textContent=label; select.append(item); }
+    for (const side of sides) option($('grid-side'),side,side+' × '+side+' × '+side);
+    for (const side of metricSides) option($('metrics-side'),side,side+'³ · '+integer(side**3)+' voxels');
+    for (const signal of signals) option($('signal-source'),signal.key,signal.label || signal.key);
+    $('grid-side').value=String(state.side); $('metrics-side').value=String(state.metricSide); $('signal-source').value=state.signal;
+    const curveFor = (which,side=state.side) => curves.find(c=>c.side===side && c.family===state[which]);
+    function radialProfile(curve) {
+      if(!radialProfiles.has(curve))radialProfiles.set(curve,AccretionMath.radialProgression(curve));
+      return radialProfiles.get(curve);
+    }
+    function chooseCurves() {
+      const available = drawable.filter(c=>c.side===state.side);
+      for (const which of ['left','right']) {
+        const select=$('curve-'+which); select.replaceChildren();
+        for (const curve of available) option(select,curve.family,curve.label);
+        if (!available.some(c=>c.family===state[which])) state[which]=available[which==='right' && available.length>1?1:0].family;
+        select.value=state[which];
+      }
+      $('prefix').max=String(state.side**3); $('prefix').value=String(state.prefix);
+      for (let i=0;i<views.length;i++) views[i].setCurve(curveFor(i===0?'left':'right'));
+      $('radial-left-label').textContent='A · '+curveFor('left').label;
+      $('radial-right-label').textContent='B · '+curveFor('right').label;
+      updateEmbeddedMetrics(); updateMetadata(); metricsDirty=true; dirty=true;
+    }
+    function currentSignal() { return state.signal==='local-file' && fileData ? {key:'local-file',label:fileData.name,description:'Measured byte entropy from a local file.',values:fileData.values || []} : signals.find(s=>s.key===state.signal) || signals[0]; }
+    function signalSampleCount() { return currentSignal().kind==='iid'?state.side**3:currentSignal().values.length; }
+    function rebuildSignal() {
+      mapped=AccretionMath.rankSignal(currentSignal(),state.side**3);
+      burst=AccretionMath.categories(mapped,state.threshold);
+      for (const view of views) view.setSignal(mapped,burst.ids);
+      updateLegend(); updateSignalDescription(); updateMetadata(); metricsDirty=true; dirty=true;
+    }
+    function rgbAt(t,entropy=false) {
+      t=clamp(t,0,1);
+      const a=entropy && t<0.5?[84,122,200]:palette[0], b=entropy && t<0.5?palette[0]:palette[1];
+      const f=entropy?(t<0.5?t*2:(t-0.5)*2):t;
+      return a.map((v,i)=>Math.round(v+(b[i]-v)*f));
+    }
+    function pointColor(rank) {
+      if (state.color==='uniform') return paletteCss[0];
+      if (state.color==='burst') return burst.ids[rank]?paletteCss[(burst.ids[rank]-1)%palette.length]:'#434d69';
+      return 'rgb('+rgbAt(state.color==='entropy'?mapped[rank]/8:rank/Math.max(1,mapped.length-1),state.color==='entropy').join(',')+')';
+    }
+    function project(point,width,height) {
+      const cy=Math.cos(state.yaw),sy=Math.sin(state.yaw),cx=Math.cos(state.pitch),sx=Math.sin(state.pitch);
+      const x=point[0]*cy+point[2]*sy, z=-point[0]*sy+point[2]*cy;
+      const y=point[1]*cx-z*sx, depth=point[1]*sx+z*cx;
+      const scale=Math.min(width,height)*0.225*state.zoom*4/(4-depth);
+      return [width/2+x*scale,height/2-y*scale,depth];
+    }
+    class PointView {
+      constructor(which) {
+        this.which=which; this.canvas=$('canvas-'+which); this.overlay=$('overlay-'+which); this.ctx=this.overlay.getContext('2d');
+        this.gl=this.canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:false});
+        this.fallback=this.gl?null:this.canvas.getContext('2d');
+        this.curve=null; this.width=1; this.height=1; this.ratio=1;
+        if (this.gl) this.initGl();
+        bindCamera(this.overlay);
+        new ResizeObserver(()=>{this.resize();dirty=true;}).observe(this.overlay.parentElement);
+        this.resize();
+      }
+      initGl() {
+        const gl=this.gl;
+        const vertex=`
+          attribute vec3 a_position; attribute float a_rank; attribute vec2 a_signal;
+          uniform vec2 u_angles; uniform vec2 u_scale; uniform float u_pointSize;
+          uniform float u_count; uniform float u_prefix; uniform float u_threshold;
+          uniform float u_sparse; uniform float u_context; uniform float u_stride; uniform float u_color;
+          varying vec4 v_color;
+          vec3 burstColor(float category) {
+            float k=mod(category-1.0,8.0);
+            if(k<0.5)return vec3(41.0,240.0,255.0)/255.0;
+            if(k<1.5)return vec3(255.0,90.0,241.0)/255.0;
+            if(k<2.5)return vec3(255.0,205.0,123.0)/255.0;
+            if(k<3.5)return vec3(116.0,242.0,174.0)/255.0;
+            if(k<4.5)return vec3(151.0,151.0,255.0)/255.0;
+            if(k<5.5)return vec3(255.0,133.0,152.0)/255.0;
+            if(k<6.5)return vec3(122.0,199.0,255.0)/255.0;
+            return vec3(230.0,224.0,148.0)/255.0;
+          }
+          void main(){
+            float cy=cos(u_angles.x),sy=sin(u_angles.x),cx=cos(u_angles.y),sx=sin(u_angles.y);
+            vec3 p=vec3(a_position.x*cy+a_position.z*sy,a_position.y,-a_position.x*sy+a_position.z*cy);
+            p=vec3(p.x,p.y*cx-p.z*sx,p.y*sx+p.z*cx);
+            float perspective=4.0/(4.0-p.z);
+            gl_Position=vec4(p.xy*u_scale*perspective,-p.z/4.0,1.0);
+            bool active=a_rank<u_prefix&&(u_sparse<0.5||a_signal.x>=u_threshold);
+            if(!active&&(u_context<0.5||mod(a_rank,u_stride)>0.5)){gl_Position=vec4(3.0,3.0,3.0,1.0);gl_PointSize=1.0;v_color=vec4(0.0);return;}
+            vec3 cyan=vec3(41.0,240.0,255.0)/255.0, pink=vec3(255.0,90.0,241.0)/255.0;
+            vec3 color=cyan;
+            if(u_color<0.5)color=mix(cyan,pink,a_rank/max(1.0,u_count-1.0));
+            else if(u_color>1.5&&u_color<2.5)color=a_signal.y>0.5?burstColor(a_signal.y):vec3(0.26,0.30,0.41);
+            else if(u_color>2.5){float t=clamp(a_signal.x/8.0,0.0,1.0);color=t<0.5?mix(vec3(84.0,122.0,200.0)/255.0,cyan,t*2.0):mix(cyan,pink,(t-0.5)*2.0);}
+            float light=0.72+0.28*clamp((p.z+1.75)/3.5,0.0,1.0);
+            v_color=active?vec4(color*light,0.95):vec4(0.34,0.40,0.55,0.18);
+            gl_PointSize=active?max(1.5,u_pointSize*perspective):max(1.0,u_pointSize*0.32);
+          }`;
+        const fragment=`precision mediump float;varying vec4 v_color;void main(){float d=length(gl_PointCoord-vec2(0.5));if(d>0.5)discard;float edge=1.0-smoothstep(0.34,0.5,d);gl_FragColor=vec4(v_color.rgb,v_color.a*edge);}`;
+        const compile=(kind,text)=>{const shader=gl.createShader(kind);gl.shaderSource(shader,text);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));return shader;};
+        const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+        this.program=program;this.positionBuffer=gl.createBuffer();this.rankBuffer=gl.createBuffer();this.signalBuffer=gl.createBuffer();this.uniforms={};
+        for(const name of ['angles','scale','pointSize','count','prefix','threshold','sparse','context','stride','color'])this.uniforms[name]=gl.getUniformLocation(program,'u_'+name);
+        this.attributes={position:gl.getAttribLocation(program,'a_position'),rank:gl.getAttribLocation(program,'a_rank'),signal:gl.getAttribLocation(program,'a_signal')};
+        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
+      }
+      resize() {
+        const rect=this.overlay.getBoundingClientRect();this.width=Math.max(1,rect.width);this.height=Math.max(1,rect.height);this.ratio=Math.min(2,window.devicePixelRatio||1);
+        for(const canvas of [this.canvas,this.overlay]){canvas.width=Math.round(this.width*this.ratio);canvas.height=Math.round(this.height*this.ratio);}
+      }
+      setCurve(curve) {
+        this.curve=curve;
+        const n=curve.points.length;this.positions=new Float32Array(n*3);this.ranks=new Float32Array(n);
+        for(let i=0;i<n;i++){this.ranks[i]=i;for(let axis=0;axis<3;axis++)this.positions[3*i+axis]=2*curve.points[i][axis]/(curve.side-1)-1;}
+        if(this.gl){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.positionBuffer);gl.bufferData(gl.ARRAY_BUFFER,this.positions,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,this.rankBuffer);gl.bufferData(gl.ARRAY_BUFFER,this.ranks,gl.STATIC_DRAW);}
+        if(mapped.length===n)this.setSignal(mapped,burst.ids);
+      }
+      setSignal(values,ids) {
+        if(!this.gl)return;
+        const interleaved=new Float32Array(values.length*2);for(let i=0;i<values.length;i++){interleaved[2*i]=values[i];interleaved[2*i+1]=ids[i];}
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER,this.signalBuffer);this.gl.bufferData(this.gl.ARRAY_BUFFER,interleaved,this.gl.DYNAMIC_DRAW);
+      }
+      draw() {
+        if(!this.curve)return;
+        if(this.gl)this.drawGl();else this.drawCanvas();
+        this.drawOverlay();
+      }
+      drawGl() {
+        const gl=this.gl,u=this.uniforms,n=this.curve.points.length,min=Math.min(this.width,this.height);
+        gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);
+        const bind=(buffer,location,size)=>{gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,0,0);};
+        bind(this.positionBuffer,this.attributes.position,3);bind(this.rankBuffer,this.attributes.rank,1);bind(this.signalBuffer,this.attributes.signal,2);
+        gl.uniform2f(u.angles,state.yaw,state.pitch);gl.uniform2f(u.scale,min/this.width*0.45*state.zoom,min/this.height*0.45*state.zoom);
+        gl.uniform1f(u.pointSize,clamp(min*0.62/this.curve.side*state.pointSize,1.3,18)*this.ratio*state.zoom);
+        gl.uniform1f(u.count,n);gl.uniform1f(u.prefix,state.prefix);gl.uniform1f(u.threshold,state.threshold);gl.uniform1f(u.sparse,state.mode==='sparse'?1:0);gl.uniform1f(u.context,state.context?1:0);gl.uniform1f(u.stride,Math.max(1,Math.ceil(n/2500)));gl.uniform1f(u.color,{rank:0,uniform:1,burst:2,entropy:3}[state.color]);
+        gl.drawArrays(gl.POINTS,0,n);
+      }
+      drawCanvas() {
+        const ctx=this.fallback;ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.clearRect(0,0,this.width,this.height);
+        const visible=[],n=this.curve.points.length,stride=Math.max(1,Math.ceil(n/2500));
+        for(let i=0;i<n;i++){
+          const active=i<state.prefix&&(state.mode!=='sparse'||mapped[i]>=state.threshold);
+          if(!active&&(!state.context||i%stride))continue;
+          const p=project(this.positions.subarray(i*3,i*3+3),this.width,this.height);visible.push({i,p,active});
+        }
+        visible.sort((a,b)=>a.p[2]-b.p[2]);
+        const radius=clamp(Math.min(this.width,this.height)*0.31/this.curve.side*state.pointSize,0.65,9)*state.zoom;
+        for(const item of visible){ctx.globalAlpha=item.active?0.9:0.18;ctx.fillStyle=item.active?pointColor(item.i):'#57668c';ctx.beginPath();ctx.arc(item.p[0],item.p[1],item.active?radius*4/(4-item.p[2]):Math.max(0.5,radius*0.32),0,Math.PI*2);ctx.fill();}
+        ctx.globalAlpha=1;
+      }
+      drawOverlay() {
+        const ctx=this.ctx,w=this.width,h=this.height;ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.clearRect(0,0,w,h);
+        if(state.frame){ctx.strokeStyle='#43527355';ctx.lineWidth=0.8;for(let i=0;i<8;i++)for(let axis=0;axis<3;axis++)if(!(i&(1<<axis))){const a=[i&1?1:-1,i&2?1:-1,i&4?1:-1],b=a.slice();b[axis]=1;const p=project(a,w,h),q=project(b,w,h);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();}}
+        const center=project([0,0,0],w,h);ctx.strokeStyle='#c4d5ff35';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(center[0]-4,center[1]);ctx.lineTo(center[0]+4,center[1]);ctx.moveTo(center[0],center[1]-4);ctx.lineTo(center[0],center[1]+4);ctx.stroke();
+        const origin=[35,h-31],labels=['x','y','z'],colors=['#ff90a8','#7ee6ba','#83c5ff'];ctx.font='10px '+getComputedStyle(document.documentElement).getPropertyValue('--mono');
+        for(let axis=0;axis<3;axis++){const endpoint=[0,0,0];endpoint[axis]=0.45;const p=project(endpoint,w,h),scale=0.33/state.zoom;const x=origin[0]+(p[0]-center[0])*scale,y=origin[1]+(p[1]-center[1])*scale;ctx.strokeStyle=colors[axis];ctx.fillStyle=colors[axis];ctx.beginPath();ctx.moveTo(...origin);ctx.lineTo(x,y);ctx.stroke();ctx.fillText(labels[axis],x+3,y-3);}
+      }
+    }
+    function bindCamera(canvas) {
+      let drag=null;
+      canvas.addEventListener('pointerdown',event=>{if(event.button!==0)return;drag={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);canvas.classList.add('dragging');state.rotating=false;$('rotate').setAttribute('aria-pressed','false');});
+      canvas.addEventListener('pointermove',event=>{if(!drag)return;state.yaw+=(event.clientX-drag.x)*0.008;state.pitch=clamp(state.pitch+(event.clientY-drag.y)*0.008,-1.5,1.5);drag={x:event.clientX,y:event.clientY};dirty=true;});
+      const release=()=>{drag=null;canvas.classList.remove('dragging');};canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
+      canvas.addEventListener('wheel',event=>{event.preventDefault();state.zoom=clamp(state.zoom*Math.exp(-event.deltaY*0.001),0.5,2.5);dirty=true;},{passive:false});
+      canvas.addEventListener('dblclick',resetCamera);
+      canvas.addEventListener('keydown',event=>{
+        let handled=true;
+        if(event.key==='ArrowLeft')state.yaw-=0.12;else if(event.key==='ArrowRight')state.yaw+=0.12;else if(event.key==='ArrowUp')state.pitch=clamp(state.pitch-0.12,-1.5,1.5);else if(event.key==='ArrowDown')state.pitch=clamp(state.pitch+0.12,-1.5,1.5);else if(event.key==='+'||event.key==='=')state.zoom=clamp(state.zoom*1.1,0.5,2.5);else if(event.key==='-')state.zoom=clamp(state.zoom/1.1,0.5,2.5);else if(event.key==='Home')resetCamera();else handled=false;
+        if(handled){event.preventDefault();dirty=true;}
+      });
+    }
+    function resetCamera(){state.yaw=-0.65;state.pitch=0.42;state.zoom=1;dirty=true;}
+    function setPrefix(value){state.prefix=clamp(Math.round(value),0,state.side**3);animationPrefix=state.prefix;$('prefix').value=String(state.prefix);updateMetadata();metricsDirty=true;dirty=true;}
+    function setPlaying(value){state.playing=value;$('play').textContent=value?'Ⅱ Pause':'▶ Play';$('play').setAttribute('aria-pressed',String(value));if(value&&state.prefix===state.side**3)setPrefix(0);animationPrefix=state.prefix;}
+    function updateMetadata(){
+      radialDirty=true;
+      const n=state.side**3;
+      $('prefix-value').textContent=integer(state.prefix)+' / '+integer(n)+' voxels · '+(100*state.prefix/n).toFixed(2)+'%';
+      $('rank-strip').setAttribute('aria-valuemax',String(n));$('rank-strip').setAttribute('aria-valuenow',String(state.prefix));
+      for(const which of ['left','right']){const curve=curveFor(which);$('meta-'+which).replaceChildren();const strong=document.createElement('strong');strong.textContent=state.side+'³';$('meta-'+which).append(strong,document.createElement('br'),integer(n)+' voxels');$('live-'+which).textContent=curve.label;}
+      $('diagnostics').textContent='A: '+curveFor('left').key+'\nB: '+curveFor('right').key+'\nGrid: '+state.side+'³; prefix: '+state.prefix+'/'+n+'\nMode: '+state.mode+'; color: '+state.color+'\nSignal: '+state.signal+'; threshold: '+state.threshold.toFixed(2)+' bits/byte\nSource samples: '+signalSampleCount()+'; mapping: '+(currentSignal().kind==='iid'?'u32 hash of each voxel rank':currentSignal().values.length>n?'max of consecutive bin entropies':'floor(rank × bins / voxels)');
+    }
+    function updateSignalDescription(){
+      const sparse=state.mode==='sparse',local=state.signal==='local-file'&&fileData;
+      $('signal-controls').hidden=!sparse;$('source-badge').textContent=sparse?(local?'Measured local file':'Synthetic fixture'):'Curve ranks';$('source-badge').classList.toggle('local',Boolean(sparse&&local));
+      $('signal-description').textContent=sparse?(currentSignal().description||'Entropy samples in rank order.')+' Only ranks with entropy ≥ '+state.threshold.toFixed(2)+' bits/byte are visible.':'Every voxel in the selected prefix is visible. The same number of ranks is revealed in both cubes.';
+      $('strip-caption').textContent=sparse?'Input entropy by rank · click to set prefix':'Cyan → magenta follows sequence order · click to set prefix';
+      $('file-status').hidden=!sparse||!local;
+      if(local&&!fileData.processing)updateFileStatus();
+    }
+    function updateLegend(){
+      const legend=$('color-legend');legend.replaceChildren();
+      const label=document.createElement('span');label.textContent={rank:'Sequence rank',uniform:'Visible voxels',burst:'Signal bursts',entropy:'Shannon entropy'}[state.color];legend.append(label);
+      if(state.color==='rank'||state.color==='entropy'){
+        const a=document.createElement('span'),gradient=document.createElement('span'),b=document.createElement('span');gradient.className='gradient';a.textContent=state.color==='rank'?'first':'0';b.textContent=state.color==='rank'?'last':'8 bits/byte';if(state.color==='entropy')gradient.style.background='linear-gradient(90deg,#547ac8,#29f0ff,#ff5af1)';legend.append(a,gradient,b);
+      }else if(state.color==='uniform'){
+        const swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=paletteCss[0];legend.append(swatch);
+      }else{
+        for(let i=0;i<Math.min(burst.runs,8);i++){const item=document.createElement('span');item.className='legend-item';const swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=paletteCss[i];item.append(swatch,String(i+1));legend.append(item);}
+        if(!burst.runs)legend.append('none at this threshold');if(burst.runs>8)legend.append(integer(burst.runs)+' runs · colors repeat after 8');
+      }
+    }
+    function drawStrip(){
+      const canvas=$('rank-strip'),rect=canvas.getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1),w=rect.width,h=rect.height;
+      if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
+      const ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#070b19';ctx.fillRect(0,0,w,h);
+      const columns=Math.max(1,Math.ceil(w)),n=mapped.length;
+      for(let x=0;x<columns;x++){
+        const start=Math.floor(x*n/columns),end=Math.max(start+1,Math.floor((x+1)*n/columns));let peak=0,peakRank=start;
+        for(let i=start;i<Math.min(end,n);i++)if(mapped[i]>=peak){peak=mapped[i];peakRank=i;}
+        const active=start<state.prefix;ctx.globalAlpha=active?0.95:0.3;
+        if(state.mode==='sparse'){ctx.fillStyle=state.color==='burst'?pointColor(peakRank):'rgb('+rgbAt(peak/8,true).join(',')+')';const height=peak/8*(h-6);ctx.fillRect(x,h-3-height,1.2,height);}else{ctx.fillStyle='rgb('+rgbAt(start/Math.max(1,n-1)).join(',')+')';ctx.fillRect(x,8,1.2,h-16);}
+      }
+      ctx.globalAlpha=1;
+      if(state.mode==='sparse'){const y=h-3-state.threshold/8*(h-6);ctx.strokeStyle='#ffcd7ba0';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();ctx.setLineDash([]);}
+      const x=state.prefix/n*w;ctx.strokeStyle='#e6edff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
+    }
+    function drawRadialChart(){
+      const canvas=$('radial-chart'),rect=canvas.getBoundingClientRect(),ratio=Math.min(2,window.devicePixelRatio||1);
+      const width=Math.max(1,rect.width),height=rect.height,left=47,right=16,top=23,bottom=28;
+      if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);}
+      const ctx=canvas.getContext('2d'),plotWidth=Math.max(1,width-left-right),plotHeight=height-top-bottom;
+      ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,width,height);
+      ctx.font='10px '+getComputedStyle(document.documentElement).getPropertyValue('--mono');ctx.lineWidth=1;
+      ctx.fillStyle='#9fb4da';ctx.textAlign='left';ctx.fillText('Mean L∞ radius',left,12);ctx.textAlign='right';ctx.fillText('Prefix fraction →',width-right,12);
+      for(let tick=0;tick<=4;tick++){
+        const fraction=tick/4,x=left+fraction*plotWidth,y=top+(1-fraction)*plotHeight;
+        ctx.strokeStyle='#30384f';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-right,y);ctx.stroke();
+        ctx.fillStyle='#737f9d';ctx.textAlign='right';ctx.fillText((fraction*100)+'%',left-8,y+3);
+        ctx.textAlign='center';ctx.fillText((fraction*100)+'%',x,height-8);
+      }
+      const n=state.side**3,a=radialProfile(curveFor('left')),b=radialProfile(curveFor('right'));
+      const series=[{values:a.ideal,color:'#9eabc9',dash:[4,4]},{values:a.mean,color:paletteCss[0],dash:[]},{values:b.mean,color:paletteCss[1],dash:[]}];
+      for(const item of series){
+        const columns=Math.ceil(plotWidth),cached=radialSamples.get(item.values);
+        const indices=cached?.columns===columns?cached.indices:AccretionMath.radialDrawingIndices(item.values,columns);
+        if(cached?.columns!==columns)radialSamples.set(item.values,{columns,indices});
+        ctx.strokeStyle=item.color;ctx.lineWidth=item.dash.length?1.5:1.8;ctx.setLineDash(item.dash);ctx.beginPath();
+        for(let i=0;i<indices.length;i++){const rank=indices[i],x=left+rank/n*plotWidth,y=top+(1-item.values[rank])*plotHeight;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+        ctx.stroke();
+      }
+      const marker=left+state.prefix/n*plotWidth;
+      ctx.setLineDash([2,3]);ctx.strokeStyle='#d7e2fa80';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(marker,top);ctx.lineTo(marker,height-bottom);ctx.stroke();ctx.setLineDash([]);
+      if(state.prefix>0)for(const item of series){ctx.fillStyle=item.color;ctx.beginPath();ctx.arc(marker,top+(1-item.values[state.prefix])*plotHeight,item.dash.length?3.5:2.7,0,2*Math.PI);ctx.fill();}
+      const at='At '+percent(state.prefix/n)+' of ranks ('+integer(state.prefix)+' voxels)';
+      $('radial-readout').textContent=state.prefix?at+' · A '+percent(a.mean[state.prefix])+' · B '+percent(b.mean[state.prefix])+' · radius-sorted ideal '+percent(a.ideal[state.prefix]):at+' · Mean radius is undefined for the empty prefix.';
+      canvas.setAttribute('aria-label','Whole-prefix mean normalized L-infinity radius: A '+curveFor('left').label+', B '+curveFor('right').label+'. '+$('radial-readout').textContent+'. This chart is independent of entropy thresholding.');
+      radialDirty=false;
+    }
+    function row(body,label,description,a,b,better=null){
+      const tr=document.createElement('tr'),th=document.createElement('th');th.scope='row';th.textContent=label;if(description){const help=document.createElement('span');help.className='metric-help';help.textContent=description;th.append(help);}tr.append(th);
+      for(const [index,value] of [a,b].entries()){const cell=document.createElement('td');cell.textContent=value;if(better===index)cell.className='best';tr.append(cell);}body.append(tr);
+    }
+    function updateLiveMetrics(){
+      const results=['left','right'].map(which=>AccretionMath.analyze(curveFor(which),mapped,state.prefix,state.mode==='sparse',state.threshold));
+      const body=$('live-body');body.replaceChildren();
+      row(body,'Visible voxels','Selected prefix after thresholding; context is excluded.',integer(results[0].count),integer(results[1].count));
+      row(body,'Face-connected components','Each component connects through voxel faces.',integer(results[0].components),integer(results[1].components));
+      row(body,'Largest component','Fraction of visible voxels in the largest connected component.',percent(results[0].largest_fraction),percent(results[1].largest_fraction));
+      row(body,'Mean L∞ radius','Mean cubic-shell radius: max absolute coordinate offset / ((side − 1) / 2).',percent(results[0].mean_radius),percent(results[1].mean_radius));
+      row(body,'Farthest L∞ radius','Largest normalized cubic-shell radius among visible voxels.',percent(results[0].max_radius),percent(results[1].max_radius));
+      row(body,'Euclidean centroid offset','Euclidean distance from visible-set centroid to grid center / center-to-corner distance.',percent(results[0].centroid_offset),percent(results[1].centroid_offset));
+      row(body,'Bounding-box occupancy','Visible voxels / voxels in their axis-aligned bounding box.',percent(results[0].bbox_occupancy),percent(results[1].bbox_occupancy));
+      for(let i=0;i<2;i++){const which=i?'right':'left',r=results[i];$('foot-'+which).textContent=integer(r.count)+' visible · '+integer(r.components)+' component'+(r.components===1?'':'s');$('radius-'+which).textContent='mean L∞ radius '+percent(r.mean_radius);$('empty-'+which).hidden=r.count>0;$('empty-'+which).textContent=state.prefix===0?'Move the prefix slider to begin.':state.signal==='local-file'&&fileData?.processing?'Reading local file…':state.signal==='local-file'&&fileData?.error?'Local file unavailable; see the read status above.':'No voxels meet this threshold in the current prefix.';}
+      $('live-note').textContent='Exact voxel measurements at prefix '+integer(state.prefix)+' / '+integer(state.side**3)+(state.mode==='sparse'?' and entropy ≥ '+state.threshold.toFixed(2)+' bits/byte.':'.')+' Mean and farthest radius use L∞ cubic shells. Centroid offset remains Euclidean. Smaller radii indicate central concentration; the preferable shape depends on the task.';
+      metricsDirty=false;
+    }
+    function metricText(value,meta){if(value===null||value===undefined)return '—';if(typeof value==='boolean')return value?'yes':'no';if(typeof value==='number'){if(!Number.isFinite(value))return '—';const number=Number.isInteger(value)?integer(value):Number(value.toPrecision(5)).toLocaleString('en-US',{maximumFractionDigits:8});return number+(meta.unit?' '+meta.unit:meta.units?' '+meta.units:'');}return typeof value==='string'?value:JSON.stringify(value);}
+    function updateEmbeddedMetrics(){
+      const selected=['left','right'].map(which=>curveFor(which,state.metricSide)),body=$('metrics-body');body.replaceChildren();
+      for(let i=0;i<2;i++)$('metrics-'+(i?'right':'left')).textContent=(selected[i]?.label || state[i?'right':'left'])+' · '+state.metricSide+'³';
+      const labels=DATA.metricLabels || {},allKeys=[...new Set(selected.flatMap(c=>Object.keys(c?.metrics||{})))];
+      const keys=allKeys.filter(key=>AccretionMath.metricIncluded(key,state.metricFilter));
+      const overviewGroup=key=>key==='prefix_radius_excess'?0:key.startsWith('neighbor_')?1:key.startsWith('interval_')?2:key.startsWith('fixture_')?3:4;
+      keys.sort((a,b)=>(state.metricFilter==='overview'?overviewGroup(a)-overviewGroup(b):0)||a.localeCompare(b,'en',{numeric:true}));
+      $('metrics-count').textContent=integer(keys.length)+' of '+integer(allKeys.length)+' metrics · '+$('metrics-filter').selectedOptions[0].textContent;
+      for(const key of keys){
+        const definition=labels[key],meta=typeof definition==='string'?{label:definition}:definition||{label:key.replaceAll('_',' ')};
+        const a=selected[0]?.metrics?.[key],b=selected[1]?.metrics?.[key];let better=null;
+        if(Number.isFinite(a)&&Number.isFinite(b)&&a!==b){if(['lower','min','lower_is_better'].includes(meta.direction))better=a<b?0:1;else if(['higher','max','higher_is_better'].includes(meta.direction))better=a>b?0:1;}
+        row(body,meta.label||key,meta.description||'',metricText(a,meta),metricText(b,meta),better);
+      }
+      if(!keys.length)row(body,allKeys.length?'No metrics in this view':'No embedded metrics supplied',allKeys.length?'Choose All metrics to inspect every supplied field.':'Live measurements above remain available.','—','—');
+      $('metrics-note').textContent='Imported measurements for side '+state.metricSide+'. '+(state.metricSide!==state.side?'The 3D views remain at side '+state.side+'. ':'')+'Cyan marks the better value only when the supplied definition declares a preferred direction. A missing entry is shown as —.';
+    }
+    function bytesText(bytes){if(bytes<1024)return integer(bytes)+' B';const units=['KiB','MiB','GiB','TiB'];let value=bytes/1024,i=0;while(value>=1024&&i<units.length-1){value/=1024;i++;}return value.toFixed(value<10?2:1)+' '+units[i];}
+    function updateFileStatus(){
+      if(!fileData)return;
+      if(fileData.error){$('file-status-text').textContent=fileData.error;$('file-progress').hidden=true;return;}
+      const n=state.side**3,bins=fileData.values?.length||0,tail=fileData.size%fileData.binSize;
+      $('file-status-text').textContent=fileData.name+' · '+bytesText(fileData.size)+' ('+integer(fileData.size)+' bytes) · block '+integer(fileData.binSize)+' bytes · '+integer(bins)+' non-overlapping blocks'+(tail?' · final block '+integer(tail)+' bytes':'')+' · '+(bins>n?'MAX of consecutive block entropies per voxel':'normalized rank mapping; every block represented')+'. Bytes stay in this browser.';
+      $('file-progress').hidden=true;
+    }
+    async function readFile(file){
+      if(!file.size){$('file-status').hidden=false;$('file-status-text').textContent='The selected file is empty. The current signal is unchanged.';return;}
+      const token=++fileJob,n=state.side**3,binSize=$('block-size').value==='auto'?AccretionMath.autoBlockSize(file.size,n):Number($('block-size').value);
+      const blocks=Math.ceil(file.size/binSize);
+      setPlaying(false);fileData={file,name:file.name,size:file.size,binSize,values:new Float32Array(0),processing:true};
+      if(!$('signal-source').querySelector('option[value="local-file"]'))option($('signal-source'),'local-file','Local file');
+      $('signal-source').querySelector('option[value="local-file"]').textContent='Local file · '+file.name;
+      state.signal='local-file';$('signal-source').value=state.signal;setMode('sparse');rebuildSignal();$('file-status').hidden=false;$('file-progress').hidden=false;
+      if(blocks>1048576){fileData.processing=false;fileData.error='This block size would create '+integer(blocks)+' blocks. Choose Auto or a block size of at least '+integer(Math.ceil(file.size/1048576))+' bytes (limit: 1,048,576 blocks).';updateFileStatus();return;}
+      const values=new Float32Array(blocks),counts=new Float64Array(256);let blockLength=0,index=0;
+      try{
+        for(let offset=0;offset<file.size;offset+=4194304){
+          if(token!==fileJob)return;
+          const end=Math.min(file.size,offset+4194304),bytes=new Uint8Array(await file.slice(offset,end).arrayBuffer());
+          if(token!==fileJob)return;
+          for(let start=0;start<bytes.length;){
+            const take=Math.min(binSize-blockLength,bytes.length-start),stop=start+take;
+            for(;start<stop;start++)counts[bytes[start]]++;
+            blockLength+=take;
+            if(blockLength===binSize){values[index++]=AccretionMath.entropy(counts,blockLength);counts.fill(0);blockLength=0;}
+          }
+          $('file-status-text').textContent='Reading '+file.name+' locally · '+bytesText(end)+' / '+bytesText(file.size)+' · '+integer(binSize)+' bytes/block';$('file-progress-fill').style.width=(100*end/file.size)+'%';
+          await new Promise(resolve=>setTimeout(resolve,0));
+        }
+        if(token!==fileJob)return;
+        if(blockLength)values[index++]=AccretionMath.entropy(counts,blockLength);
+        fileData.values=values;fileData.processing=false;updateFileStatus();rebuildSignal();
+      }catch(error){if(token!==fileJob)return;fileData.processing=false;fileData.error='Could not read the local file: '+String(error);updateFileStatus();}
+    }
+    function setMode(mode){if(mode!==state.mode){prefixFractions[state.mode]=state.prefix/(state.side**3);state.mode=mode;setPrefix(prefixFractions[mode]*state.side**3);}state.mode=mode;$('mode-prefix').setAttribute('aria-pressed',String(mode==='prefix'));$('mode-sparse').setAttribute('aria-pressed',String(mode==='sparse'));if(mode==='sparse'&&(state.color==='rank'||state.color==='uniform'))state.color='burst';if(mode==='prefix'&&(state.color==='burst'||state.color==='entropy'))state.color='rank';$('color-mode').value=state.color;for(const item of $('color-mode').options)item.disabled=mode==='prefix'&&(item.value==='burst'||item.value==='entropy');updateSignalDescription();updateLegend();updateMetadata();metricsDirty=true;dirty=true;}
+    function renderMethod(){
+      $('fixture-method').textContent='Fixture values are synthetic entropy levels, not measurements of a binary. With B bins and N voxels, rank i uses bin floor(i × B / N). The iid control instead hashes every rank independently using fixed u32 mixing constants; one in 32 hash buckets selects 7.5, with background 0.25 bits/byte. It never repeats a 64-bin pattern. Burst colors label maximal consecutive above-threshold rank runs. Fixture bin indices start at zero.';
+      const method=DATA.method||{},parts=[];
+      for(const [key,value] of Object.entries(method))if(!['sources','links'].includes(key))parts.push(key+': '+(typeof value==='string'?value:JSON.stringify(value)));
+      $('method-details').textContent=parts.join('\n');
+      for(const source of [...(Array.isArray(method.sources)?method.sources:[]),...(Array.isArray(method.links)?method.links:[])]){
+        const url=typeof source==='string'?source:source.url||source.href;if(typeof url!=='string'||!/^https?:\/\//i.test(url))continue;
+        const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=typeof source==='string'?url:source.label||source.title||url;$('sources').append(link);
+      }
+      $('dataset-summary').textContent=integer(drawable.length)+' drawable grids · '+integer(curves.length)+' measurement records · data version '+DATA.version;
+    }
+    $('mode-prefix').addEventListener('click',()=>setMode('prefix'));$('mode-sparse').addEventListener('click',()=>setMode('sparse'));
+    $('grid-side').addEventListener('change',()=>{const fraction=state.prefix/(state.side**3);state.side=Number($('grid-side').value);state.prefix=Math.round(fraction*state.side**3);animationPrefix=state.prefix;state.metricSide=state.side;$('metrics-side').value=String(state.metricSide);chooseCurves();rebuildSignal();if(state.signal==='local-file'&&fileData&&$('block-size').value==='auto')readFile(fileData.file);});
+    for(const which of ['left','right'])$('curve-'+which).addEventListener('change',()=>{state[which]=$('curve-'+which).value;chooseCurves();});
+    $('swap-curves').addEventListener('click',()=>{[state.left,state.right]=[state.right,state.left];chooseCurves();});
+    $('color-mode').addEventListener('change',()=>{state.color=$('color-mode').value;updateLegend();updateMetadata();dirty=true;});
+    $('signal-source').addEventListener('change',()=>{state.signal=$('signal-source').value;if(state.signal==='local-file'&&fileData&&$('block-size').value==='auto'&&fileData.binSize!==AccretionMath.autoBlockSize(fileData.size,state.side**3))readFile(fileData.file);else rebuildSignal();});
+    $('threshold').addEventListener('input',()=>{state.threshold=Number($('threshold').value);$('threshold-value').textContent=state.threshold.toFixed(2)+' bits/byte';burst=AccretionMath.categories(mapped,state.threshold);for(const view of views)view.setSignal(mapped,burst.ids);updateSignalDescription();updateLegend();updateMetadata();metricsDirty=true;dirty=true;});
+    $('prefix').addEventListener('input',()=>{setPlaying(false);setPrefix(Number($('prefix').value));});
+    for(const button of document.querySelectorAll('[data-fraction]'))button.addEventListener('click',()=>{setPlaying(false);setPrefix(Number(button.dataset.fraction)*state.side**3);});
+    $('play').addEventListener('click',()=>setPlaying(!state.playing));
+    $('rotate').addEventListener('click',()=>{state.rotating=!state.rotating;$('rotate').setAttribute('aria-pressed',String(state.rotating));});
+    $('reset-camera').addEventListener('click',resetCamera);
+    $('context-points').addEventListener('change',()=>{state.context=$('context-points').checked;dirty=true;});
+    $('cube-frame').addEventListener('change',()=>{state.frame=$('cube-frame').checked;dirty=true;});
+    $('point-size').addEventListener('input',()=>{state.pointSize=Number($('point-size').value);dirty=true;});
+    $('metrics-side').addEventListener('change',()=>{state.metricSide=Number($('metrics-side').value);updateEmbeddedMetrics();});
+    $('metrics-filter').addEventListener('change',()=>{state.metricFilter=$('metrics-filter').value;updateEmbeddedMetrics();});
+    $('choose-file').addEventListener('click',()=>$('binary-file').click());
+    $('binary-file').addEventListener('change',()=>{const file=$('binary-file').files[0];if(file)readFile(file);$('binary-file').value='';});
+    $('block-size').addEventListener('change',()=>{if(fileData)readFile(fileData.file);});
+    const strip=$('rank-strip');let stripDragging=false;
+    const pickPrefix=event=>{const rect=strip.getBoundingClientRect();setPlaying(false);setPrefix((event.clientX-rect.left)/rect.width*state.side**3);};
+    strip.addEventListener('pointerdown',event=>{if(event.button!==0)return;stripDragging=true;strip.setPointerCapture(event.pointerId);pickPrefix(event);});strip.addEventListener('pointermove',event=>{if(stripDragging)pickPrefix(event);});strip.addEventListener('pointerup',()=>{stripDragging=false;});strip.addEventListener('pointercancel',()=>{stripDragging=false;});strip.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();setPlaying(false);setPrefix(event.key==='Home'?0:event.key==='End'?state.side**3:state.prefix+(event.key==='ArrowRight'?1:-1)*Math.max(1,Math.round(state.side**3/100)));}});
+    window.addEventListener('resize',()=>{dirty=true;radialDirty=true;});
+    new ResizeObserver(()=>{radialDirty=true;}).observe($('radial-chart'));
+    chooseCurves();views.push(new PointView('left'),new PointView('right'));chooseCurves();rebuildSignal();setMode('prefix');renderMethod();updateLiveMetrics();
+    $('render-status').textContent=(views.every(v=>v.gl)?'GPU point clouds':'Canvas point clouds')+' · linked camera · exact visible voxel set';
+    document.documentElement.dataset.accretionReady='true';
+    window.accretionLab=Object.freeze({ready:true,getState:()=>({side:state.side,left:state.left,right:state.right,prefix:state.prefix,mode:state.mode,color:state.color,signal:state.signal,threshold:state.threshold,playing:state.playing,rotating:state.rotating,metricFilter:state.metricFilter,sourceBins:signalSampleCount(),sourceKind:state.signal==='local-file'?'local-file':'fixture',fileReady:Boolean(fileData&&!fileData.processing&&fileData.values.length),radial:{norm:'L-infinity',leftExcess:radialProfile(curveFor('left')).excess,rightExcess:radialProfile(curveFor('right')).excess},camera:{yaw:state.yaw,pitch:state.pitch,zoom:state.zoom}})});
+    function frame(now){
+      const elapsed=lastFrame?Math.min((now-lastFrame)/1000,0.1):0;lastFrame=now;
+      if(!document.hidden){
+        if(state.rotating){state.yaw+=elapsed*0.22;dirty=true;}
+        if(state.playing){animationPrefix=Math.min(state.side**3,animationPrefix+elapsed*(state.side**3)/18);const next=Math.floor(animationPrefix);if(next!==state.prefix){state.prefix=next;$('prefix').value=String(next);updateMetadata();metricsDirty=true;dirty=true;}if(next===state.side**3)setPlaying(false);}
+        if(dirty){for(const view of views)view.draw();drawStrip();dirty=false;}
+        if(radialDirty)drawRadialChart();
+        if(metricsDirty&&(!state.playing||now-lastMetrics>200)){updateLiveMetrics();lastMetrics=now;}
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  } catch(error) { fail(error); }
+})();
+</script>
+</body>
+</html>

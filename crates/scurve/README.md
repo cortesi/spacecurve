@@ -79,6 +79,21 @@ companion contains every source mask, permutation, and result. See the
 [experiment definitions](../../docs/shape-comparison.md) for sampling policies
 and interpretation.
 
+#### Explore Center-Out 3D Data
+
+```sh
+scurve accretion-lab accretion/index.html
+```
+
+This writes a self-contained Accretion lab and companion `metrics.json` and
+`metrics.csv`. Compare growing prefixes, sparse entropy signals, or a local
+binary file using linked 3D views. It includes three Accretion profiles,
+Hilbert, center-shifted Moore, and shell controls. Geometry uses 16³ and 32³
+grids; measurements also cover 64³. See the
+[research report](../../docs/accretion.md) for proofs and measured tradeoffs.
+Accretion currently has a 3D-only library API and is separate from the standard
+2D/3D curve catalogue.
+
 ### Options
 
 - `-p, --pattern`: Space-filling curve pattern (hilbert, zorder, etc.)

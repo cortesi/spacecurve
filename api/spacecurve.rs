@@ -191,6 +191,61 @@ pub mod curves {
     //! Implementations of specific space‑filling curves.
     //! Modules implementing individual curve families.
 
+    pub mod accretion {
+        //! Accretion: center-out 3D research curves with continuous Hilbert refinement.
+        //! Center-out 3D curves with optimized coarse routes and Hilbert refinement.
+        //!
+        //! The fixed 8³ macro path starts beside the cube center. Corner gates join
+        //! Hilbert copies without jumps. The optimization is empirical; continuity,
+        //! coverage, direct inversion, and refinement do not depend on its quality.
+        //! See `docs/accretion.md` for construction, search provenance, and
+        //! limitations.
+
+        /// A continuous, center-starting 3D curve on power-of-two grids of side ≥ 8.
+        ///
+        /// Every point is visited once and every consecutive step shares a face.
+        /// Forward and inverse indexing take O(log(side)) time. Construction stores a
+        /// fixed 512-entry table, independent of the grid's resolution. The continuous
+        /// limit starts at the exact center; finite grids start at the nearest voxel
+        /// `(side/2-1, side/2-1, side/2-1)`. The final endpoint is not constrained.
+        ///
+        /// This is a research curve, deliberately separate from the app's catalogue:
+        /// no unrelated 2D traversal is substituted for its 3D-only construction.
+        #[derive(Debug)]
+        pub struct Accretion<C: Coord, I: Index> {/* private fields */}
+
+        impl<C: Coord, I: Index> Accretion<C, I> {
+            /// Construct the balanced profile on a power-of-two grid with side ≥ 8.
+            pub fn new(side: C) -> crate::error::Result<Self>;
+
+            /// Selected outward/locality compromise.
+            pub fn profile(&self) -> Profile;
+
+            /// Side length along each coordinate axis.
+            pub fn size(&self) -> C;
+
+            /// Construct a selected, dataset-independent profile.
+            pub fn with_profile(side: C, profile: Profile) -> crate::error::Result<Self>;
+        }
+
+        impl<C: Coord, I: Index> SpaceCurve for Accretion<C, I> {
+            type Coord = C;
+            type Index = I;
+        }
+
+        /// Three fixed compromises between radial progression and interval locality.
+        #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+        pub enum Profile {
+            /// Emphasize radial progression in the coarse-route search.
+            Radial,
+            /// Balance radial progression and multiscale forward locality.
+            #[default]
+            Balanced,
+            /// Give more weight to compact file intervals.
+            Compact,
+        }
+    }
+
     pub mod coil {
         //! Coil: ternary Peano-family curve with reversed child axis orders.
         //! Coil's ternary Peano-family curve in any dimension.

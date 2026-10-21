@@ -18,6 +18,22 @@ trade adjacency for simplicity (e.g., Morton/Z-order).
 This project contains implementations of various space-filling curves, plus
 tools for visualising and working with them.
 
+## Accretion
+
+**Accretion** is an experimental center-out 3D curve for sparse data views.
+It trades some large-interval compactness for outward growth while retaining
+face adjacency, nested refinement, and exact forward/inverse indexing.
+
+Explore the [interactive research lab](docs/accretion/index.html) and the
+[construction, comparisons, and limitations](docs/accretion.md). The lab
+includes three profiles, reference curves, thresholded entropy fixtures, and
+local binary-file analysis. Accretion is 3D-only and is available through its
+library constructor and research lab.
+
+```sh
+cargo run -p scurve -- accretion-lab docs/accretion/index.html
+```
+
 ## Loom
 
 **Loom** is a new experimental construction with address-sensitive axis

@@ -23,7 +23,7 @@ Core library for working with space-filling curves.
 - Publish: crates.io
 - Workspace dependencies: none
 - Workspace dependents: scurve, scurve-gui
-- Items: 150
+- Items: 158
 - Exposes: num-traits, smallvec
 
 ## scurve-gui
@@ -47,7 +47,7 @@ CLI utilities for visualizing space-filling curves.
 - Binaries: scurve
 - Workspace dependencies: egui-img, scurve-gui, spacecurve
 - Workspace dependents: none
-- Items: 14
+- Items: 15
 - Exposes: anyhow, image, spacecurve
 
 ## Binary-only packages

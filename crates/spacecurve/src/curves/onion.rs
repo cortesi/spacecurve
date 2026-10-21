@@ -6,19 +6,16 @@
 /// Notes:
 /// * L=2 uses a continuous Gray‑code generalisation (O(N-1) then reversed
 ///   O(N-1) with the last coordinate as the discriminator).
-/// * For N>2 and L>2 the onion curve cannot be fully continuous (see comment
-///   below), but this implementation maximises locality on each shell by using
-///   an onion on each half‑face instead of a boustrophedon stripe.
+/// * For N>2 and L>2 this implementation can have non-face-adjacent steps. It
+///   uses an onion on each half-face instead of a boustrophedon stripe.
 ///
 /// The full implementation (core logic plus 2D/L2/rectangular/3D
 /// specialisations) lives in this single module to make the traversal easier to
 /// follow.
 ///
-/// Continuity impossibility sketch (unchanged):
-/// Consider a 3×3×3 cube. Chessboard‑colour cells by parity of the coordinate
-/// sum. The outer shell has 26 cells (even). The center cell is White, hence
-/// the shell must end on White; any continuous traversal into the next shell
-/// would need to enter a Black cell, contradiction.
+/// A finite-grid ordering and a continuous space-filling limit have different
+/// constraints. In particular, parity obstructions on some odd grids do not
+/// prove that every finite three-dimensional shell traversal must jump.
 use crate::{
     error, ops,
     point::Point,
@@ -58,7 +55,7 @@ impl<C: Coord, I: Index> SpaceCurve for OnionCurve<C, I> {
     }
 
     fn info(&self) -> &'static str {
-        "Peels L∞ layers. L=2 uses Gray-code generalisation (continuous); N>2,L>2 is discontinuous."
+        "Peels L∞ layers. L=2 uses a face-continuous Gray-code generalisation; higher-dimensional shells can contain jumps in this implementation."
     }
 
     fn dimensions(&self) -> u32 {

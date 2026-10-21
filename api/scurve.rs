@@ -91,6 +91,19 @@ pub fn snake(options: SnakeOptions<'_>) -> anyhow::Result<SnakeRender>;
 /// The returned image is square with the requested `width`.
 pub fn vis(input: &Path, width: u32, pattern_name: &str) -> anyhow::Result<RgbaImage>;
 
+pub mod accretion {
+    //! Center-out 3D research lab, sparse data visualizations, and measurements.
+    //! Reproducible center-out 3D comparison and self-contained HTML study report.
+
+    /// Write a standalone study HTML file and companion metrics JSON and CSV files.
+    ///
+    /// HTML includes measurements for all sizes and geometry for sides 16 and 32.
+    /// Companion `metrics.json` includes all measurements without any point arrays.
+    /// Values are computed during this invocation; the report asserts no novelty
+    /// proof.
+    pub fn write(output: &Path) -> anyhow::Result<()>;
+}
+
 pub mod atlas {
     //! Offline interactive atlas and reproducible measurements for Loom.
     //! Reproducible, offline visual atlas built from the Rust curve

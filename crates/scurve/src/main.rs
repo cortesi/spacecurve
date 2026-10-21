@@ -15,7 +15,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colornames::Color;
 use image::{Rgba, RgbaImage};
-use scurve::atlas;
+use scurve::{accretion, atlas};
 use spacecurve::registry;
 
 /// CLI command implementations.
@@ -182,6 +182,12 @@ enum ScreenshotPane {
 #[derive(Subcommand)]
 /// Subcommands supported by the `scurve` tool.
 enum Commands {
+    /// Generate the offline Accretion lab and its JSON/CSV measurements.
+    AccretionLab {
+        /// HTML output path; also writes metrics.json and metrics.csv beside
+        /// it.
+        output: PathBuf,
+    },
     /// Generate the offline Loom research atlas and its measurement JSON.
     LoomAtlas {
         /// HTML output path; its parent directory must exist.
@@ -776,6 +782,10 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::AccretionLab { output } => report_ok(
+            accretion::write(&output),
+            &format!("Wrote {} and companion measurements", output.display()),
+        ),
         Commands::LoomAtlas { output } => report_ok(
             atlas::write(&output),
             &format!(
