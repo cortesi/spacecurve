@@ -355,9 +355,10 @@ fn show_card(
                 .expect("spatial preview checked above");
             let size = curve.size;
             if visible && let Some(points) = curve.ensure_cached_points() {
-                // Use the standard snake speed without reading the individual
-                // curve's pause state or settings. Hidden cards do no work.
-                let speed = f64::from(crate::SharedSettings::default().snake_speed);
+                // Use 70% of the standard snake speed without reading the
+                // individual curve's pause state or settings.
+                // Hidden cards do no work.
+                let speed = f64::from(crate::SharedSettings::default().snake_speed) * 0.7;
                 let snake_offset =
                     ui.input(|i| (i.time * speed).rem_euclid(points.len() as f64)) as f32;
                 threed::draw_preview(
