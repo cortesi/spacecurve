@@ -15,21 +15,17 @@ for _, card in ipairs(cards) do
     local key = string.sub(card.id, #"pane.atlas.curve." + 1)
     card:scroll_into_view()
     card:click()
-    if key == "moore" then
-        eguidev.widget("curve.tab.3d"):expect({ present = false })
-    else
-        eguidev.widget("curve.tab.3d"):click()
-        eguidev.widget("app.curve.name"):expect({ label = name })
-        eguidev.wait(function()
-            local render = eguidev.diagnostic("render")
-            return render.pane == "3d" and render.three_d.curve == key
-        end)
-        expect_3d_canvas_painted()
-        rendered += 1
-    end
+    eguidev.widget("curve.tab.3d"):click()
+    eguidev.widget("app.curve.name"):expect({ label = name })
+    eguidev.wait(function()
+        local render = eguidev.diagnostic("render")
+        return render.pane == "3d" and render.three_d.curve == key
+    end)
+    expect_3d_canvas_painted()
+    rendered += 1
     eguidev.widget("app.tab.atlas"):click()
 end
-assert(rendered >= 12, "expected every standard 3D curve to render")
+assert(rendered >= 13, "expected every standard 3D curve to render")
 
 -- Verify all 3D sizes render for the default curve
 eguidev.fixture("spacecurve.3d")

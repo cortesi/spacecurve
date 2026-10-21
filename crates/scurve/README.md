@@ -36,7 +36,7 @@ scurve map -d 27 meurthe meurthe.png
 
 Peano, Coil, Half-coil, and Meurthe use side lengths `1, 3, 9, 27, ...`.
 Harmonious Hilbert and Moore use powers of two. All appear in the alphabetical
-Atlas and the 2D selector. Moore is planar, so the 3D selector excludes it.
+Atlas and both dimensional views. Moore supports every dimension from two upward.
 The GUI offers matching sizes for each family.
 
 #### Create AllRGB Visualization
@@ -101,7 +101,7 @@ curve requested with `-d 3` renders using `-d 4` and prints a warning).
 
 - `hilbert` - Hilbert curve
 - `harmonious-hilbert` - Harmonious Hilbert curve
-- `moore` - Planar Moore curve with adjacent start and end points
+- `moore` - N-dimensional Moore curve with adjacent start and end points
 - `peano` - Ternary Peano curve
 - `coil` - Ternary Coil curve
 - `half-coil` - Ternary Half-coil curve

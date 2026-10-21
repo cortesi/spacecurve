@@ -27,7 +27,7 @@ pub struct AllRgbSampler {
 impl AllRgbSampler {
     /// Construct the pixel and RGB traversals from registry curve names.
     ///
-    /// Unsupported dimensions remain errors, including Moore in RGB space.
+    /// Unknown curves and unsupported dimensions remain errors.
     pub fn new(pattern: &str, colormap: &str) -> Result<Self> {
         Self::at_color_side(pattern, colormap, 256)
     }
@@ -406,9 +406,6 @@ mod tests {
     #[test]
     fn native_sampling_matches_direct_curve_mapping() {
         for name in registry::CURVE_NAMES {
-            if *name == "moore" {
-                continue;
-            }
             let color_side: u32 = if TERNARY.contains(name) { 9 } else { 4 };
             let side = u32::isqrt(color_side.pow(3));
             let pixels = curve_from_name(name, 2, side).unwrap();
@@ -425,7 +422,7 @@ mod tests {
             }
         }
         assert!(AllRgbSampler::new("moore", "hilbert").is_ok());
-        assert!(AllRgbSampler::new("hilbert", "moore").is_err());
+        assert!(AllRgbSampler::new("moore", "moore").is_ok());
         assert!(AllRgbSampler::new("unknown", "hilbert").is_err());
     }
 

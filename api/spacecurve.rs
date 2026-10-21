@@ -14,7 +14,7 @@
 //!
 //! - Hilbert
 //! - Harmonious Hilbert (compatible origin-face orderings in N-D)
-//! - Moore (closed planar Hilbert-family curve)
+//! - Moore (closed N-dimensional Hilbert-family curve, dimension >= 2)
 //! - Peano, Coil, and Half-coil (ternary N-D curves)
 //! - Loom (ternary, balanced axis roles)
 //! - Meurthe (ternary Peano-family curve)
@@ -179,7 +179,7 @@ pub mod allrgb {
 
         /// Construct the pixel and RGB traversals from registry curve names.
         ///
-        /// Unsupported dimensions remain errors, including Moore in RGB space.
+        /// Unknown curves and unsupported dimensions remain errors.
         pub fn new(pattern: &str, colormap: &str) -> crate::error::Result<Self>;
     }
 
@@ -467,31 +467,33 @@ pub mod curves {
     }
 
     pub mod moore {
-        //! Moore: closed planar traversal built from four Hilbert quadrants.
-        //! The planar Moore curve: four Hilbert quadrants with adjacent endpoints.
+        //! Moore: closed N-dimensional traversal built from reflected Hilbert cells.
+        //! Closed Moore curves in two or more dimensions.
         //!
-        //! Joining the last point to the first closes the curve. The construction is
-        //! described in Voss and Ballon, section II.A, figure 1:
-        //! <https://arxiv.org/abs/2403.16891>.
+        //! Reflected Hilbert subcurves occupy the `2^dimension` half-size cells in
+        //! cyclic Gray order. Their endpoints meet across cell faces, including the
+        //! closing step. See `docs/moore.md` for the construction and continuity proof.
 
-        /// A closed Hilbert-family traversal of a square with power-of-two side length.
+        /// A closed Hilbert-family traversal with power-of-two side length.
         ///
-        /// The four quadrants contain oriented Hilbert curves. Consecutive points,
-        /// including the last and first, share an edge for every side length above one.
+        /// Each of the `2^dimension` half-size cells contains a reflected Hilbert
+        /// curve. Consecutive points, including the last and first, share a face for
+        /// every side length above one. Dimensions must be at least two.
         /// Each grid point occurs once; the first point is not repeated at the end.
-        /// Forward and inverse lookups take `O(order)` time and constant working
-        /// memory.
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory, without enumerating the top-level cells.
         #[derive(Debug)]
         pub struct Moore<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> Moore<C, I> {
-            /// Construct a planar Moore curve with `size = 2^order`, including one.
+            /// Construct a Moore curve with `dimension >= 2` and `size = 2^order`.
+            /// A side length of one produces the single-point degenerate curve.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
 
             /// Number of binary subdivision levels.
             pub fn order(&self) -> u32;
 
-            /// Side length of the square.
+            /// Side length along each axis.
             pub fn size(&self) -> C;
         }
 

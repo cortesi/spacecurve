@@ -1,30 +1,33 @@
-//! The planar Moore curve: four Hilbert quadrants with adjacent endpoints.
+//! Closed Moore curves in two or more dimensions.
 //!
-//! Joining the last point to the first closes the curve. The construction is
-//! described in Voss and Ballon, section II.A, figure 1:
-//! <https://arxiv.org/abs/2403.16891>.
+//! Reflected Hilbert subcurves occupy the `2^dimension` half-size cells in
+//! cyclic Gray order. Their endpoints meet across cell faces, including the
+//! closing step. See `docs/moore.md` for the construction and continuity proof.
 
 use smallvec::smallvec;
 
-use super::hilbert2;
+use super::hilbert::Hilbert;
 use crate::{
-    SpaceCurve, error,
+    SpaceCurve, error, ops,
     point::Point,
     spec::GridSpec,
     types::{Coord, Index},
 };
 
-/// A closed Hilbert-family traversal of a square with power-of-two side length.
+/// A closed Hilbert-family traversal with power-of-two side length.
 ///
-/// The four quadrants contain oriented Hilbert curves. Consecutive points,
-/// including the last and first, share an edge for every side length above one.
+/// Each of the `2^dimension` half-size cells contains a reflected Hilbert
+/// curve. Consecutive points, including the last and first, share a face for
+/// every side length above one. Dimensions must be at least two.
 /// Each grid point occurs once; the first point is not repeated at the end.
-/// Forward and inverse lookups take `O(order)` time and constant working
-/// memory.
+/// Forward and inverse lookups take `O(dimension * order)` time and
+/// `O(dimension)` working memory, without enumerating the top-level cells.
 #[derive(Debug)]
 pub struct Moore<C: Coord, I: Index> {
-    /// Validated planar grid.
+    /// Validated hypercubic grid.
     spec: GridSpec<C, I>,
+    /// Local Hilbert traversal shared by every half-size cell.
+    inner: Hilbert<C, I>,
 }
 
 /// Validate the shared registry and constructor constraints.
@@ -32,19 +35,22 @@ pub(crate) fn grid_spec<C: Coord, I: Index>(
     dimension: u32,
     size: C,
 ) -> error::Result<GridSpec<C, I>> {
-    if dimension != 2 {
+    if dimension < 2 {
         return Err(error::Error::Shape(
-            "Moore requires dimension 2".to_string(),
+            "Moore requires dimension >= 2".to_string(),
         ));
     }
     GridSpec::power_of_two(dimension, size)
 }
 
 impl<C: Coord, I: Index> Moore<C, I> {
-    /// Construct a planar Moore curve with `size = 2^order`, including one.
+    /// Construct a Moore curve with `dimension >= 2` and `size = 2^order`.
+    /// A side length of one produces the single-point degenerate curve.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
+        let spec = grid_spec(dimension, size)?;
         Ok(Self {
-            spec: grid_spec(dimension, size)?,
+            spec,
+            inner: Hilbert::from_dimensions(dimension, (size >> 1usize).max(C::one()))?,
         })
     }
 
@@ -53,9 +59,20 @@ impl<C: Coord, I: Index> Moore<C, I> {
         self.spec.order().unwrap()
     }
 
-    /// Side length of the square.
+    /// Side length along each axis.
     pub fn size(&self) -> C {
         self.spec.size()
+    }
+
+    /// Cell position and local entrance corner, with the last axis in bit 0.
+    /// Every local Hilbert curve exits along that axis. The alternating bit
+    /// keeps its ends on the faces crossed by the cyclic Gray traversal.
+    fn frame(&self, cell: I) -> (I, I) {
+        let position = ops::graycode(cell);
+        let entrance = ((I::one() << self.dimensions() as usize) - I::from(2).unwrap())
+            ^ position
+            ^ (cell & I::one());
+        (position, entrance)
     }
 }
 
@@ -68,13 +85,13 @@ impl<C: Coord, I: Index> SpaceCurve for Moore<C, I> {
     }
 
     fn info(&self) -> &'static str {
-        "Planar closed Hilbert-family curve, built from four Hilbert quadrants.\n\
+        "Closed Hilbert-family curve, built from reflected Hilbert subcurves.\n\
          The last and first grid points are neighbors, so the traversal can loop\n\
-         without a long jump. Defined here in 2D on power-of-two grids."
+         without a long jump. Defined in any dimension >= 2 on power-of-two grids."
     }
 
     fn dimensions(&self) -> u32 {
-        2
+        self.spec.dimension()
     }
 
     fn length(&self) -> I {
@@ -84,29 +101,31 @@ impl<C: Coord, I: Index> SpaceCurve for Moore<C, I> {
     fn point(&self, index: I) -> Point<C> {
         debug_assert!(index < self.length(), "index out of bounds");
         if self.order() == 0 {
-            return Point::new_with_dimension(2, smallvec![C::zero(), C::zero()]);
+            return Point::new(smallvec![C::zero(); self.dimensions() as usize]);
         }
 
         let half = self.size() >> 1usize;
         let max = half - C::one();
-        let quarter = self.length() >> 2usize;
-        let quadrant = (index / quarter).to_u32().unwrap();
-        let p = hilbert2::hilbert_point::<C, I>(self.order() - 1, index % quarter);
-        // Visit lower-left, upper-left, upper-right, lower-right. Both left
-        // quadrants enter/exit on their right edge; the right pair do the
-        // reverse.
-        let (x, y) = match quadrant {
-            0 => (max - p[0], p[1]),
-            1 => (max - p[0], half + p[1]),
-            2 => (half + p[0], self.size() - C::one() - p[1]),
-            3 => (half + p[0], max - p[1]),
-            _ => unreachable!("validated index has one of four quadrants"),
-        };
-        Point::new_with_dimension(2, smallvec![x, y])
+        let (position, entrance) = self.frame(index / self.inner.length());
+        let mut point = self.inner.point(index % self.inner.length());
+        for (axis, coordinate) in point.0.iter_mut().enumerate() {
+            let bit = I::one() << (self.dimensions() as usize - axis - 1);
+            if entrance & bit != I::zero() {
+                *coordinate = max - *coordinate;
+            }
+            if position & bit != I::zero() {
+                *coordinate = *coordinate + half;
+            }
+        }
+        point
     }
 
     fn index(&self, point: &Point<C>) -> I {
-        debug_assert_eq!(point.len(), 2, "point dimension mismatch");
+        debug_assert_eq!(
+            point.len(),
+            self.dimensions() as usize,
+            "point dimension mismatch"
+        );
         debug_assert!(
             point.iter().all(|&x| x < self.size()),
             "point out of bounds"
@@ -117,16 +136,24 @@ impl<C: Coord, I: Index> SpaceCurve for Moore<C, I> {
 
         let half = self.size() >> 1usize;
         let max = half - C::one();
-        let x = point[0];
-        let y = point[1];
-        let (quadrant, local) = match (x < half, y < half) {
-            (true, true) => (0, [max - x, y]),
-            (true, false) => (1, [max - x, y - half]),
-            (false, false) => (2, [x - half, self.size() - C::one() - y]),
-            (false, true) => (3, [x - half, max - y]),
-        };
-        I::from(quadrant).unwrap() * (self.length() >> 2usize)
-            + hilbert2::hilbert_index::<C, I>(self.order() - 1, &local)
+        let position = point.iter().fold(I::zero(), |mask, &coordinate| {
+            (mask << 1usize)
+                | if coordinate >= half {
+                    I::one()
+                } else {
+                    I::zero()
+                }
+        });
+        let cell = ops::igraycode(position);
+        let (_, entrance) = self.frame(cell);
+        let mut local = point.clone();
+        for (axis, coordinate) in local.0.iter_mut().enumerate() {
+            *coordinate = *coordinate & max;
+            if entrance & (I::one() << (self.dimensions() as usize - axis - 1)) != I::zero() {
+                *coordinate = max - *coordinate;
+            }
+        }
+        cell * self.inner.length() + self.inner.index(&local)
     }
 }
 
@@ -164,17 +191,25 @@ mod tests {
 
     #[test]
     fn exhaustive_bijection_and_cycle_adjacency() {
-        for order in 0..=7 {
-            let curve = Moore::<u32, u64>::from_dimensions(2, 1 << order).unwrap();
-            let mut seen = HashSet::new();
-            for index in 0..curve.length() {
-                let p = curve.point(index);
-                assert!(p.iter().all(|&x| x < curve.size()));
-                assert!(seen.insert(p.to_vec()));
-                assert_eq!(curve.index(&p), index);
-                if order > 0 {
-                    let next = curve.point((index + 1) % curve.length());
-                    assert_eq!(p[0].abs_diff(next[0]) + p[1].abs_diff(next[1]), 1);
+        for (dimension, max_order) in [(2, 7), (3, 4), (4, 3), (5, 2), (6, 2)] {
+            for order in 0..=max_order {
+                let curve = Moore::<u32, u64>::from_dimensions(dimension, 1 << order).unwrap();
+                let mut seen = HashSet::new();
+                for index in 0..curve.length() {
+                    let p = curve.point(index);
+                    assert_eq!(p.dimension(), dimension);
+                    assert!(p.iter().all(|&x| x < curve.size()));
+                    assert!(seen.insert(p.to_vec()));
+                    assert_eq!(curve.index(&p), index);
+                    if order > 0 {
+                        let next = curve.point((index + 1) % curve.length());
+                        let distance: u32 =
+                            p.iter().zip(next.iter()).map(|(a, b)| a.abs_diff(*b)).sum();
+                        assert_eq!(
+                            distance, 1,
+                            "dimension {dimension}, order {order}, index {index}"
+                        );
+                    }
                 }
             }
         }
@@ -182,19 +217,21 @@ mod tests {
 
     #[test]
     fn refinement_preserves_parent_cells() {
-        for order in 1..=5 {
-            let coarse = Moore::<u32, u64>::from_dimensions(2, 1 << order).unwrap();
-            let fine = Moore::<u32, u64>::from_dimensions(2, 2 << order).unwrap();
-            for index in 0..fine.length() {
-                let p = fine.point(index);
-                assert_eq!(&*coarse.point(index / 4), &[p[0] / 2, p[1] / 2]);
+        for (dimension, max_order) in [(2, 5), (3, 3), (4, 2), (5, 1), (6, 1)] {
+            for order in 0..=max_order {
+                let coarse = Moore::<u32, u64>::from_dimensions(dimension, 1 << order).unwrap();
+                let fine = Moore::<u32, u64>::from_dimensions(dimension, 2 << order).unwrap();
+                for index in 0..fine.length() {
+                    let parent: Vec<u32> = fine.point(index).iter().map(|x| x / 2).collect();
+                    assert_eq!(&*coarse.point(index >> dimension), parent.as_slice());
+                }
             }
         }
     }
 
     #[test]
     fn validates_shape_and_index_capacity() {
-        for dimension in [0, 1, 3, 100] {
+        for dimension in [0, 1] {
             assert!(Moore::<u32, u64>::from_dimensions(dimension, 4).is_err());
         }
         for size in [0, 3, 6] {
@@ -212,5 +249,19 @@ mod tests {
         for index in [0, 1, (1 << 29) + 123, narrow.length() - 1] {
             assert_eq!(narrow.index(&narrow.point(index)), index);
         }
+        let wide = Moore::<u64, u128>::from_dimensions(3, 1 << 40).unwrap();
+        assert_eq!(wide.length(), 1 << 120);
+        for index in [0, 1, (1 << 119) + 123, wide.length() - 1] {
+            assert_eq!(wide.index(&wide.point(index)), index);
+        }
+        // The cell index must not be narrowed to the coordinate type or u32.
+        let many_axes = Moore::<u32, u128>::from_dimensions(127, 2).unwrap();
+        for index in [0, 1, (1 << 126) + 123, many_axes.length() - 1] {
+            assert_eq!(many_axes.index(&many_axes.point(index)), index);
+        }
+        assert!(Moore::<u32, u128>::from_dimensions(128, 2).is_err());
+        let singleton = Moore::<u32, u32>::from_dimensions(100, 1).unwrap();
+        assert_eq!(&*singleton.point(0), &[0; 100]);
+        assert_eq!(singleton.index(&singleton.point(0)), 0);
     }
 }

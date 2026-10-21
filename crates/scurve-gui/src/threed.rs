@@ -121,7 +121,7 @@ struct SnakeDraw {
     shorten: Option<(bool, bool)>,
 }
 
-/// Draw a rotating Atlas preview using the interactive canvas's depth styling.
+/// Draw an animated Atlas preview using the interactive canvas's styling.
 pub(crate) fn draw_preview(
     painter: &egui::Painter,
     rect: egui::Rect,
@@ -129,6 +129,7 @@ pub(crate) fn draw_preview(
     points: &[[u32; 3]],
     size: u32,
     angle: f32,
+    snake_offset: f32,
 ) {
     let scale = preview_scale(rect);
     if points.is_empty() || size == 0 || scale <= 0.0 {
@@ -150,27 +151,15 @@ pub(crate) fn draw_preview(
         &mut cache.cache_3d_points,
         &mut cache.cache_3d_screen,
     );
-    compute_connected(points, &mut cache.cache_connected);
-    compute_shorten_caps(&cache.cache_connected, &mut cache.cache_caps);
-    build_segment_depths(
-        &cache.cache_3d_points,
-        &cache.cache_connected,
-        false,
-        &mut cache.cache_depths,
-    );
-    draw_curve_segments(
+    draw_projected_curve(
         &painter,
-        &cache.cache_3d_screen,
-        &cache.cache_depths,
-        &cache.cache_caps,
-        0.8,
-        &mut cache.cache_bins,
-    );
-    draw_isolated_points(
-        &painter,
+        cache,
+        &crate::SharedSettings {
+            curve_opacity: 0.8,
+            ..Default::default()
+        },
         points,
-        &cache.cache_3d_screen,
-        &cache.cache_3d_points,
+        snake_offset,
     );
     painter.circle_filled(
         cache.cache_3d_screen[0],
@@ -186,7 +175,7 @@ fn preview_scale(rect: egui::Rect) -> f32 {
     let distance = theme::canvas_3d::PERSPECTIVE_DISTANCE;
     let projected_radius = distance * 3.0_f32.sqrt() / (distance * distance - 3.0).sqrt();
     let side = rect.width().min(rect.height());
-    let padding = (side * 0.04).max(PREVIEW_START_RADIUS + 1.0);
+    let padding = (side * 0.04).max(theme::canvas_3d::HEAD_MARKER_GLOW_RADIUS + 1.0);
     (side * 0.5 - padding).max(0.0) / projected_radius
 }
 
@@ -288,6 +277,23 @@ fn draw_3d_space_curve(
         &mut render_cache.cache_3d_screen,
     );
 
+    draw_projected_curve(
+        painter,
+        render_cache,
+        shared_settings,
+        original_curve_points,
+        snake_offset,
+    );
+}
+
+/// Share curve strokes, snake interpolation, and depth styling across views.
+fn draw_projected_curve(
+    painter: &egui::Painter,
+    render_cache: &mut crate::RenderCache,
+    shared_settings: &crate::SharedSettings,
+    original_curve_points: &[[u32; 3]],
+    snake_offset: f32,
+) {
     compute_connected(original_curve_points, &mut render_cache.cache_connected);
     compute_shorten_caps(&render_cache.cache_connected, &mut render_cache.cache_caps);
     build_segment_depths(
@@ -307,11 +313,16 @@ fn draw_3d_space_curve(
         &mut render_cache.cache_bins,
     );
 
+    render_cache.snake_segments_3d.clear();
     if shared_settings.snake_enabled && render_cache.cache_3d_screen.len() > 1 {
         let curve_len = original_curve_points.len() as f32;
         let snake_len = ((shared_settings.snake_length / 100.0) * curve_len)
             .round()
             .max(1.0);
+        let closing_adjacent = is_adjacent_3d(
+            &original_curve_points[original_curve_points.len() - 1],
+            &original_curve_points[0],
+        );
 
         // Calculate interpolated tail position
         // When we snap for a long jump, we update both segment and frac to the
@@ -433,6 +444,7 @@ fn draw_3d_space_curve(
             &render_cache.cache_3d_screen,
             &render_cache.cache_3d_points,
             &render_cache.cache_connected,
+            closing_adjacent,
             snake_included,
             &render_cache.cache_caps,
             snake_segments,
@@ -656,12 +668,14 @@ fn snake_included_mask<'a>(
 ///
 /// The snake path is built from `tail_screen` to `head_screen`, including all
 /// intermediate integer points. This ensures smooth motion as the fractional
-/// parts of tail and head advance.
+/// parts of tail and head advance. `closing_adjacent` describes the
+/// final-to-first edge separately from the linear `connected` array.
 #[allow(clippy::too_many_arguments)]
 fn collect_snake_draws(
     pts2d: &[egui::Pos2],
     pts3d: &[[f32; 3]],
     connected: &[bool],
+    closing_adjacent: bool,
     _snake_included: &[bool],
     _shorten_caps: &[(bool, bool)],
     _snake_segments: &[usize],
@@ -748,11 +762,18 @@ fn collect_snake_draws(
     // For snake_long_jumps=false, build runs of connected segments
     let mut current_pts: Vec<egui::Pos2> = Vec::new();
     let mut current_depths: Vec<f32> = Vec::new();
+    let segment_is_adjacent = |i| {
+        if i == n - 1 {
+            closing_adjacent
+        } else {
+            connected.get(i).copied().unwrap_or(false)
+        }
+    };
 
     // Start the path
     if tail_frac > 0.0 {
         // Check if tail segment is adjacent (for interpolation decision)
-        let tail_adjacent = connected.get(tail_segment).copied().unwrap_or(false);
+        let tail_adjacent = segment_is_adjacent(tail_segment);
         if tail_adjacent {
             current_pts.push(tail_screen);
             current_depths.push(tail_depth);
@@ -771,18 +792,7 @@ fn collect_snake_draws(
             Some(int_points[idx - 1])
         };
 
-        // Check adjacency using the connected array
-        let actually_adjacent = if let Some(p) = prev_i {
-            if p < n - 1 && p + 1 == i {
-                connected.get(p).copied().unwrap_or(false)
-            } else if i < n - 1 && i + 1 == p {
-                connected.get(i).copied().unwrap_or(false)
-            } else {
-                false
-            }
-        } else {
-            false
-        };
+        let actually_adjacent = prev_i.is_some_and(|p| (p + 1) % n == i && segment_is_adjacent(p));
 
         if !actually_adjacent && !current_pts.is_empty() {
             // End current run and start a new one
@@ -808,7 +818,7 @@ fn collect_snake_draws(
 
     // Finish with interpolated head
     if head_frac > 0.0 {
-        let head_adjacent = connected.get(head_segment).copied().unwrap_or(false);
+        let head_adjacent = segment_is_adjacent(head_segment);
         if head_adjacent && !current_pts.is_empty() {
             current_pts.push(head_screen);
             current_depths.push(head_depth);
@@ -987,7 +997,103 @@ fn draw_head_marker_at(painter: &egui::Painter, pos: egui::Pos2, depth: f32) {
 
 #[cfg(test)]
 mod tests {
-    use super::{PREVIEW_START_RADIUS, preview_scale, project_points, theme};
+    use super::{
+        collect_snake_draws, compute_connected, is_adjacent_3d, preview_scale, project_points,
+        theme,
+    };
+
+    fn snake_paths(original: &[[u32; 3]], tail: f32, head: f32) -> Vec<Vec<egui::Pos2>> {
+        let points_3d: Vec<_> = original
+            .iter()
+            .map(|point| point.map(|axis| axis as f32))
+            .collect();
+        let points_2d: Vec<_> = points_3d
+            .iter()
+            .map(|point| egui::pos2(point[0], point[1]))
+            .collect();
+        let mut connected = Vec::new();
+        compute_connected(original, &mut connected);
+        assert_eq!(connected.len(), original.len() - 1);
+
+        let endpoint = |position: f32| {
+            let segment = position.floor() as usize;
+            let fraction = position.fract();
+            let next = (segment + 1) % original.len();
+            let screen = points_2d[segment] + (points_2d[next] - points_2d[segment]) * fraction;
+            let depth =
+                points_3d[segment][2] + (points_3d[next][2] - points_3d[segment][2]) * fraction;
+            (segment, fraction, screen, depth)
+        };
+        let (tail_segment, tail_frac, tail_screen, tail_depth) = endpoint(tail);
+        let (head_segment, head_frac, head_screen, head_depth) = endpoint(head);
+        collect_snake_draws(
+            &points_2d,
+            &points_3d,
+            &connected,
+            is_adjacent_3d(&original[original.len() - 1], &original[0]),
+            &[],
+            &[],
+            &[],
+            false,
+            tail_segment,
+            tail_frac,
+            tail_screen,
+            tail_depth,
+            head_segment,
+            head_frac,
+            head_screen,
+            head_depth,
+        )
+        .into_iter()
+        .map(|draw| draw.points)
+        .collect()
+    }
+
+    #[test]
+    fn snake_follows_closed_ring_through_fractional_and_integer_wraps() {
+        let ring = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]];
+        let p = egui::pos2;
+        // The closing edge can contain the tail, the head, or an integer step.
+        for (tail, head, expected) in [
+            (3.25, 0.25, vec![p(0.0, 0.75), p(0.0, 0.0), p(0.25, 0.0)]),
+            (2.25, 3.25, vec![p(0.75, 1.0), p(0.0, 1.0), p(0.0, 0.75)]),
+            (
+                2.0,
+                1.0,
+                vec![p(1.0, 1.0), p(0.0, 1.0), p(0.0, 0.0), p(1.0, 0.0)],
+            ),
+        ] {
+            assert_eq!(
+                snake_paths(&ring, tail, head),
+                vec![expected],
+                "closed ring lost continuity from {tail} to {head}"
+            );
+        }
+    }
+
+    #[test]
+    fn snake_keeps_open_curve_disconnected_at_wrap() {
+        let line = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]];
+        let p = egui::pos2;
+        for (tail, head, expected) in [
+            (3.25, 0.25, vec![vec![p(0.0, 0.0), p(0.25, 0.0)]]),
+            (2.25, 3.25, vec![vec![p(2.25, 0.0), p(3.0, 0.0)]]),
+            (
+                2.0,
+                1.0,
+                vec![
+                    vec![p(2.0, 0.0), p(3.0, 0.0)],
+                    vec![p(0.0, 0.0), p(1.0, 0.0)],
+                ],
+            ),
+        ] {
+            assert_eq!(
+                snake_paths(&line, tail, head),
+                expected,
+                "open curve gained a closing edge from {tail} to {head}"
+            );
+        }
+    }
 
     #[test]
     fn preview_cube_fits_through_a_full_rotation() {
@@ -1004,12 +1110,12 @@ mod tests {
         let mut points_3d = Vec::new();
         let mut points_2d = Vec::new();
         for size in [
-            egui::vec2(16.0, 16.0),
+            egui::vec2(32.0, 32.0),
             egui::vec2(160.0, 160.0),
             egui::vec2(320.0, 120.0),
         ] {
             let rect = egui::Rect::from_min_size(egui::pos2(25.0, 50.0), size);
-            let marker_bounds = rect.shrink(PREVIEW_START_RADIUS);
+            let marker_bounds = rect.shrink(theme::canvas_3d::HEAD_MARKER_GLOW_RADIUS);
             for degrees in 0..360 {
                 project_points(
                     &corners,
@@ -1023,7 +1129,7 @@ mod tests {
                 );
                 assert!(
                     points_2d.iter().all(|point| marker_bounds.contains(*point)),
-                    "cube or start marker exceeds {rect:?} at {degrees} degrees"
+                    "cube or snake head glow exceeds {rect:?} at {degrees} degrees"
                 );
             }
         }

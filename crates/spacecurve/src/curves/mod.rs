@@ -24,7 +24,7 @@ mod hilbertn;
 pub mod loom;
 /// Meurthe: ternary Peano-family curve with child-dependent axis permutations.
 pub mod meurthe;
-/// Moore: closed planar traversal built from four Hilbert quadrants.
+/// Moore: closed N-dimensional traversal built from reflected Hilbert cells.
 pub mod moore;
 /// Onion curve family operating on L∞ shells (single consolidated module).
 pub mod onion;

@@ -1197,16 +1197,16 @@ mod navigation_tests {
     }
 
     #[test]
-    fn planar_curve_cannot_reopen_the_previous_spatial_curve() {
+    fn switching_curves_opens_the_selected_spatial_and_rgb_views() {
         let mut s = state();
         s.navigate(Pane::ThreeD);
         s.navigate(Pane::Atlas);
         s.open_curve(card("moore"));
-        assert!(!s.supports_3d());
+        assert!(s.supports_3d());
         s.navigate(Pane::ThreeD);
-        assert_eq!(s.app_state.current_pane, Pane::TwoD);
+        assert_eq!(s.app_state.current_pane, Pane::ThreeD);
         s.navigate(Pane::AllRgb);
-        assert_eq!(s.app_state.current_pane, Pane::TwoD);
+        assert_eq!(s.app_state.current_pane, Pane::AllRgb);
         assert_eq!(s.selected_curve.name, "moore");
         assert_eq!(s.selected_3d_curve.name, "moore");
         s.navigate(Pane::Atlas);

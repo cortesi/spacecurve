@@ -467,7 +467,7 @@ mod tests {
 
     #[test]
     fn progressive_image_matches_direct_sampling() {
-        for curve in ["hilbert", "loom", "zorder"] {
+        for curve in ["hilbert", "loom", "zorder", "moore"] {
             let mut job = RenderJob::new(curve, 17).unwrap();
             while !job.complete() {
                 job.advance(31, FRAME_BUDGET);
@@ -512,9 +512,9 @@ mod tests {
     }
 
     #[test]
-    fn planar_only_curves_cannot_substitute_an_rgb_traversal() {
+    fn unknown_curves_cannot_substitute_an_rgb_traversal() {
         let mut view = AllRgbView::default();
-        view.prepare("moore", 17, 0.0);
+        view.prepare("unknown", 17, 0.0);
         assert!(view.job.is_none());
         assert!(view.error.is_some());
     }

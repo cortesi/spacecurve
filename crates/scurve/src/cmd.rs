@@ -445,6 +445,8 @@ mod tests {
     fn native_allrgb_matches_direct_curve_mapping() -> Result<()> {
         for (name, side) in [
             ("hilbert", 4),
+            ("moore", 4),
+            ("moore", 1),
             ("loom", 9),
             ("loom", 1),
             ("meurthe", 9),

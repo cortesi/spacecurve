@@ -8,7 +8,7 @@ A Rust library for N-dimensional space-filling curves and spatial indexing.
 *   **Supported Curves:**
     *   **Hilbert** (2D optimized, N-D generic)
     *   **Harmonious Hilbert** (N-D, with consistent ordering on faces containing the origin)
-    *   **Moore** (2D, four Hilbert quadrants with adjacent start and end points)
+    *   **Moore** (N-D, reflected Hilbert subcurves with adjacent start and end points)
     *   **Peano**, **Coil**, and **Half-coil** (ternary N-D curves with distinct child axis orders)
     *   **Loom** (ternary N-D curve with balanced axis roles and exact regridding)
     *   **Meurthe** (ternary N-D Peano-family curve with direct forward and inverse indexing)
@@ -29,7 +29,7 @@ A Rust library for N-dimensional space-filling curves and spatial indexing.
 | `half-coil` | `3^order` | 1 and above | Reverses axis order in alternating children. |
 | `meurthe` | `3^order` | 1 and above | Uses child-dependent axis permutations. |
 | `harmonious-hilbert` | `2^order` | 1 and above | Agrees with its lower-dimensional ordering on every coordinate face containing the origin. |
-| `moore` | `2^order` | 2 only | Joins four Hilbert quadrants; the final and first cells are neighbors. |
+| `moore` | `2^order` | 2 and above | Joins reflected Hilbert subcurves; the final and first cells are neighbors. |
 
 These curves provide direct forward and inverse indexing without storing the
 grid. They include the singleton grid (`order = 0`) and reject grids whose
@@ -40,8 +40,10 @@ its point sequence lists each cell once without repeating the start.
 The ternary families and Harmonious Hilbert follow
 [Haverkort's survey, sections 5 and 6](https://arxiv.org/abs/1711.04473).
 Harmonious Hilbert's face property concerns a restriction to a face, rather
-than an arbitrary projection of the whole curve. Moore uses the four-quadrant
-construction described by [Voss and Ballon](https://arxiv.org/abs/2403.16891).
+than an arbitrary projection of the whole curve. Moore extends the four-quadrant
+construction to a cycle of `2^dimension` Hilbert subcurves. Its
+[construction and proof](../../docs/moore.md) describe the orientation convention
+and retain the existing planar ordering.
 
 ## Numeric widths
 

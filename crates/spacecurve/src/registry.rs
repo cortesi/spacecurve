@@ -402,7 +402,9 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
         CurveEntry {
             key: "moore",
             display: "Moore",
-            constraints: format!("dimension=2; size=2^order; 2*order < {index_bits} (index bits)"),
+            constraints: format!(
+                "dimension>=2; size=2^order; order*dimension < {index_bits} (index bits)"
+            ),
             size_base: Some(2),
             experimental: false,
             build_spec: moore::grid_spec::<C, I>,
@@ -519,7 +521,8 @@ mod tests {
             16
         );
         assert_eq!(next_valid_size::<u32, u64>("moore", 2, 10).unwrap(), 16);
-        assert!(next_valid_size::<u32, u64>("moore", 3, 10).is_err());
+        assert_eq!(next_valid_size::<u32, u64>("moore", 3, 10).unwrap(), 16);
+        assert!(next_valid_size::<u32, u64>("moore", 1, 10).is_err());
         assert_eq!(next_valid_size::<u32, u64>("scan", 2, 10).unwrap(), 10);
         assert!(next_valid_size::<u32, u64>("unknown", 2, 10).is_err());
     }

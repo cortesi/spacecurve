@@ -19,9 +19,9 @@ This crate provides the GUI components for space-filling curve visualization. It
 ### Atlas modes
 
 The atlas keeps the same card layout in each mode. Its 2D paths are static;
-3D paths rotate once in about eighteen seconds, independently of the individual
-curve's pause and speed settings. Moore's 3D and AllRGB cards show "2D only" and
-open its planar view. The Atlas breadcrumb restores the gallery's selected mode.
+3D paths rotate once in about eighteen seconds, with a moving snake that traces
+the traversal. Both animations run independently of the individual curve's
+pause and speed settings. The Atlas breadcrumb restores the gallery's selected mode.
 
 AllRGB cards share a sampling budget and compute only while their image is
 visible. Each image refines to its displayed logical size. Scrolling away or
@@ -32,8 +32,8 @@ changing mode suspends the work; returning reuses the cached preview.
 AllRGB pairs the same curve's 2D pixel ordering with its 3D RGB ordering:
 `image[curve_2d(i)] = RGB(curve_3d(i))`. For example, Z-order uses a 4096 × 4096
 planar traversal and a 256 × 256 × 256 RGB traversal, matched by traversal index.
-The full image contains each of the 16,777,216 colours once. Moore has no AllRGB
-view because its implementation supports only two dimensions.
+The full image contains each of the 16,777,216 colours once. Moore uses its own
+3D traversal, just like the other curves.
 
 The preview samples the full image once per logical display pixel. A 600 × 600
 image stops after 360,000 samples, including on Retina displays. Its resolution

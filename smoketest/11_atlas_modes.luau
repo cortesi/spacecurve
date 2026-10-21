@@ -61,33 +61,46 @@ assert(eguidev.diagnostic("render").atlas.mode == "2d")
 local initial_layout = card_layout()
 assert(preview("coil").allrgb == nil, "2D mode should not start AllRGB work")
 
--- The spatial gallery rotates even though fixtures pause individual curves.
+-- Gallery rotation and snakes run while the individual curve stays paused.
 set_mode("3d")
 expect_layout(initial_layout)
 eguidev.widget("pane.atlas.preview.coil"):expect({ painted = { min_colors = 4 } })
 assert(preview("coil").supports_3d == true)
-assert(preview("moore").supports_3d == false)
+assert(preview("moore").supports_3d == true)
+assert(eguidev.diagnostic("render").settings.snake_enabled == false,
+    "the fixture should leave individual snake animation disabled")
+assert(preview("coil").snake_segments > 0, "visible 3D cards should draw a snake")
+assert(preview("zorder").snake_segments == 0, "offscreen 3D cards should do no snake work")
 local first_angle = eguidev.diagnostic("render").atlas.rotation_angle
+local first_snake_offset = preview("coil").snake_offset
 eguidev.wait(function()
     return eguidev.diagnostic("render").atlas.rotation_angle ~= first_angle
+        and preview("coil").snake_offset ~= first_snake_offset
 end, { timeout_ms = 5000 })
+assert(preview("zorder").snake_segments == 0)
+assert(eguidev.diagnostic("render").three_d.snake_offset == 0,
+    "Atlas animation must not advance the individual curve's snake")
 
 eguidev.widget("pane.atlas.curve.coil"):click()
 eguidev.widget("curve.tab.3d"):expect({ selected = true })
 eguidev.widget("pane.3d.pause"):expect({ selected = true })
 eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
 assert(eguidev.diagnostic("render").three_d.curve == "coil")
+assert(eguidev.diagnostic("render").three_d.snake_segments == 0,
+    "opening the curve must preserve its disabled snake setting")
 eguidev.widget("app.tab.atlas"):click()
 assert(eguidev.diagnostic("render").atlas.mode == "3d", "returning should retain Atlas mode")
 
--- Moore remains accessible through its 2D-only placeholder in the spatial gallery.
+-- Moore's spatial card has its own snake and opens the real 3D curve.
 local moore = eguidev.widget("pane.atlas.curve.moore")
 moore:scroll_into_view()
+assert(preview("moore").snake_segments > 0)
+eguidev.widget("pane.atlas.preview.moore"):expect({ painted = { min_colors = 4 } })
 moore:click()
-eguidev.widget("curve.tab.2d"):expect({ selected = true })
-eguidev.widget("curve.tab.3d"):expect({ present = false })
-eguidev.widget("curve.tab.allrgb"):expect({ present = false })
-assert(eguidev.diagnostic("render").two_d.curve == "moore")
+eguidev.widget("curve.tab.3d"):expect({ selected = true })
+eguidev.widget("curve.tab.allrgb"):expect({ visible = true })
+eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
+assert(eguidev.diagnostic("render").three_d.curve == "moore")
 eguidev.widget("app.tab.atlas"):click()
 assert(eguidev.diagnostic("render").atlas.mode == "3d")
 
@@ -147,18 +160,26 @@ assert(eguidev.diagnostic("render").atlas.mode == "allrgb")
 assert(preview("zorder").allrgb.complete, "returning should keep the finished card image")
 expect_same_orderings()
 
--- Moore has no 3D traversal, so its AllRGB placeholder also opens only 2D.
+-- Moore's AllRGB preview uses its own 3D traversal and opens the matching image.
 moore:scroll_into_view()
-assert(preview("moore").allrgb == nil, "Moore must not borrow another curve's RGB ordering")
+eguidev.wait(function()
+    local rgb = preview("moore").allrgb
+    return rgb ~= nil and rgb.complete
+end)
+assert(preview("moore").allrgb.colormap == "moore")
+eguidev.widget("pane.atlas.preview.moore"):expect({ painted = { min_colors = 16 } })
 moore:click()
-eguidev.widget("curve.tab.2d"):expect({ selected = true })
-eguidev.widget("curve.tab.3d"):expect({ present = false })
-eguidev.widget("curve.tab.allrgb"):expect({ present = false })
-eguidev.widget("pane.allrgb.canvas"):expect({ present = false })
-assert(eguidev.diagnostic("render").two_d.curve == "moore")
+eguidev.widget("curve.tab.3d"):expect({ visible = true })
+eguidev.widget("curve.tab.allrgb"):expect({ selected = true })
+eguidev.wait(function()
+    local rgb = eguidev.diagnostic("render").allrgb
+    return rgb ~= nil and rgb.complete and rgb.curve == "moore"
+end)
+assert(eguidev.diagnostic("render").allrgb.colormap == "moore")
+eguidev.widget("pane.allrgb.canvas"):expect({ painted = { min_colors = 16 } })
 eguidev.widget("app.tab.atlas"):click()
 assert(eguidev.diagnostic("render").atlas.mode == "allrgb")
-assert(preview("moore").allrgb == nil)
+assert(preview("moore").allrgb.complete)
 expect_same_orderings()
 
 vp:resize({ inner_size = original_size })

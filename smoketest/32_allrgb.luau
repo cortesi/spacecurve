@@ -57,7 +57,7 @@ end)
 vp:resize({ inner_size = { x = 640, y = 260 } })
 local curves: {string} = {
     "coil", "gray", "half-coil", "harmonious-hilbert", "hcurve", "loom",
-    "meurthe", "onion", "peano", "scan", "zorder",
+    "meurthe", "moore", "onion", "peano", "scan", "zorder",
 }
 for _, curve in ipairs(curves) do
     eguidev.widget("app.tab.atlas"):click()
@@ -78,17 +78,6 @@ for _, curve in ipairs(curves) do
     end
     ready(curve)
 end
-
--- Moore cannot offer AllRGB without substituting a different 3D curve.
-eguidev.widget("app.tab.atlas"):click()
-local moore = eguidev.widget("pane.atlas.curve.moore")
-moore:scroll_into_view()
-moore:click()
-eguidev.widget("curve.tab.2d"):expect({ selected = true })
-eguidev.widget("curve.tab.3d"):expect({ present = false })
-eguidev.widget("curve.tab.allrgb"):expect({ present = false })
-eguidev.widget("pane.allrgb.canvas"):expect({ present = false })
-assert(eguidev.diagnostic("render").two_d.curve == "moore")
 
 vp:resize({ inner_size = original_size })
 eguidev.fixture("spacecurve.default")

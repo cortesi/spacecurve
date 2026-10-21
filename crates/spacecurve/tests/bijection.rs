@@ -27,6 +27,8 @@ fn curve_configs() -> Vec<(&'static str, u32, u32, DefaultIndex)> {
         ("harmonious-hilbert", 3, 8, 512),
         ("harmonious-hilbert", 6, 2, 64),
         ("moore", 2, 16, 256),
+        ("moore", 3, 8, 512),
+        ("moore", 6, 2, 64),
         ("loom", 2, 27, 729),
         ("loom", 3, 9, 729),
         ("loom", 6, 3, 729),

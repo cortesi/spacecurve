@@ -45,6 +45,8 @@ struct Card {
     planar: SelectedCurve,
     /// Spatial preview, absent for curves that only support two dimensions.
     spatial: Option<Selected3DCurve>,
+    /// Number of segments selected for the latest visible snake overlay.
+    snake_segments: usize,
     /// Incremental AllRGB renderer, owned by the UI thread.
     allrgb: allrgb::AllRgbView,
     /// Last observable image state, including work paused off screen.
@@ -67,6 +69,7 @@ impl Card {
         Self {
             planar,
             spatial,
+            snake_segments: 0,
             allrgb: allrgb::AllRgbView::default(),
             allrgb_status: None,
         }
@@ -149,6 +152,8 @@ impl AtlasView {
             "previews": self.cards.iter().map(|card| json!({
                 "curve": card.planar.name,
                 "supports_3d": card.spatial.is_some(),
+                "snake_offset": card.spatial.as_ref().map(|curve| curve.snake_offset),
+                "snake_segments": card.snake_segments,
                 "allrgb": card.allrgb_status.as_ref().map(allrgb::RenderStatus::diagnostic),
             })).collect::<Vec<_>>(),
         }));
@@ -350,7 +355,22 @@ fn show_card(
                 .expect("spatial preview checked above");
             let size = curve.size;
             if visible && let Some(points) = curve.ensure_cached_points() {
-                threed::draw_preview(&painter, drawing_rect, cache, points, size, angle);
+                // Use the standard snake speed without reading the individual
+                // curve's pause state or settings. Hidden cards do no work.
+                let speed = f64::from(crate::SharedSettings::default().snake_speed);
+                let snake_offset =
+                    ui.input(|i| (i.time * speed).rem_euclid(points.len() as f64)) as f32;
+                threed::draw_preview(
+                    &painter,
+                    drawing_rect,
+                    cache,
+                    points,
+                    size,
+                    angle,
+                    snake_offset,
+                );
+                curve.snake_offset = snake_offset;
+                card.snake_segments = cache.snake_segments_3d.len();
             }
             format!("{size} × {size} × {size}")
         }

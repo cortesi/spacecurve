@@ -42,11 +42,11 @@ eguidev.widget("curve.tab.3d"):click()
 expect_selection("harmonious-hilbert", "3d", 32, 16)
 eguidev.widget("pane.3d.size"):expect({ value = 2 })
 
--- Moore must not inherit the previous 3D view or expose an unsupported dimension.
+-- Moore opens its own spatial curve, without inheriting the previous settings.
 eguidev.widget("app.tab.atlas"):click()
 open_curve("moore")
 eguidev.widget("app.curve.name"):expect({ label = "Moore" })
-eguidev.widget("curve.tab.3d"):expect({ present = false })
+eguidev.widget("curve.tab.3d"):expect({ visible = true })
 eguidev.widget("pane.3d.canvas"):expect({ present = false })
 eguidev.wait(function()
     local render = eguidev.diagnostic("render")
@@ -56,6 +56,10 @@ eguidev.wait(function()
         and render.two_d.size == 16
 end)
 eguidev.widget("pane.2d.canvas"):expect({ painted = { min_colors = 4 } })
+eguidev.widget("curve.tab.3d"):click()
+expect_selection("moore", "3d", 16, 8)
+eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
+eguidev.widget("curve.tab.allrgb"):expect({ visible = true })
 
 -- A ternary curve restores the 3D choice with valid, independent default sizes.
 eguidev.widget("app.tab.atlas"):click()

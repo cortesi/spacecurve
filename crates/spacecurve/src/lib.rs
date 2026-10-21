@@ -9,7 +9,7 @@
 //!
 //! - Hilbert
 //! - Harmonious Hilbert (compatible origin-face orderings in N-D)
-//! - Moore (closed planar Hilbert-family curve)
+//! - Moore (closed N-dimensional Hilbert-family curve, dimension >= 2)
 //! - Peano, Coil, and Half-coil (ternary N-D curves)
 //! - Loom (ternary, balanced axis roles)
 //! - Meurthe (ternary Peano-family curve)
