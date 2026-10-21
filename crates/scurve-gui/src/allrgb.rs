@@ -341,8 +341,6 @@ impl AllRgbView {
                 ..Default::default()
             },
         );
-        response.on_hover_text("A preview sampled from the 4096 × 4096 image containing every 24-bit RGB colour once. Detail follows the available screen resolution.");
-
         let rendered_side = self.job.as_ref().map_or(side, |job| job.image.size[0]);
         let completed = self.job.as_ref().map_or(0, |job| job.completed);
         let fraction = completed as f32 / (rendered_side * rendered_side) as f32;
