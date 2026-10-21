@@ -310,7 +310,7 @@ fn show_card(
             ..Default::default()
         },
     );
-    let mut action = "Open curve".to_owned();
+    let mut status_text = String::new();
     let detail = match mode {
         Mode::ThreeD | Mode::AllRgb if card.spatial.is_none() => {
             painter.text(
@@ -320,7 +320,6 @@ fn show_card(
                 FontId::proportional(theme::font_size::INFO),
                 theme::TEXT_DIM,
             );
-            action = "Open 2D".to_owned();
             String::new()
         }
         Mode::TwoD => {
@@ -384,7 +383,7 @@ fn show_card(
                     );
             }
             if let Some(status) = &card.allrgb_status {
-                action = if status.error.is_some() {
+                status_text = if status.error.is_some() {
                     "Unavailable".to_owned()
                 } else if status.resizing {
                     "Resizing…".to_owned()
@@ -394,7 +393,7 @@ fn show_card(
                         status.completed as f32 * 100.0 / (status.side * status.side) as f32
                     )
                 } else {
-                    action
+                    String::new()
                 };
                 format!("{} × {}", status.side, status.side)
             } else {
@@ -412,7 +411,7 @@ fn show_card(
     painter.text(
         pos2(rect.right() - 20.0, rect.bottom() - 24.0),
         Align2::RIGHT_CENTER,
-        action,
+        status_text,
         FontId::proportional(theme::font_size::VERSION),
         if highlighted {
             theme::TEXT_LINK
