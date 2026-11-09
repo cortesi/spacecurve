@@ -1,6 +1,6 @@
 target
 tmp
 .DS_Store
-plans
 dist
 /.edev-instances
+/plans
