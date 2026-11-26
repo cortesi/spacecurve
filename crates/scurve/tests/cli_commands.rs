@@ -1,17 +1,20 @@
 //! Integration tests for CLI commands: vis, map, allrgb, evals, and error
 //! handling.
 
-#![allow(missing_docs, clippy::tests_outside_test_module, deprecated)]
+#![allow(missing_docs, clippy::tests_outside_test_module)]
 
 use std::{fs, fs::File, io::Write, path::PathBuf, process::Command};
 
-use assert_cmd::{
-    assert::{Assert, OutputAssertExt},
-    cargo::CommandCargoExt,
-};
+use assert_cmd::assert::{Assert, OutputAssertExt};
 use colornames::Color;
-use image::DynamicImage;
+use image::{DynamicImage, GenericImageView, Rgba};
+use spacecurve::curve_from_name;
 use tempfile::tempdir;
+
+/// Command for the `scurve` binary under test.
+fn scurve() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_scurve"))
+}
 
 fn rgba_from_hex(hex: &str) -> [u8; 4] {
     let raw = hex.trim_start_matches('#');
@@ -47,9 +50,8 @@ fn read_image(path: &PathBuf) -> DynamicImage {
     image::open(path).expect("image decodes")
 }
 
-#[allow(deprecated)]
 fn run_vis(input: &PathBuf, output: &PathBuf, width: u32, pattern: &str) -> Assert {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("vis")
         .arg("-p")
         .arg(pattern)
@@ -60,9 +62,8 @@ fn run_vis(input: &PathBuf, output: &PathBuf, width: u32, pattern: &str) -> Asse
     cmd.assert()
 }
 
-#[allow(deprecated)]
 fn run_map(output: &PathBuf, pattern: &str, size: u32, dimension: u32) -> Assert {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("map")
         .arg("-s")
         .arg(size.to_string())
@@ -73,7 +74,6 @@ fn run_map(output: &PathBuf, pattern: &str, size: u32, dimension: u32) -> Assert
     cmd.assert()
 }
 
-#[allow(deprecated)]
 fn run_map_with_colors(
     output: &PathBuf,
     pattern: &str,
@@ -82,7 +82,7 @@ fn run_map_with_colors(
     fg: &str,
     bg: &str,
 ) -> Assert {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("map")
         .arg("-s")
         .arg(size.to_string())
@@ -97,7 +97,6 @@ fn run_map_with_colors(
     cmd.assert()
 }
 
-#[allow(deprecated)]
 fn run_map_with_line_width(
     output: &PathBuf,
     pattern: &str,
@@ -105,7 +104,7 @@ fn run_map_with_line_width(
     dimension: u32,
     line_width: u32,
 ) -> Assert {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("map")
         .arg("-s")
         .arg(size.to_string())
@@ -141,9 +140,8 @@ fn snake_cmd<'a>(pattern: &'a str, size: u32, dimension: u32, chunk: &'a str) ->
     }
 }
 
-#[allow(deprecated)]
 fn run_snake(output: &PathBuf, opts: &SnakeCmd<'_>) -> Assert {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("snake")
         .arg("-s")
         .arg(opts.size.to_string())
@@ -184,6 +182,108 @@ fn vis_produces_valid_png() {
     assert_eq!(img.height(), 16);
 }
 
+/// Pixel coordinates of the first and last points of a 2D curve.
+fn first_last_coords(width: u32, pattern: &str) -> (u32, u32, u32, u32) {
+    let pat = curve_from_name(pattern, 2, width).expect("pattern ok");
+    let p0 = pat.point(0);
+    let p_last = pat.point(pat.length() - 1);
+    (p0[0], p0[1], p_last[0], p_last[1])
+}
+
+const BLACK: Rgba<u8> = Rgba([0x00, 0x00, 0x00, 0xff]);
+const WHITE: Rgba<u8> = Rgba([0xff, 0xff, 0xff, 0xff]);
+
+#[test]
+fn vis_single_byte_file_maps_all_pixels() {
+    let td = tempdir().expect("tmp");
+    let input = td.path().join("one.bin");
+    write_bytes(&input, &[0xff]);
+    let output = td.path().join("one.png");
+
+    run_vis(&input, &output, 16, "hilbert").success();
+
+    let (x0, y0, xl, yl) = first_last_coords(16, "hilbert");
+    let img = read_image(&output);
+    assert_eq!(
+        img.get_pixel(x0, y0),
+        WHITE,
+        "first pixel maps the only byte"
+    );
+    assert_eq!(
+        img.get_pixel(xl, yl),
+        WHITE,
+        "last pixel maps the only byte"
+    );
+}
+
+#[test]
+fn vis_two_byte_file_first_and_last_pixels() {
+    let td = tempdir().expect("tmp");
+    let input = td.path().join("two.bin");
+    write_bytes(&input, &[0x00, 0xff]);
+    let output = td.path().join("two.png");
+
+    run_vis(&input, &output, 16, "hilbert").success();
+
+    let (x0, y0, xl, yl) = first_last_coords(16, "hilbert");
+    let img = read_image(&output);
+    assert_eq!(img.get_pixel(x0, y0), BLACK, "first pixel maps first byte");
+    assert_eq!(img.get_pixel(xl, yl), WHITE, "last pixel maps second byte");
+}
+
+#[test]
+fn vis_equal_length_file_maps_last_byte() {
+    // When file length equals curve length, last pixel must map to last byte.
+    let width = 16u32;
+    let plen = (width * width) as usize;
+    let td = tempdir().expect("tmp");
+    let input = td.path().join("equal.bin");
+    let mut data = vec![0x10u8; plen];
+    data[0] = 0x00;
+    data[plen - 1] = 0xff;
+    write_bytes(&input, &data);
+    let output = td.path().join("equal.png");
+
+    run_vis(&input, &output, width, "hilbert").success();
+
+    let (x0, y0, xl, yl) = first_last_coords(width, "hilbert");
+    let img = read_image(&output);
+    assert_eq!(img.get_pixel(x0, y0), BLACK, "first pixel maps first byte");
+    assert_eq!(
+        img.get_pixel(xl, yl),
+        WHITE,
+        "last pixel maps last byte when lengths match"
+    );
+}
+
+#[test]
+fn vis_large_file_no_oob_and_dimensions_ok() {
+    // A file much longer than the curve still renders at the requested size.
+    let width = 32u32;
+    let plen = (width * width) as usize;
+    let mlen = plen * 32 + 3;
+    let td = tempdir().expect("tmp");
+    let input = td.path().join("large.bin");
+    let mut data = vec![0x00u8; mlen];
+    data[mlen - 1] = 0xff;
+    write_bytes(&input, &data);
+    let output = td.path().join("large.png");
+
+    run_vis(&input, &output, width, "hilbert").success();
+
+    let img = read_image(&output);
+    assert_eq!(img.width(), width);
+    assert_eq!(img.height(), width);
+}
+
+#[test]
+fn list_curves_prints_expected_entries() {
+    let assert = scurve().arg("list-curves").assert().success();
+    let stdout = String::from_utf8(assert.get_output().stdout.clone()).unwrap();
+    assert!(stdout.contains("hilbert"));
+    assert!(stdout.contains("Z-order (Morton)"));
+}
+
 #[test]
 fn vis_accepts_long_flags() {
     let td = tempdir().expect("tmp");
@@ -191,7 +291,7 @@ fn vis_accepts_long_flags() {
     write_bytes(&input, &[0x00, 0x80, 0xff]);
     let output = td.path().join("long.png");
 
-    Command::new(env!("CARGO_BIN_EXE_scurve"))
+    scurve()
         .args(["vis", "--pattern", "scan", "--width", "8"])
         .arg(&input)
         .arg(&output)
@@ -380,11 +480,7 @@ fn loom_map_rounds_to_ternary_grid() {
 fn loom_atlas_contains_offline_data_and_reproducible_measurements() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("loom.html");
-    Command::new(env!("CARGO_BIN_EXE_scurve"))
-        .arg("loom-atlas")
-        .arg(&output)
-        .assert()
-        .success();
+    scurve().arg("loom-atlas").arg(&output).assert().success();
     let html = fs::read_to_string(&output).unwrap();
     assert!(html.contains("loom-6-1"));
     assert!(!html.contains("__LOOM_DATA__"));
@@ -576,7 +672,7 @@ fn allrgb_produces_correct_dimensions() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("allrgb.png");
 
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("allrgb").arg("hilbert").arg(&output);
     cmd.assert().success();
 
@@ -591,7 +687,7 @@ fn allrgb_produces_correct_dimensions() {
 
 #[test]
 fn evals_list_includes_nns_metrics() {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("evals").arg("list");
 
     let assert = cmd.assert().success();
@@ -602,7 +698,7 @@ fn evals_list_includes_nns_metrics() {
 
 #[test]
 fn evals_nns_json_includes_expected_fields() {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("evals")
         .arg("--json")
         .arg("--curves")
@@ -625,7 +721,7 @@ fn evals_nns_json_includes_expected_fields() {
 
 #[test]
 fn evals_nns_metrics_filter_limits_json() {
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("evals")
         .arg("--json")
         .arg("--curves")
@@ -675,7 +771,7 @@ fn vis_rejects_invalid_pattern() {
     write_bytes(&input, &[0x00; 16]);
     let output = td.path().join("out.png");
 
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("vis")
         .arg("-p")
         .arg("nonexistent_pattern")
@@ -700,7 +796,7 @@ fn map_rejects_invalid_pattern() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("map.png");
 
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("map")
         .arg("-s")
         .arg("128")
@@ -732,7 +828,7 @@ fn allrgb_rejects_invalid_pattern() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("allrgb.png");
 
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("allrgb").arg("not_a_real_pattern").arg(&output);
     cmd.assert().failure();
 }
@@ -742,7 +838,7 @@ fn allrgb_rejects_invalid_colormap() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("allrgb.png");
 
-    let mut cmd = Command::cargo_bin("scurve").expect("binary exists");
+    let mut cmd = scurve();
     cmd.arg("allrgb")
         .arg("-c")
         .arg("not_a_real_pattern")
@@ -755,15 +851,11 @@ fn allrgb_rejects_invalid_colormap() {
 fn errors_report_their_causes() {
     let td = tempdir().expect("tmp");
     let output = td.path().join("missing").join("loom.html");
-    let result = Command::new(env!("CARGO_BIN_EXE_scurve"))
-        .arg("loom-atlas")
-        .arg(&output)
-        .assert()
-        .failure();
+    let result = scurve().arg("loom-atlas").arg(&output).assert().failure();
     let stderr = String::from_utf8_lossy(&result.get_output().stderr);
     assert!(stderr.contains("loom.html: "), "cause is missing: {stderr}");
 
-    let result = Command::new(env!("CARGO_BIN_EXE_scurve"))
+    let result = scurve()
         .args(["evals", "--curves", "hilbert", "nns", "--size", "3"])
         .assert()
         .failure();
