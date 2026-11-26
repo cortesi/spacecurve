@@ -142,8 +142,6 @@ pub fn draw_chunk_overlay(
     let len_usize = usize::try_from(len).unwrap_or(usize::MAX);
     let two = DefaultIndex::from(2u8);
 
-    debug_assert!(len <= total_points, "chunk length exceeds available points");
-
     if len < two || total_points < two {
         return;
     }
