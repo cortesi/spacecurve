@@ -303,20 +303,25 @@ fn measure_transfer(source: &Curve, target: &Curve) -> TransferMetrics {
         }
     }
     distances.sort_unstable_by(f64::total_cmp);
-    let position = (distances.len() - 1) as f64 * 0.95;
-    let lower = position.floor() as usize;
-    let upper = position.ceil() as usize;
     TransferMetrics {
         source: source.key.clone(),
         target: target.key.clone(),
         family: source.family.clone(),
         neighbors: distances.len(),
         mean_target_distance: distances.iter().sum::<f64>() / distances.len() as f64,
-        p95_target_distance: distances[lower]
-            + (distances[upper] - distances[lower]) * position.fract(),
+        p95_target_distance: p95_r7(&distances),
         max_target_distance: *distances.last().expect("nontrivial transfer grid"),
         face_neighbor_fraction: adjacent as f64 / distances.len() as f64,
     }
+}
+
+/// R7 95th percentile of ascending, non-empty `sorted` values: linear
+/// interpolation between the closest ranks.
+fn p95_r7(sorted: &[f64]) -> f64 {
+    let position = (sorted.len() - 1) as f64 * 0.95;
+    let lower = position.floor() as usize;
+    let upper = position.ceil() as usize;
+    sorted[lower] + (sorted[upper] - sorted[lower]) * position.fract()
 }
 
 /// Row-major address for a point; used only as an independent inverse table.
@@ -347,10 +352,7 @@ fn measure(points: &[Vec<u32>], side: u32) -> Metrics {
         }
     }
     gaps.sort_unstable();
-    let position = (gaps.len() - 1) as f64 * 0.95;
-    let lower = position.floor() as usize;
-    let upper = position.ceil() as usize;
-    let p95 = gaps[lower] as f64 + (gaps[upper] - gaps[lower]) as f64 * position.fract();
+    let p95 = p95_r7(&gaps.iter().map(|&gap| gap as f64).collect::<Vec<_>>());
     let mut axis_steps = vec![0; dimension];
     let mut jumps = 0;
     for pair in points.windows(2) {

@@ -721,14 +721,7 @@ fn measure(
         distances.push(target.distance(a, b));
     }
     distances.sort_unstable_by(f64::total_cmp);
-    let percentile = if distances.is_empty() {
-        None
-    } else {
-        let position = (distances.len() - 1) as f64 * 0.95;
-        let low = position.floor() as usize;
-        let high = position.ceil() as usize;
-        Some(distances[low] + (distances[high] - distances[low]) * position.fract())
-    };
+    let percentile = (!distances.is_empty()).then(|| super::p95_r7(&distances));
     let mut contacts = BTreeSet::new();
     let mut contact_edges = 0;
     let mut new_neighbors = 0;
