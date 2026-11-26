@@ -837,31 +837,19 @@ fn draw_isolated_snake_points(
     snake_segments: &[usize],
     snake_mask: &[bool],
 ) {
-    let mut isolated = Vec::new();
-    for &idx in snake_segments {
-        if idx < original.len() {
-            let has_adjacent_prev = idx > 0
-                && snake_mask_contains(snake_mask, idx - 1)
-                && is_adjacent_3d(&original[idx - 1], &original[idx]);
-            let has_adjacent_next = idx < original.len() - 1
-                && snake_mask_contains(snake_mask, idx + 1)
-                && is_adjacent_3d(&original[idx], &original[idx + 1]);
-            if !has_adjacent_prev && !has_adjacent_next {
-                isolated.push((idx, pts3d[idx][2]));
-            }
+    let isolated = snake_segments.iter().copied().filter(|&idx| {
+        if idx >= original.len() {
+            return false;
         }
-    }
-    isolated.sort_by(|a, b| a.1.total_cmp(&b.1));
-    for (i, depth) in isolated.iter() {
-        let Some(segment_end) = half_segment_end(pts2d, *i) else {
-            continue;
-        };
-        let current_pos = pts2d[*i];
-        let brightness = isolated_point_brightness(*depth);
-        let line_width = isolated_point_line_width(brightness);
-        let color = snake_color_with_brightness(brightness);
-        painter.line_segment([current_pos, segment_end], Stroke::new(line_width, color));
-    }
+        let has_adjacent_prev = idx > 0
+            && snake_mask_contains(snake_mask, idx - 1)
+            && is_adjacent_3d(&original[idx - 1], &original[idx]);
+        let has_adjacent_next = idx < original.len() - 1
+            && snake_mask_contains(snake_mask, idx + 1)
+            && is_adjacent_3d(&original[idx], &original[idx + 1]);
+        !has_adjacent_prev && !has_adjacent_next
+    });
+    draw_half_segments(painter, pts2d, pts3d, isolated, snake_color_with_brightness);
 }
 
 /// Draw half‑segments for isolated curve nodes when long jumps are hidden.
@@ -871,25 +859,33 @@ fn draw_isolated_points(
     pts2d: &[egui::Pos2],
     pts3d: &[[f32; 3]],
 ) {
-    let mut iso = Vec::new();
-    for i in 0..original.len() {
+    let isolated = (0..original.len()).filter(|&i| {
         let has_adjacent_prev = i > 0 && is_adjacent_3d(&original[i - 1], &original[i]);
         let has_adjacent_next =
             i < original.len() - 1 && is_adjacent_3d(&original[i], &original[i + 1]);
-        if !has_adjacent_prev && !has_adjacent_next {
-            iso.push((i, pts3d[i][2]));
-        }
-    }
-    iso.sort_by(|a, b| a.1.total_cmp(&b.1));
-    for (i, depth) in iso.iter() {
-        let Some(segment_end) = half_segment_end(pts2d, *i) else {
+        !has_adjacent_prev && !has_adjacent_next
+    });
+    draw_half_segments(painter, pts2d, pts3d, isolated, curve_color_opaque);
+}
+
+/// Draw the half-segments of `isolated` nodes back to front, shaded by depth
+/// with `color`.
+fn draw_half_segments(
+    painter: &egui::Painter,
+    pts2d: &[egui::Pos2],
+    pts3d: &[[f32; 3]],
+    isolated: impl Iterator<Item = usize>,
+    color: fn(f32) -> egui::Color32,
+) {
+    let mut isolated: Vec<_> = isolated.map(|i| (i, pts3d[i][2])).collect();
+    isolated.sort_by(|a, b| a.1.total_cmp(&b.1));
+    for (i, depth) in isolated {
+        let Some(segment_end) = half_segment_end(pts2d, i) else {
             continue;
         };
-        let current_pos = pts2d[*i];
-        let brightness = isolated_point_brightness(*depth);
-        let line_width = isolated_point_line_width(brightness);
-        let color = curve_color_opaque(brightness);
-        painter.line_segment([current_pos, segment_end], Stroke::new(line_width, color));
+        let brightness = isolated_point_brightness(depth);
+        let stroke = Stroke::new(isolated_point_line_width(brightness), color(brightness));
+        painter.line_segment([pts2d[i], segment_end], stroke);
     }
 }
 
