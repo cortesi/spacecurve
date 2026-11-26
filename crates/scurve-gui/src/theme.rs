@@ -351,11 +351,7 @@ pub fn curve_color_with_brightness(brightness: f32, opacity: f32) -> Color32 {
 /// Create the primary curve color with brightness scaling (opaque).
 #[inline]
 pub fn curve_color_opaque(brightness: f32) -> Color32 {
-    Color32::from_rgb(
-        (curve_color::R as f32 * brightness) as u8,
-        (curve_color::G as f32 * brightness) as u8,
-        (curve_color::B as f32 * brightness) as u8,
-    )
+    curve_color_with_brightness(brightness, 1.0)
 }
 
 /// Create snake/accent color scaled by brightness.
@@ -373,21 +369,13 @@ pub fn snake_color_with_brightness(brightness: f32) -> Color32 {
 /// Blends the curve color toward white for a glowing/bloom effect.
 #[inline]
 pub fn curve_glow_color(brightness: f32) -> Color32 {
-    let glow_blend = 0.6; // 60% blend toward white
-    let r = curve_color::R as f32 * brightness;
-    let g = curve_color::G as f32 * brightness;
-    let b = curve_color::B as f32 * brightness;
-    Color32::from_rgb(
-        (r + (255.0 - r) * glow_blend) as u8,
-        (g + (255.0 - g) * glow_blend) as u8,
-        (b + (255.0 - b) * glow_blend) as u8,
-    )
+    curve_glow_color_alpha(brightness, 255)
 }
 
 /// Create a lighter "glow" version of the curve color with alpha.
 #[inline]
 pub fn curve_glow_color_alpha(brightness: f32, alpha: u8) -> Color32 {
-    let glow_blend = 0.6;
+    let glow_blend = 0.6; // 60% blend toward white
     let r = curve_color::R as f32 * brightness;
     let g = curve_color::G as f32 * brightness;
     let b = curve_color::B as f32 * brightness;
