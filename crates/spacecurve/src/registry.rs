@@ -31,64 +31,6 @@ pub struct CurveEntry<C: Coord, I: Index> {
     pub ctor: CurveCtor<C, I>,
 }
 
-// --- Per-curve validators
-// -----------------------------------------------------
-
-/// Hilbert pre-validation aligned with constructor invariants.
-fn v_hilbert<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    let spec = GridSpec::<C, I>::power_of_two(dim, size)?;
-    spec.require_index_bits_lt(I::BITS)?;
-    Ok(spec)
-}
-
-/// H-curve pre-validation aligned with constructor invariants.
-fn v_hcurve<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    if dim < 2 {
-        return Err(error::Error::Shape("dimension must be >= 2".to_string()));
-    }
-    if dim >= 32 {
-        return Err(error::Error::Shape("dimension must be < 32".to_string()));
-    }
-    let spec = GridSpec::<C, I>::power_of_two(dim, size)?;
-    let total_bits = (spec.order().unwrap() as u128) * (dim as u128);
-    if total_bits >= I::BITS as u128 {
-        return Err(error::Error::Size(format!(
-            "Curve size exceeds index limits (D*O must be < {})",
-            I::BITS
-        )));
-    }
-    Ok(spec)
-}
-
-/// Z-order (Morton) pre-validation aligned with constructor invariants.
-fn v_zorder<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    let spec = GridSpec::<C, I>::power_of_two(dim, size)?;
-    spec.require_index_bits_lt(I::BITS)?;
-    Ok(spec)
-}
-
-/// Onion pre-validation: generic shape/length checks.
-fn v_onion<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    GridSpec::<C, I>::new(dim, size)
-}
-
-/// Hairy Onion pre-validation: generic shape/length checks.
-fn v_hairyonion<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    GridSpec::<C, I>::new(dim, size)
-}
-
-/// Scan pre-validation: generic shape/length checks.
-fn v_scan<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    GridSpec::<C, I>::new(dim, size)
-}
-
-/// Gray pre-validation: generic shape/length checks.
-fn v_gray<C: Coord, I: Index>(dim: u32, size: C) -> error::Result<GridSpec<C, I>> {
-    let spec = GridSpec::<C, I>::power_of_two(dim, size)?;
-    spec.require_index_bits_lt(I::BITS)?;
-    Ok(spec)
-}
-
 // --- Per-curve constructors (boxed trait objects) ----------------------------
 
 /// Construct a boxed Hilbert instance.
@@ -261,7 +203,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
                 index_bits
             ),
             experimental: false,
-            build_spec: v_hilbert::<C, I>,
+            build_spec: GridSpec::power_of_two_indexed,
             ctor: c_hilbert::<C, I>,
         },
         CurveEntry {
@@ -270,7 +212,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             display: "Scan",
             constraints: "any size>=1; any dimension>=1".to_string(),
             experimental: false,
-            build_spec: v_scan::<C, I>,
+            build_spec: GridSpec::new,
             ctor: c_scan::<C, I>,
         },
         CurveEntry {
@@ -282,7 +224,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
                 index_bits
             ),
             experimental: false,
-            build_spec: v_zorder::<C, I>,
+            build_spec: GridSpec::power_of_two_indexed,
             ctor: c_zorder::<C, I>,
         },
         CurveEntry {
@@ -294,7 +236,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
                 index_bits
             ),
             experimental: false,
-            build_spec: v_hcurve::<C, I>,
+            build_spec: hcurve::grid_spec,
             ctor: c_hcurve::<C, I>,
         },
         CurveEntry {
@@ -306,7 +248,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
                 index_bits
             ),
             experimental: false,
-            build_spec: v_onion::<C, I>,
+            build_spec: GridSpec::new,
             ctor: c_onion::<C, I>,
         },
         CurveEntry {
@@ -318,7 +260,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
                 index_bits
             ),
             experimental: true,
-            build_spec: v_hairyonion::<C, I>,
+            build_spec: GridSpec::new,
             ctor: c_hairyonion::<C, I>,
         },
         CurveEntry {
@@ -330,7 +272,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
                 index_bits
             ),
             experimental: false,
-            build_spec: v_gray::<C, I>,
+            build_spec: GridSpec::power_of_two_indexed,
             ctor: c_gray::<C, I>,
         },
         CurveEntry {
@@ -396,7 +338,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             size_base: Some(2),
             experimental: false,
-            build_spec: harmonious::grid_spec::<C, I>,
+            build_spec: GridSpec::power_of_two_indexed,
             ctor: c_harmonious::<C, I>,
         },
         CurveEntry {

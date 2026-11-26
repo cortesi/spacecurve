@@ -26,8 +26,7 @@ impl<C: Coord, I: Index> Gray<C, I> {
     /// power of two so the Binary Reflected Gray Code remains bijective across
     /// the hypercube.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
-        let spec = GridSpec::<C, I>::power_of_two(dimension, size)?;
-        spec.require_index_bits_lt(I::BITS)?;
+        let spec = GridSpec::<C, I>::power_of_two_indexed(dimension, size)?;
 
         Ok(Self {
             dimension: spec.dimension(),

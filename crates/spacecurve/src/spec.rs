@@ -77,6 +77,14 @@ impl<C: Coord, I: Index> GridSpec<C, I> {
         Ok(spec)
     }
 
+    /// Construct a power‑of‑two spec whose `bits_per_axis * dimension` index
+    /// bits stay below the width of the index type.
+    pub(crate) fn power_of_two_indexed(dimension: u32, size: C) -> error::Result<Self> {
+        let spec = Self::power_of_two(dimension, size)?;
+        spec.require_index_bits_lt(I::BITS)?;
+        Ok(spec)
+    }
+
     /// Require that the total number of index bits is strictly less than
     /// `limit`.
     ///

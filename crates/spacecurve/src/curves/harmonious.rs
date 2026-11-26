@@ -33,21 +33,11 @@ pub struct HarmoniousHilbert<C: Coord, I: Index> {
     child_mask: I,
 }
 
-/// Validate the shared registry and constructor constraints.
-pub(crate) fn grid_spec<C: Coord, I: Index>(
-    dimension: u32,
-    size: C,
-) -> error::Result<GridSpec<C, I>> {
-    let spec = GridSpec::<C, I>::power_of_two(dimension, size)?;
-    spec.require_index_bits_lt(I::BITS)?;
-    Ok(spec)
-}
-
 impl<C: Coord, I: Index> HarmoniousHilbert<C, I> {
     /// Construct a `size^dimension` curve, with `size = 2^order`, including
     /// one.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
-        let spec = grid_spec(dimension, size)?;
+        let spec = GridSpec::power_of_two_indexed(dimension, size)?;
         let order = spec.order().expect("power-of-two grid has an order");
         let child_mask = if order == 0 {
             I::zero()

@@ -246,40 +246,33 @@ pub struct HCurve<C: Coord, I: Index> {
     _coord: PhantomData<C>,
 }
 
+/// Validate the shared registry and constructor constraints. The corner
+/// tables shift by `dimension` bits, so it must stay below 32.
+pub(crate) fn grid_spec<C: Coord, I: Index>(
+    dimension: u32,
+    size: C,
+) -> error::Result<GridSpec<C, I>> {
+    if dimension < 2 {
+        return Err(error::Error::Shape("dimension must be >= 2".to_string()));
+    }
+    if dimension >= 32 {
+        return Err(error::Error::Shape("dimension must be < 32".to_string()));
+    }
+    GridSpec::power_of_two_indexed(dimension, size)
+}
+
 impl<C: Coord, I: Index> HCurve<C, I> {
     /// Construct an H curve to precisely fit a hypercube.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
-        if dimension < 2 {
-            return Err(error::Error::Shape("Dimension must be >= 2".to_string()));
-        }
-
-        let spec = GridSpec::<C, I>::power_of_two(dimension, size)?;
-        let order = spec.order().unwrap();
-
-        // Enforce constraints required by the implementation (u32 limits and
-        // bit shifts).
-        if dimension >= 32 {
-            return Err(error::Error::Shape("Dimension must be < 32".to_string()));
-        }
-        let total_bits = (order as u128) * (dimension as u128);
-        if total_bits >= I::BITS as u128 {
-            return Err(error::Error::Size(format!(
-                "Curve size exceeds index limits (D*O must be < {})",
-                I::BITS
-            )));
-        }
-
-        // Precompute corner index tables once per instance.
-        let corners = corner_indexes::<I>(dimension, order);
-        let length = I::one()
-            .checked_shl(order * dimension)
-            .ok_or_else(|| error::Error::Size("Curve size exceeds index limits".to_string()))?;
+        let spec = grid_spec::<C, I>(dimension, size)?;
+        let order = spec.order().expect("power-of-two grid has an order");
 
         Ok(Self {
             dimension,
             order,
-            length,
-            corners,
+            length: spec.length(),
+            // Precompute corner index tables once per instance.
+            corners: corner_indexes::<I>(dimension, order),
             _coord: PhantomData,
         })
     }
