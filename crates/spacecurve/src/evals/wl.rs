@@ -545,4 +545,30 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn sampled_scan_covers_every_window_when_samples_suffice() {
+        let curve = Scan::<u32, u32>::from_dimensions(2, 4).expect("scan curve");
+        let exact = wl_profile(&curve, &[2, 5], ScanMode::Exact).expect("exact profile");
+        let mode = ScanMode::Sample {
+            windows_per_len: 64,
+            seed: 7,
+        };
+        let sampled = wl_profile(&curve, &[2, 5], mode).expect("sampled profile");
+        for (exact, sampled) in exact.rows.iter().zip(&sampled.rows) {
+            assert_eq!(sampled.wl_inf_max, exact.wl_inf_max);
+            assert_eq!(sampled.wl_inf_argmax_start, exact.wl_inf_argmax_start);
+            assert_eq!(sampled.wl2_mean, exact.wl2_mean);
+            assert_eq!(sampled.wl2_p95, exact.wl2_p95);
+        }
+
+        let mode = ScanMode::Sample {
+            windows_per_len: 3,
+            seed: 7,
+        };
+        let sparse = wl_profile(&curve, &[5], mode).expect("sparse profile");
+        let row = sparse.rows.first().expect("row");
+        assert!(row.wl_inf_max <= exact.rows[1].wl_inf_max);
+        assert!(row.wl_inf_mean.is_some());
+    }
 }
