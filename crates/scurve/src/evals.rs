@@ -526,35 +526,22 @@ fn render_table(
 
     let mut rows = Vec::with_capacity(results.len());
     for result in results {
-        let mut record = Vec::with_capacity(metrics.len() + 1);
-        record.push(result.curve.to_string());
         let values = metrics
             .iter()
             .map(|def| {
-                let value = result
+                result
                     .metrics
                     .iter()
                     .find(|metric| metric.name == def.name)
                     .expect("metric present")
-                    .value;
-                format_metric(value)
+                    .value
             })
             .collect::<Vec<_>>();
-        record.extend(values);
+        let mut record = Vec::with_capacity(values.len() + 1);
+        record.push(result.curve.to_string());
+        record.extend(values.iter().copied().map(format_metric));
         builder.push_record(record);
-        rows.push(RowValues {
-            metrics: metrics
-                .iter()
-                .map(|def| {
-                    result
-                        .metrics
-                        .iter()
-                        .find(|metric| metric.name == def.name)
-                        .expect("metric present")
-                        .value
-                })
-                .collect(),
-        });
+        rows.push(RowValues { metrics: values });
     }
 
     let mut table = builder.build();
