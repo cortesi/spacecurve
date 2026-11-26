@@ -277,30 +277,18 @@ fn build() -> Result<Atlas> {
 /// Measure the mapped distance for each positive-axis edge of the source grid.
 fn measure_transfer(source: &Curve, target: &Curve) -> TransferMetrics {
     assert_eq!(source.points.len(), target.points.len());
-    let mut ranks = vec![0; source.points.len()];
-    for (rank, point) in source.points.iter().enumerate() {
-        ranks[address(point, source.side as usize)] = rank;
-    }
     let mut distances = Vec::new();
     let mut adjacent = 0;
-    for (rank, point) in source.points.iter().enumerate() {
-        let base = address(point, source.side as usize);
-        let mut stride = 1;
-        for &coordinate in point {
-            if coordinate + 1 < source.side {
-                let other = ranks[base + stride];
-                let mut squared = 0;
-                let mut manhattan = 0;
-                for (a, b) in target.points[rank].iter().zip(&target.points[other]) {
-                    let delta = a.abs_diff(*b);
-                    squared += delta * delta;
-                    manhattan += delta;
-                }
-                distances.push(f64::from(squared).sqrt());
-                adjacent += usize::from(manhattan == 1);
-            }
-            stride *= source.side as usize;
+    for (rank, other) in neighbor_ranks(&source.points, source.side) {
+        let mut squared = 0;
+        let mut manhattan = 0;
+        for (a, b) in target.points[rank].iter().zip(&target.points[other]) {
+            let delta = a.abs_diff(*b);
+            squared += delta * delta;
+            manhattan += delta;
         }
+        distances.push(f64::from(squared).sqrt());
+        adjacent += usize::from(manhattan == 1);
     }
     distances.sort_unstable_by(f64::total_cmp);
     TransferMetrics {
@@ -332,25 +320,35 @@ fn address(point: &[u32], side: usize) -> usize {
         .fold(0, |index, &value| index * side + value as usize)
 }
 
-/// Exhaustively measure grid edges without sampling or curve-specific
-/// shortcuts.
-fn measure(points: &[Vec<u32>], side: u32) -> Metrics {
-    let dimension = points[0].len();
+/// Rank pairs of the two ends of every positive-axis edge of a `side`-wide
+/// grid, in rank order of the lower end.
+fn neighbor_ranks(points: &[Vec<u32>], side: u32) -> Vec<(usize, usize)> {
     let mut ranks = vec![0; points.len()];
     for (rank, point) in points.iter().enumerate() {
         ranks[address(point, side as usize)] = rank;
     }
-    let mut gaps = Vec::new();
+    let mut pairs = Vec::new();
     for (rank, point) in points.iter().enumerate() {
         let base = address(point, side as usize);
         let mut stride = 1;
         for &coordinate in point {
             if coordinate + 1 < side {
-                gaps.push(rank.abs_diff(ranks[base + stride]));
+                pairs.push((rank, ranks[base + stride]));
             }
             stride *= side as usize;
         }
     }
+    pairs
+}
+
+/// Exhaustively measure grid edges without sampling or curve-specific
+/// shortcuts.
+fn measure(points: &[Vec<u32>], side: u32) -> Metrics {
+    let dimension = points[0].len();
+    let mut gaps: Vec<_> = neighbor_ranks(points, side)
+        .into_iter()
+        .map(|(a, b)| a.abs_diff(b))
+        .collect();
     gaps.sort_unstable();
     let p95 = p95_r7(&gaps.iter().map(|&gap| gap as f64).collect::<Vec<_>>());
     let mut axis_steps = vec![0; dimension];
