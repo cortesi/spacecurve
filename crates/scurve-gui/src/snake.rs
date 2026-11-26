@@ -98,6 +98,20 @@ pub fn snake_mask_contains(mask: &[bool], idx: usize) -> bool {
     mask.get(idx).copied().unwrap_or(false)
 }
 
+/// End of the half-segment that marks an isolated node at `i`: halfway to the
+/// next point, or, for the last point, half a step past it away from the
+/// previous one. A single-point curve has none.
+pub(crate) fn half_segment_end(points: &[egui::Pos2], i: usize) -> Option<egui::Pos2> {
+    let current = points[i];
+    if i + 1 < points.len() {
+        Some(current + (points[i + 1] - current) * 0.5)
+    } else if i > 0 {
+        Some(current + (current - points[i - 1]) * 0.5)
+    } else {
+        None
+    }
+}
+
 /// Integer point indices covered by the snake body: from the first point at
 /// or after the tail through `head_segment`, wrapping past the end of an
 /// `n`-point curve.
@@ -121,7 +135,7 @@ pub(crate) fn snake_body_indices(
 
 #[cfg(test)]
 mod tests {
-    use super::snake_body_indices;
+    use super::{half_segment_end, snake_body_indices};
 
     #[test]
     fn body_indices_start_after_a_fractional_tail_and_wrap() {
@@ -129,5 +143,15 @@ mod tests {
         assert_eq!(snake_body_indices(2, 0.5, 4, 8), [3, 4]);
         assert_eq!(snake_body_indices(6, 0.25, 1, 8), [7, 0, 1]);
         assert_eq!(snake_body_indices(7, 0.25, 1, 8), [0, 1]);
+    }
+
+    #[test]
+    fn half_segments_point_forward_except_at_the_end() {
+        let p = egui::pos2;
+        let points = [p(0.0, 0.0), p(2.0, 0.0), p(4.0, 2.0)];
+        assert_eq!(half_segment_end(&points, 0), Some(p(1.0, 0.0)));
+        assert_eq!(half_segment_end(&points, 1), Some(p(3.0, 1.0)));
+        assert_eq!(half_segment_end(&points, 2), Some(p(5.0, 3.0)));
+        assert_eq!(half_segment_end(&points[..1], 0), None);
     }
 }

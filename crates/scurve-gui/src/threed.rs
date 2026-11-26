@@ -8,8 +8,8 @@ use super::AppState;
 use crate::{
     selection::Selected3DCurve,
     snake::{
-        fill_snake_segments, is_adjacent_3d, snake_body_indices, snake_mask_contains,
-        snake_membership_mask,
+        fill_snake_segments, half_segment_end, is_adjacent_3d, snake_body_indices,
+        snake_mask_contains, snake_membership_mask,
     },
     theme::{
         self, canvas_3d::CAP_SHORTEN_FACTOR, curve_color_opaque, curve_glow_color,
@@ -853,22 +853,10 @@ fn draw_isolated_snake_points(
     }
     isolated.sort_by(|a, b| a.1.total_cmp(&b.1));
     for (i, depth) in isolated.iter() {
-        let current_pos = pts2d[*i];
-        let segment_end = if *i == pts2d.len() - 1 && *i > 0 {
-            let prev_pos = pts2d[*i - 1];
-            egui::Pos2 {
-                x: current_pos.x + (current_pos.x - prev_pos.x) * 0.5,
-                y: current_pos.y + (current_pos.y - prev_pos.y) * 0.5,
-            }
-        } else if *i < pts2d.len() - 1 {
-            let next_pos = pts2d[*i + 1];
-            egui::Pos2 {
-                x: current_pos.x + (next_pos.x - current_pos.x) * 0.5,
-                y: current_pos.y + (next_pos.y - current_pos.y) * 0.5,
-            }
-        } else {
+        let Some(segment_end) = half_segment_end(pts2d, *i) else {
             continue;
         };
+        let current_pos = pts2d[*i];
         let brightness = isolated_point_brightness(*depth);
         let line_width = isolated_point_line_width(brightness);
         let color = snake_color_with_brightness(brightness);
@@ -894,22 +882,10 @@ fn draw_isolated_points(
     }
     iso.sort_by(|a, b| a.1.total_cmp(&b.1));
     for (i, depth) in iso.iter() {
-        let current_pos = pts2d[*i];
-        let segment_end = if *i == pts2d.len() - 1 && *i > 0 {
-            let prev_pos = pts2d[*i - 1];
-            egui::Pos2 {
-                x: current_pos.x + (current_pos.x - prev_pos.x) * 0.5,
-                y: current_pos.y + (current_pos.y - prev_pos.y) * 0.5,
-            }
-        } else if *i < pts2d.len() - 1 {
-            let next_pos = pts2d[*i + 1];
-            egui::Pos2 {
-                x: current_pos.x + (next_pos.x - current_pos.x) * 0.5,
-                y: current_pos.y + (next_pos.y - current_pos.y) * 0.5,
-            }
-        } else {
+        let Some(segment_end) = half_segment_end(pts2d, *i) else {
             continue;
         };
+        let current_pos = pts2d[*i];
         let brightness = isolated_point_brightness(*depth);
         let line_width = isolated_point_line_width(brightness);
         let color = curve_color_opaque(brightness);

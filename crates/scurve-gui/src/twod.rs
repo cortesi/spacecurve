@@ -6,7 +6,7 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 
 use crate::{
     selection::SelectedCurve,
-    snake::{fill_snake_segments, is_adjacent_2d, snake_body_indices},
+    snake::{fill_snake_segments, half_segment_end, is_adjacent_2d, snake_body_indices},
     theme::{self, curve_glow_color, curve_glow_color_alpha},
 };
 
@@ -249,24 +249,11 @@ pub(crate) fn draw_main_curve_segments(
         let has_adjacent_next =
             i < curve_points.len() - 1 && is_adjacent_2d(&curve_points[i], &curve_points[i + 1]);
         if !has_adjacent_prev && !has_adjacent_next {
-            let current_pos = screen_points[i];
-            let segment_end = if i == curve_points.len() - 1 && i > 0 {
-                let prev_pos = screen_points[i - 1];
-                egui::Pos2 {
-                    x: current_pos.x + (current_pos.x - prev_pos.x) * 0.5,
-                    y: current_pos.y + (current_pos.y - prev_pos.y) * 0.5,
-                }
-            } else if i < curve_points.len() - 1 {
-                let next_pos = screen_points[i + 1];
-                egui::Pos2 {
-                    x: current_pos.x + (next_pos.x - current_pos.x) * 0.5,
-                    y: current_pos.y + (next_pos.y - current_pos.y) * 0.5,
-                }
-            } else {
+            let Some(segment_end) = half_segment_end(screen_points, i) else {
                 continue;
             };
             painter.line_segment(
-                [current_pos, segment_end],
+                [screen_points[i], segment_end],
                 Stroke::new(line_width, line_color),
             );
         }
