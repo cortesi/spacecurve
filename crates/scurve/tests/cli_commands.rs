@@ -285,6 +285,19 @@ fn list_curves_prints_expected_entries() {
 }
 
 #[test]
+fn vis_rounds_width_up_to_a_supported_side() {
+    let td = tempdir().expect("tmp");
+    let input = td.path().join("data.bin");
+    write_bytes(&input, &[0x00, 0x80, 0xff]);
+    let output = td.path().join("rounded.png");
+
+    let result = run_vis(&input, &output, 100, "hilbert").success();
+    let stderr = String::from_utf8_lossy(&result.get_output().stderr);
+    assert!(stderr.contains("using 128"), "warning is missing: {stderr}");
+    assert_eq!(read_image(&output).width(), 128);
+}
+
+#[test]
 fn vis_accepts_long_flags() {
     let td = tempdir().expect("tmp");
     let input = td.path().join("data.bin");

@@ -76,7 +76,8 @@ pub fn snake(options: SnakeOptions<'_>) -> anyhow::Result<u32>;
 
 /// Visualize a file by mapping each byte through a space‑filling curve.
 ///
-/// The returned image is square with the requested `width`.
+/// The returned image is square. Its width is the smallest side at least
+/// `width` that the pattern supports.
 pub fn vis(input: &Path, width: u32, pattern_name: &str) -> anyhow::Result<RgbaImage>;
 
 pub mod accretion {

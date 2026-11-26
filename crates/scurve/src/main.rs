@@ -384,7 +384,11 @@ enum Commands {
         /// Optional pattern name (defaults to `hilbert`).
         pattern: Option<String>,
 
-        #[arg(short = 'w', long = "width", help = "Image width")]
+        #[arg(
+            short = 'w',
+            long = "width",
+            help = "Image width; rounds up to a side the pattern supports"
+        )]
         /// Output image width/height in pixels.
         width: Option<u32>,
 
@@ -619,6 +623,7 @@ fn handle_vis(
     let width = width.unwrap_or(256);
     let pattern_name = pattern.unwrap_or("hilbert");
     let image = cmd::vis(input, width, pattern_name)?;
+    warn_if_adjusted(width, pattern_name, image.width());
     deliver_image(image, output, &format!("vis: {pattern_name}"))
 }
 
@@ -632,7 +637,7 @@ const DEFAULT_CURVE_DIMENSION: u32 = 16;
 fn warn_if_adjusted(requested: u32, pattern: &str, side: u32) {
     if side != requested {
         eprintln!(
-            "Requested curve dimension {requested} is not valid for pattern '{pattern}'; using {side} instead."
+            "Requested side length {requested} is not valid for pattern '{pattern}'; using {side} instead."
         );
     }
 }

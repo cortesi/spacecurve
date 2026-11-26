@@ -97,7 +97,7 @@ Accretion currently has a 3D-only library API and is separate from the standard
 ### Options
 
 - `-p, --pattern`: Space-filling curve pattern (hilbert, zorder, etc.)
-- `-w, --width` (vis): Output image width/height for `vis`
+- `-w, --width` (vis): Output image width/height for `vis`, rounded up to a side the pattern supports
 - `-s, --size` (map): Square output size for `map`
 - `-w, --line-width` (map): Line width in pixels for `map`
 - `-d, --dimension`: Side length of the curve grid (renders `dimension×dimension` points)
@@ -109,8 +109,9 @@ Accretion currently has a 3D-only library API and is separate from the standard
 - `--json` (evals): Emit machine-readable JSON output
 - Omit the final `output` path on `map`, `vis`, or `allrgb` to open a native egui preview window
 
-Map dimensions are rounded up to the nearest valid size for the selected curve (e.g., a Hilbert
-curve requested with `-d 3` renders using `-d 4` and prints a warning).
+Map and snake dimensions, and `vis` widths, are rounded up to the nearest valid size for the
+selected curve (e.g., a Hilbert curve requested with `-d 3` renders using `-d 4` and prints a
+warning).
 
 ### Available Curve Types
 

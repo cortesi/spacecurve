@@ -48,7 +48,8 @@ fn mmap_readonly(file: &File) -> Result<memmap2::Mmap> {
 
 /// Visualize a file by mapping each byte through a space‑filling curve.
 ///
-/// The returned image is square with the requested `width`.
+/// The returned image is square. Its width is the smallest side at least
+/// `width` that the pattern supports.
 pub fn vis(input: &Path, width: u32, pattern_name: &str) -> Result<image::RgbaImage> {
     let file = File::open(input)?;
     let mmap = mmap_readonly(&file)?;
@@ -57,6 +58,7 @@ pub fn vis(input: &Path, width: u32, pattern_name: &str) -> Result<image::RgbaIm
         bail!("input file is empty");
     }
 
+    let width = resolve_curve_dimension(pattern_name, width)?;
     let pattern = curve_from_name(pattern_name, 2, width)?;
 
     let mut imgbuf = image::ImageBuffer::new(width, width);
