@@ -100,19 +100,24 @@ fn section_header(ui: &mut egui::Ui, title: &str) {
     );
 }
 
-/// Slider row with aligned label and themed slider control.
-fn slider_row(ui: &mut egui::Ui, label: &str, slider: Slider<'_>) -> Response {
+/// Fixed-width label cell that aligns the sliders of a settings panel.
+fn slider_label(ui: &mut egui::Ui, label: &str) {
     const LABEL_WIDTH: f32 = 74.0;
 
+    ui.add_sized(
+        [LABEL_WIDTH, 0.0],
+        egui::Label::new(
+            egui::RichText::new(label)
+                .color(theme::TEXT_BODY)
+                .size(theme::font_size::LABEL),
+        ),
+    );
+}
+
+/// Slider row with aligned label and themed slider control.
+fn slider_row(ui: &mut egui::Ui, label: &str, slider: Slider<'_>) -> Response {
     ui.horizontal(|ui| {
-        ui.add_sized(
-            [LABEL_WIDTH, 0.0],
-            egui::Label::new(
-                egui::RichText::new(label)
-                    .color(theme::TEXT_BODY)
-                    .size(theme::font_size::LABEL),
-            ),
-        );
+        slider_label(ui, label);
         ui.add_space(theme::spacing::SMALL);
         themed_slider(ui, slider)
     })
@@ -126,18 +131,10 @@ fn slider_row_with_value(
     slider: Slider<'_>,
     value: impl Into<String>,
 ) -> Response {
-    const LABEL_WIDTH: f32 = 74.0;
     const VALUE_WIDTH: f32 = 80.0;
 
     ui.horizontal(|ui| {
-        ui.add_sized(
-            [LABEL_WIDTH, 0.0],
-            egui::Label::new(
-                egui::RichText::new(label)
-                    .color(theme::TEXT_BODY)
-                    .size(theme::font_size::LABEL),
-            ),
-        );
+        slider_label(ui, label);
 
         let slider_width = (ui.available_width() - VALUE_WIDTH - theme::spacing::SMALL).max(80.0);
         let response = ui.add_sized([slider_width, 0.0], slider.show_value(false));
