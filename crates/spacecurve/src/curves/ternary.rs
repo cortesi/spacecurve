@@ -91,36 +91,41 @@ pub(super) fn grid_spec<C: Coord, I: Index>(
     size: C,
     name: &str,
 ) -> error::Result<GridSpec<C, I>> {
+    Ok(grid_layout(dimension, size, name)?.0)
+}
+
+/// Validate a power-of-three grid and derive its ternary order and the number
+/// of children per cube (one for a singleton grid).
+pub(super) fn grid_layout<C: Coord, I: Index>(
+    dimension: u32,
+    size: C,
+    name: &str,
+) -> error::Result<(GridSpec<C, I>, u32, I)> {
     let spec = GridSpec::new(dimension, size)?;
     let three = C::from(3).expect("three fits coordinate type");
     let mut remaining = size;
+    let mut order = 0;
     while remaining > C::one() && (remaining % three).is_zero() {
         remaining = remaining / three;
+        order += 1;
     }
     if remaining != C::one() {
         return Err(Error::Size(format!("{name} size must be a power of three")));
     }
-    Ok(spec)
+    let radix = if order == 0 {
+        I::one()
+    } else {
+        ops::checked_pow(I::from(3).expect("three fits index type"), dimension)
+            .expect("child count fits validated curve length")
+    };
+    Ok((spec, order, radix))
 }
 
 impl<C: Coord, I: Index> Ternary<C, I> {
     /// Construct a `size^dimension` curve, with `size = 3^order`, including
     /// one.
     pub(super) fn from_dimensions(dimension: u32, size: C, rule: Rule) -> error::Result<Self> {
-        let spec = grid_spec(dimension, size, rule.name())?;
-        let three = C::from(3).expect("three fits coordinate type");
-        let mut remaining = size;
-        let mut order = 0;
-        while remaining > C::one() {
-            remaining = remaining / three;
-            order += 1;
-        }
-        let radix = if order == 0 {
-            I::one()
-        } else {
-            ops::checked_pow(I::from(3).expect("three fits index type"), dimension)
-                .expect("child count fits validated curve length")
-        };
+        let (spec, order, radix) = grid_layout(dimension, size, rule.name())?;
         Ok(Self {
             spec,
             order,

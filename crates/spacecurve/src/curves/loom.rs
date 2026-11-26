@@ -7,10 +7,10 @@
 
 use smallvec::{SmallVec, smallvec};
 
+use super::ternary;
 use crate::{
     SpaceCurve, error,
     error::Error,
-    ops,
     point::Point,
     spec::GridSpec,
     types::{Coord, Index},
@@ -37,37 +37,13 @@ pub(crate) fn grid_spec<C: Coord, I: Index>(
     dimension: u32,
     size: C,
 ) -> error::Result<GridSpec<C, I>> {
-    let spec = GridSpec::new(dimension, size)?;
-    let three = C::from(3).expect("three fits coordinate type");
-    let mut remaining = size;
-    while remaining > C::one() && (remaining % three).is_zero() {
-        remaining = remaining / three;
-    }
-    if remaining != C::one() {
-        return Err(Error::Size(
-            "Loom size must be a power of three".to_string(),
-        ));
-    }
-    Ok(spec)
+    ternary::grid_spec(dimension, size, "Loom")
 }
 
 impl<C: Coord, I: Index> Loom<C, I> {
     /// Construct a curve on a `size^dimension` grid, with `size = 3^order`.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
-        let spec = grid_spec(dimension, size)?;
-        let three = C::from(3).expect("three fits coordinate type");
-        let mut remaining = size;
-        let mut order = 0;
-        while remaining > C::one() {
-            remaining = remaining / three;
-            order += 1;
-        }
-        let radix = if order == 0 {
-            I::one()
-        } else {
-            ops::checked_pow(I::from(3).expect("three fits index type"), dimension)
-                .expect("child count fits validated curve length")
-        };
+        let (spec, order, radix) = ternary::grid_layout(dimension, size, "Loom")?;
         Ok(Self { spec, order, radix })
     }
 
