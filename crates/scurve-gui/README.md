@@ -115,7 +115,7 @@ The crate supports multiple build targets:
 
 - **Native executable**: `scurve` - Full CLI with GUI support
 - **Web application**: `scurve-web` - GUI-only for browser deployment
-- **Library**: Available as both cdylib and rlib for integration
+- **Library**: Rust library used by the `scurve` CLI
 
 ## Requirements
 

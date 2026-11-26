@@ -13,18 +13,12 @@ categories.workspace = true
 [lints]
 workspace = true
 
-# Enable building as both executable and library for web compilation
 [lib]
 doctest = false
-crate-type = ["cdylib", "rlib"]
 
-# Web binary target only
+# Web entry point; the native build compiles it to an empty main.
 [[bin]]
 name = "scurve-web"
-path = "src/web.rs"
-
-[[example]]
-name = "web_build"
 path = "src/web.rs"
 
 [features]
@@ -45,8 +39,6 @@ eguidev_runtime = { path = "../../../eguidev/crates/eguidev_runtime", optional =
 eguidev = { path = "../../../eguidev/crates/eguidev" }
 serde_json = "1.0"
 web-time = "1.1"
-
-# (Bevy removed; using egui/eframe)
 
 # Web-specific dependencies
 [target.'cfg(target_arch = "wasm32")'.dependencies]
