@@ -24,14 +24,11 @@ use crate::{
 // d: Dimension
 // n: Order (Precision)
 
-// Standard Binary Reflected Grey Code (BRGC).
-/// Binary Reflected Gray Code (BRGC) of `val` with bit-width `d`.
+/// Binary Reflected Gray Code (BRGC) of the low `d` bits of `val`.
+///
+/// Assumes `d < I::BITS`, which the constructor enforces.
 fn grey<I: Index>(d: u32, val: I) -> I {
-    // Masking ensures we only consider 'd' bits.
-    // Assumes d < Index::BITS, enforced by HCurve constructor.
-    let mask = bitmask::<I>(d);
-    let val2 = val & mask;
-    val2 ^ (val2 >> 1)
+    ops::graycode(val & bitmask::<I>(d))
 }
 
 // Corrected parity function (sum of bits mod 2).
