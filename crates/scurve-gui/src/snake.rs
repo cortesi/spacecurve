@@ -98,6 +98,28 @@ pub fn snake_mask_contains(mask: &[bool], idx: usize) -> bool {
     mask.get(idx).copied().unwrap_or(false)
 }
 
+/// Segment and fraction of a snake endpoint at curve position `pos` on an
+/// `n`-point curve. Partway along a long jump that the snake hides, the
+/// endpoint snaps to the end of the jump. `adjacent(a, b)` reports whether
+/// points `a` and `b` are grid neighbours.
+pub(crate) fn snake_endpoint(
+    pos: f32,
+    n: usize,
+    show_long_jumps: bool,
+    adjacent: impl Fn(usize, usize) -> bool,
+) -> (usize, f32) {
+    let segment = pos.floor() as usize % n;
+    let next = (segment + 1) % n;
+    let frac = pos.fract();
+    if frac <= 0.0 {
+        (segment, 0.0)
+    } else if !show_long_jumps && !adjacent(segment, next) {
+        (next, 0.0)
+    } else {
+        (segment, frac)
+    }
+}
+
 /// End of the half-segment that marks an isolated node at `i`: halfway to the
 /// next point, or, for the last point, half a step past it away from the
 /// previous one. A single-point curve has none.
@@ -135,7 +157,7 @@ pub(crate) fn snake_body_indices(
 
 #[cfg(test)]
 mod tests {
-    use super::{half_segment_end, snake_body_indices};
+    use super::{half_segment_end, snake_body_indices, snake_endpoint};
 
     #[test]
     fn body_indices_start_after_a_fractional_tail_and_wrap() {
@@ -153,5 +175,15 @@ mod tests {
         assert_eq!(half_segment_end(&points, 1), Some(p(3.0, 1.0)));
         assert_eq!(half_segment_end(&points, 2), Some(p(5.0, 3.0)));
         assert_eq!(half_segment_end(&points[..1], 0), None);
+    }
+
+    #[test]
+    fn endpoints_interpolate_or_snap_past_hidden_long_jumps() {
+        let jump_after_two = |a: usize, _b: usize| a != 2;
+        assert_eq!(snake_endpoint(1.0, 4, false, jump_after_two), (1, 0.0));
+        assert_eq!(snake_endpoint(1.25, 4, false, jump_after_two), (1, 0.25));
+        assert_eq!(snake_endpoint(2.5, 4, false, jump_after_two), (3, 0.0));
+        assert_eq!(snake_endpoint(2.5, 4, true, jump_after_two), (2, 0.5));
+        assert_eq!(snake_endpoint(3.5, 4, false, jump_after_two), (3, 0.5));
     }
 }

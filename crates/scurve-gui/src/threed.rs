@@ -8,7 +8,7 @@ use super::AppState;
 use crate::{
     selection::Selected3DCurve,
     snake::{
-        fill_snake_segments, half_segment_end, is_adjacent_3d, snake_body_indices,
+        fill_snake_segments, half_segment_end, is_adjacent_3d, snake_body_indices, snake_endpoint,
         snake_mask_contains, snake_membership_mask,
     },
     theme::{
@@ -325,95 +325,24 @@ fn draw_projected_curve(
             &original_curve_points[0],
         );
 
-        // Calculate interpolated tail position
-        // When we snap for a long jump, we update both segment and frac to the
-        // snapped position
-        let tail_pos = snake_offset % curve_len;
-        let raw_tail_segment = tail_pos.floor() as usize % original_curve_points.len();
-        let raw_tail_frac = tail_pos.fract();
-        let tail_next = (raw_tail_segment + 1) % original_curve_points.len();
-        let tail_adjacent = is_adjacent_3d(
-            &original_curve_points[raw_tail_segment],
-            &original_curve_points[tail_next],
-        );
-
-        // Effective tail position: either interpolated or snapped to next point
-        // When PARTWAY through a long jump with snake_long_jumps=false, skip to
-        // the end (If exactly at a point, don't snap - the body
-        // naturally starts there)
-        let (tail_segment, tail_frac, tail_screen, tail_depth) =
-            if raw_tail_frac > 0.0 && !tail_adjacent && !shared_settings.snake_long_jumps {
-                // Long jump with snake_long_jumps=false: snap to END of segment
-                (
-                    tail_next,
-                    0.0,
-                    render_cache.cache_3d_screen[tail_next],
-                    render_cache.cache_3d_points[tail_next][2],
-                )
-            } else if raw_tail_frac > 0.0 {
-                // Smooth interpolation
-                let p1 = render_cache.cache_3d_screen[raw_tail_segment];
-                let p2 = render_cache.cache_3d_screen[tail_next];
-                let d1 = render_cache.cache_3d_points[raw_tail_segment][2];
-                let d2 = render_cache.cache_3d_points[tail_next][2];
-                let interp = egui::pos2(
-                    p1.x + (p2.x - p1.x) * raw_tail_frac,
-                    p1.y + (p2.y - p1.y) * raw_tail_frac,
-                );
-                let depth_interp = d1 + (d2 - d1) * raw_tail_frac;
-                (raw_tail_segment, raw_tail_frac, interp, depth_interp)
-            } else {
-                (
-                    raw_tail_segment,
-                    0.0,
-                    render_cache.cache_3d_screen[raw_tail_segment],
-                    render_cache.cache_3d_points[raw_tail_segment][2],
-                )
-            };
-
-        // Calculate interpolated head position
-        let head_pos = (snake_offset + snake_len) % curve_len;
-        let raw_head_segment = head_pos.floor() as usize % original_curve_points.len();
-        let raw_head_frac = head_pos.fract();
-        let head_next = (raw_head_segment + 1) % original_curve_points.len();
-        let head_adjacent = is_adjacent_3d(
-            &original_curve_points[raw_head_segment],
-            &original_curve_points[head_next],
-        );
-
-        // Effective head position: either interpolated or snapped to next point
-        // When PARTWAY through a long jump with snake_long_jumps=false, skip to
-        // the end (If exactly at a point, don't snap - the body
-        // naturally ends there)
+        // Each endpoint interpolates screen position and depth along its
+        // segment, or sits on the far end of a hidden long jump.
+        let n = original_curve_points.len();
+        let screen = &render_cache.cache_3d_screen;
+        let points = &render_cache.cache_3d_points;
+        let endpoint = |pos: f32| {
+            let (segment, frac) =
+                snake_endpoint(pos, n, shared_settings.snake_long_jumps, |a, b| {
+                    is_adjacent_3d(&original_curve_points[a], &original_curve_points[b])
+                });
+            let next = (segment + 1) % n;
+            let at = screen[segment] + (screen[next] - screen[segment]) * frac;
+            let depth = points[segment][2] + (points[next][2] - points[segment][2]) * frac;
+            (segment, frac, at, depth)
+        };
+        let (tail_segment, tail_frac, tail_screen, tail_depth) = endpoint(snake_offset % curve_len);
         let (head_segment, head_frac, head_screen, head_depth) =
-            if raw_head_frac > 0.0 && !head_adjacent && !shared_settings.snake_long_jumps {
-                // Long jump with snake_long_jumps=false: snap to END of segment
-                (
-                    head_next,
-                    0.0,
-                    render_cache.cache_3d_screen[head_next],
-                    render_cache.cache_3d_points[head_next][2],
-                )
-            } else if raw_head_frac > 0.0 {
-                // Smooth interpolation
-                let p1 = render_cache.cache_3d_screen[raw_head_segment];
-                let p2 = render_cache.cache_3d_screen[head_next];
-                let d1 = render_cache.cache_3d_points[raw_head_segment][2];
-                let d2 = render_cache.cache_3d_points[head_next][2];
-                let interp = egui::pos2(
-                    p1.x + (p2.x - p1.x) * raw_head_frac,
-                    p1.y + (p2.y - p1.y) * raw_head_frac,
-                );
-                let depth_interp = d1 + (d2 - d1) * raw_head_frac;
-                (raw_head_segment, raw_head_frac, interp, depth_interp)
-            } else {
-                (
-                    raw_head_segment,
-                    0.0,
-                    render_cache.cache_3d_screen[raw_head_segment],
-                    render_cache.cache_3d_points[raw_head_segment][2],
-                )
-            };
+            endpoint((snake_offset + snake_len) % curve_len);
 
         let Ok(curve_length) = u64::try_from(original_curve_points.len()) else {
             return;
