@@ -1,11 +1,9 @@
 //! GUI application for exploring space‑filling curves using egui/eframe.
 
-#[cfg(all(not(target_arch = "wasm32"), not(feature = "devtools")))]
-use std::io::{Error, ErrorKind};
 use std::{
     fs::File,
     io::BufWriter,
-    path::PathBuf,
+    path::{Path, PathBuf},
     result::Result as StdResult,
     sync::{Arc, Mutex},
 };
@@ -917,7 +915,7 @@ impl eframe::App for ScurveApp {
 }
 
 /// Persist an egui `ColorImage` to disk as a PNG file.
-fn save_color_image(path: &PathBuf, image: &egui::ColorImage) -> anyhow::Result<()> {
+fn save_color_image(path: &Path, image: &egui::ColorImage) -> anyhow::Result<()> {
     use png::{BitDepth, ColorType, Encoder};
 
     let file = File::create(path)?;
@@ -969,12 +967,10 @@ pub fn gui_with_options(options: GuiOptions) -> Result<()> {
         ..Default::default()
     };
 
-    let options_clone = options;
-
     eframe::run_native(
         &format!("{APP_NAME} gui"),
         native_options,
-        Box::new(move |cc| Ok(Box::new(ScurveApp::with_options(cc, options_clone)))),
+        Box::new(move |cc| Ok(Box::new(ScurveApp::with_options(cc, options)))),
     )
     .map_err(|e| anyhow::anyhow!(e.to_string()))?;
 
@@ -986,11 +982,7 @@ pub fn gui_with_options(options: GuiOptions) -> Result<()> {
 fn validate_gui_options(options: &GuiOptions) -> Result<()> {
     #[cfg(not(feature = "devtools"))]
     if options.enable_mcp {
-        return Err(Error::new(
-            ErrorKind::InvalidInput,
-            "--dev-mcp requires building scurve with --features devtools",
-        )
-        .into());
+        anyhow::bail!("--dev-mcp requires building scurve with --features devtools");
     }
 
     let _ = options;
