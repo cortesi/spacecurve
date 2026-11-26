@@ -415,7 +415,7 @@ enum Commands {
         dev_mcp: bool,
     },
 
-    #[command(about = "Take a screenshot of the GUI (requires --features screenshot)")]
+    #[command(about = "Take a screenshot of the GUI")]
     /// Capture a screenshot of a specific GUI pane.
     Screenshot {
         #[arg(
@@ -727,8 +727,7 @@ fn handle_gui(dev: bool, dev_mcp: bool) {
     );
 }
 
-#[cfg(feature = "screenshot")]
-/// Handle the `screenshot` subcommand when the feature is enabled.
+/// Handle the `screenshot` subcommand.
 fn handle_screenshot(pane: ScreenshotPane, output: PathBuf) {
     use scurve_gui::{ScreenshotConfig, ScreenshotTarget};
 
@@ -750,13 +749,6 @@ fn handle_screenshot(pane: ScreenshotPane, output: PathBuf) {
         scurve_gui::gui_with_screenshot(Some(config)),
         "Screenshot saved!",
     );
-}
-
-#[cfg(not(feature = "screenshot"))]
-/// Handle the `screenshot` subcommand when the feature is disabled.
-fn handle_screenshot(_pane: ScreenshotPane, _output: PathBuf) {
-    eprintln!("Screenshot feature not enabled. Rebuild with: cargo build --features screenshot",);
-    process::exit(1);
 }
 
 /// Handle the `list-curves` subcommand.

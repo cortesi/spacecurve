@@ -33,9 +33,8 @@ through its package manager.
 - Web GUI: append `?dev=1` (or `?experimental=1`) to the served page URL to show them.
 
 ## GUI Screenshots
-- Build with feature: `cargo build --package scurve --features screenshot`
 - Panes: `atlas`, `2d`, `3d`, `about`, `settings`, `settings-3d` (3D settings shows spin speed).
-- Capture: `cargo run --package scurve --features screenshot -- screenshot -p <pane> /tmp/out.png`
+- Capture: `cargo run --package scurve -- screenshot -p <pane> /tmp/out.png`
 - Behavior: waits one extra frame so overlays (About, settings) render; single-frame capture then exit.
 
 Handy for styling checks: run the command above and view the PNG (e.g., with the Read tool).

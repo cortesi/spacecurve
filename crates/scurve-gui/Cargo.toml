@@ -23,8 +23,6 @@ path = "src/web.rs"
 
 [features]
 default = []
-# Enable screenshot mode - app will save a screenshot and exit
-__screenshot = ["eframe/__screenshot"]
 devtools = ["dep:eguidev_runtime"]
 
 [dependencies]
