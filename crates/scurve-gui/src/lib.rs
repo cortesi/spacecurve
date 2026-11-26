@@ -990,11 +990,8 @@ pub fn gui() -> Result<()> {
 
 /// Launch the native GUI application with optional screenshot configuration.
 ///
-/// When `screenshot_config` is provided, the app will:
-/// 1. Set the `EFRAME_SCREENSHOT_TO` environment variable
-/// 2. Initialize the UI to show the requested target
-/// 3. Render one frame and save the screenshot
-/// 4. Exit automatically (when compiled with `__screenshot` feature)
+/// When `screenshot_config` is provided, the app opens on the requested
+/// target with animation paused, saves one rendered frame as a PNG, and exits.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn gui_with_screenshot(screenshot_config: Option<ScreenshotConfig>) -> Result<()> {
     gui_with_options(GuiOptions {

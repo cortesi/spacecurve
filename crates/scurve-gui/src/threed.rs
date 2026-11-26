@@ -353,17 +353,6 @@ fn draw_projected_curve(
             shared_settings.snake_length,
             curve_length,
         );
-        let snake_segments = &render_cache.snake_segments_3d;
-
-        let snake_mask: &[bool] = if shared_settings.snake_long_jumps {
-            &[]
-        } else {
-            snake_membership_mask(
-                snake_segments,
-                render_cache.cache_3d_screen.len(),
-                &mut render_cache.snake_mask_3d,
-            )
-        };
         let draws = collect_snake_draws(
             &render_cache.cache_3d_screen,
             &render_cache.cache_3d_points,
@@ -383,12 +372,17 @@ fn draw_projected_curve(
         draw_snake_draws(painter, &draws, &mut render_cache.cache_bins);
 
         if !shared_settings.snake_long_jumps {
+            let snake_mask = snake_membership_mask(
+                &render_cache.snake_segments_3d,
+                n,
+                &mut render_cache.snake_mask_3d,
+            );
             draw_isolated_snake_points(
                 painter,
                 original_curve_points,
                 &render_cache.cache_3d_screen,
                 &render_cache.cache_3d_points,
-                snake_segments,
+                &render_cache.snake_segments_3d,
                 snake_mask,
             );
         }
@@ -709,7 +703,7 @@ fn collect_snake_draws(
     draws
 }
 
-/// Render snake primitives with proper cap handling using depth binning.
+/// Render snake primitives using depth binning.
 ///
 /// Similar to `draw_curve_segments`, this batches the snake segments into
 /// meshes to minimize draw calls. Continuous polyline paths (length >= 3) are

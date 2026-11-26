@@ -59,7 +59,7 @@ pub fn run<C: Coord, I: Index>(
     let stretches = collect_stretches(curve, params)?;
     // One value per entry of METRIC_DEFS, in the same order.
     let values = if stretches.is_empty() {
-        [f64::NAN; 8]
+        [f64::NAN; METRIC_DEFS.len()]
     } else {
         let sorted = metrics::sorted_f64(&stretches);
         let quantile = |probability| metrics::quantile_r7(&sorted, probability);
