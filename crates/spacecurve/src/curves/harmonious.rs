@@ -11,7 +11,7 @@ use std::mem;
 use smallvec::{SmallVec, smallvec};
 
 use crate::{
-    SpaceCurve, error,
+    SpaceCurve, error, ops,
     point::Point,
     spec::GridSpec,
     types::{Coord, Index},
@@ -100,7 +100,7 @@ impl Frame {
     /// Compose the published child transformation with the current frame.
     fn descend<I: Index>(&mut self, rank: I) {
         let low_bit = !(rank & I::one()).is_zero();
-        let gray = rank ^ (rank >> 1usize);
+        let gray = ops::graycode(rank);
         self.next.clear();
         // Start with descending axes, then stably move axes whose rank bit
         // equals the low bit to the front. The permutation maps each new
@@ -161,7 +161,7 @@ impl<C: Coord, I: Index> SpaceCurve for HarmoniousHilbert<C, I> {
             if frame.backwards {
                 rank = rank ^ self.child_mask;
             }
-            let gray = rank ^ (rank >> 1usize);
+            let gray = ops::graycode(rank);
             let side = C::one() << level as usize;
             for (local, axis) in frame.axes.iter().enumerate() {
                 let bit = !((gray >> local) & I::one()).is_zero();
