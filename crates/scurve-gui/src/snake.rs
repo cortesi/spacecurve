@@ -88,22 +88,16 @@ pub fn snake_mask_contains(mask: &[bool], idx: usize) -> bool {
 }
 
 /// Segment and fraction of a snake endpoint at curve position `pos` on an
-/// `n`-point curve. Partway along a long jump that the snake hides, the
-/// endpoint snaps to the end of the jump. `adjacent(a, b)` reports whether
-/// points `a` and `b` are grid neighbours.
-pub(crate) fn snake_endpoint(
-    pos: f32,
-    n: usize,
-    show_long_jumps: bool,
-    adjacent: impl Fn(usize, usize) -> bool,
-) -> (usize, f32) {
+/// `n`-point curve. Partway along an edge that the snake hides, the endpoint
+/// snaps to the end of the edge. `linked(i)` reports whether the edge from
+/// point `i` to point `(i + 1) % n` is drawn.
+pub(crate) fn snake_endpoint(pos: f32, n: usize, linked: impl Fn(usize) -> bool) -> (usize, f32) {
     let segment = pos.floor() as usize % n;
-    let next = (segment + 1) % n;
     let frac = pos.fract();
     if frac <= 0.0 {
         (segment, 0.0)
-    } else if !show_long_jumps && !adjacent(segment, next) {
-        (next, 0.0)
+    } else if !linked(segment) {
+        ((segment + 1) % n, 0.0)
     } else {
         (segment, frac)
     }
@@ -138,10 +132,66 @@ pub(crate) fn draw_head_marker(painter: &egui::Painter, pos: egui::Pos2, brightn
     );
 }
 
+/// One end of the snake: the segment it lies on, the fraction along that
+/// segment, and its interpolated payload, such as a screen position.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SnakeEnd<P> {
+    /// Index of the curve point at the start of the segment.
+    pub segment: usize,
+    /// Fraction along the segment, in `[0, 1)`.
+    pub frac: f32,
+    /// Payload interpolated at the end.
+    pub at: P,
+}
+
+/// Split the snake from `tail` to `head` on an `n`-point curve into runs of
+/// payloads that each draw as one line.
+///
+/// `point(i)` gives the payload of curve point `i`, and `linked(i)` reports
+/// whether the edge from point `i` to point `(i + 1) % n` is drawn. A run
+/// breaks at each undrawn edge, and runs shorter than two points are dropped.
+pub(crate) fn snake_runs<P: Copy>(
+    n: usize,
+    tail: SnakeEnd<P>,
+    head: SnakeEnd<P>,
+    point: impl Fn(usize) -> P,
+    linked: impl Fn(usize) -> bool,
+) -> Vec<Vec<P>> {
+    let mut runs = Vec::new();
+    if n < 2 {
+        return runs;
+    }
+    let mut run = Vec::new();
+    let mut flush = |run: &mut Vec<P>| {
+        if run.len() >= 2 {
+            runs.push(run.clone());
+        }
+        run.clear();
+    };
+    // A fractional tail starts on its segment; the body begins after it.
+    let mut prev = (tail.frac > 0.0).then_some(tail.segment);
+    if prev.is_some_and(&linked) {
+        run.push(tail.at);
+    }
+    for i in snake_body_indices(tail.segment, tail.frac, head.segment, n) {
+        if !prev.is_some_and(&linked) {
+            flush(&mut run);
+        }
+        run.push(point(i));
+        prev = Some(i);
+    }
+    // A fractional head extends the run only along a drawn edge.
+    if head.frac > 0.0 && linked(head.segment) {
+        run.push(head.at);
+    }
+    flush(&mut run);
+    runs
+}
+
 /// Integer point indices covered by the snake body: from the first point at
 /// or after the tail through `head_segment`, wrapping past the end of an
 /// `n`-point curve.
-pub(crate) fn snake_body_indices(
+fn snake_body_indices(
     tail_segment: usize,
     tail_frac: f32,
     head_segment: usize,
@@ -162,8 +212,42 @@ pub(crate) fn snake_body_indices(
 #[cfg(test)]
 mod tests {
     use super::{
-        fill_snake_segments, half_segment_end, snake_body_indices, snake_endpoint, snake_length,
+        SnakeEnd, fill_snake_segments, half_segment_end, snake_body_indices, snake_endpoint,
+        snake_length, snake_runs,
     };
+
+    /// Runs on an 8-point curve whose payload is the point index times ten,
+    /// with fractional ends at `tail` and `head`.
+    fn runs(tail: f32, head: f32, linked: impl Fn(usize) -> bool) -> Vec<Vec<f32>> {
+        let end = |pos: f32| SnakeEnd {
+            segment: pos.floor() as usize,
+            frac: pos.fract(),
+            at: pos * 10.0,
+        };
+        snake_runs(8, end(tail), end(head), |i| i as f32 * 10.0, linked)
+    }
+
+    #[test]
+    fn runs_follow_drawn_edges_and_break_at_hidden_ones() {
+        assert_eq!(
+            runs(1.5, 4.25, |_| true),
+            [vec![15.0, 20.0, 30.0, 40.0, 42.5]]
+        );
+        // A hidden edge from 2 to 3 splits the body.
+        assert_eq!(
+            runs(1.5, 4.25, |i| i != 2),
+            [vec![15.0, 20.0], vec![30.0, 40.0, 42.5]]
+        );
+        // Hidden tail and head segments drop the fractional ends.
+        assert_eq!(
+            runs(1.5, 4.25, |i| i != 1 && i != 4),
+            [vec![20.0, 30.0, 40.0]]
+        );
+        // A run of one point is not drawn.
+        assert!(runs(1.0, 1.25, |_| false).is_empty());
+        // The body wraps past the last point when the closing edge is drawn.
+        assert_eq!(runs(6.5, 0.5, |_| true), [vec![65.0, 70.0, 0.0, 5.0]]);
+    }
 
     #[test]
     fn snake_covers_a_rounded_share_of_the_curve_and_wraps() {
@@ -198,11 +282,11 @@ mod tests {
 
     #[test]
     fn endpoints_interpolate_or_snap_past_hidden_long_jumps() {
-        let jump_after_two = |a: usize, _b: usize| a != 2;
-        assert_eq!(snake_endpoint(1.0, 4, false, jump_after_two), (1, 0.0));
-        assert_eq!(snake_endpoint(1.25, 4, false, jump_after_two), (1, 0.25));
-        assert_eq!(snake_endpoint(2.5, 4, false, jump_after_two), (3, 0.0));
-        assert_eq!(snake_endpoint(2.5, 4, true, jump_after_two), (2, 0.5));
-        assert_eq!(snake_endpoint(3.5, 4, false, jump_after_two), (3, 0.5));
+        let jump_after_two = |a: usize| a != 2;
+        assert_eq!(snake_endpoint(1.0, 4, jump_after_two), (1, 0.0));
+        assert_eq!(snake_endpoint(1.25, 4, jump_after_two), (1, 0.25));
+        assert_eq!(snake_endpoint(2.5, 4, jump_after_two), (3, 0.0));
+        assert_eq!(snake_endpoint(2.5, 4, |_| true), (2, 0.5));
+        assert_eq!(snake_endpoint(3.5, 4, jump_after_two), (3, 0.5));
     }
 }

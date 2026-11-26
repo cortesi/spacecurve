@@ -7,8 +7,8 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 use crate::{
     selection::SelectedCurve,
     snake::{
-        draw_head_marker, half_segment_end, is_adjacent_2d, snake_body_indices, snake_endpoint,
-        snake_length,
+        SnakeEnd, draw_head_marker, half_segment_end, is_adjacent_2d, snake_endpoint, snake_length,
+        snake_runs,
     },
     theme,
 };
@@ -82,44 +82,36 @@ fn draw_2d_canvas(
             let curve_len = n as f32;
             let snake_len = snake_length(shared_settings.snake_length, n);
 
+            let linked = |i: usize| {
+                shared_settings.snake_long_jumps
+                    || is_adjacent_2d(&curve_points[i], &curve_points[(i + 1) % n])
+            };
             // Each endpoint interpolates along its segment, or sits on the
             // far end of a hidden long jump.
             let endpoint = |pos: f32| {
-                let (segment, frac) =
-                    snake_endpoint(pos, n, shared_settings.snake_long_jumps, |a, b| {
-                        is_adjacent_2d(&curve_points[a], &curve_points[b])
-                    });
+                let (segment, frac) = snake_endpoint(pos, n, linked);
                 let next = (segment + 1) % n;
-                let at =
-                    screen_points[segment] + (screen_points[next] - screen_points[segment]) * frac;
-                (segment, frac, at)
+                SnakeEnd {
+                    segment,
+                    frac,
+                    at: screen_points[segment]
+                        + (screen_points[next] - screen_points[segment]) * frac,
+                }
             };
-            let (tail_segment, tail_frac, tail_screen) = endpoint(snake_offset % curve_len);
-            let (head_segment, head_frac, head_screen) =
-                endpoint((snake_offset + snake_len as f32) % curve_len);
+            let tail = endpoint(snake_offset % curve_len);
+            let head = endpoint((snake_offset + snake_len as f32) % curve_len);
 
             let snake_color = theme::snake_color_with_brightness(1.0);
             let snake_width = line_width * theme::canvas_2d::SNAKE_WIDTH_MULTIPLIER;
             let snake_stroke = Stroke::new(snake_width, snake_color);
 
-            draw_snake_overlay(
-                &painter,
-                curve_points,
-                screen_points,
-                snake_stroke,
-                shared_settings.snake_long_jumps,
-                &mut render_cache.cache_2d_run,
-                tail_segment,
-                tail_frac,
-                tail_screen,
-                head_segment,
-                head_frac,
-                head_screen,
-            );
+            for run in snake_runs(n, tail, head, |i| screen_points[i], linked) {
+                painter.add(PathShape::line(run, snake_stroke));
+            }
 
             // Draw glowing head marker at the front of the snake, at full
             // brightness because 2D has no depth.
-            draw_head_marker(&painter, head_screen, 1.0);
+            draw_head_marker(&painter, head.at, 1.0);
         }
     }
 
@@ -198,115 +190,5 @@ pub(crate) fn draw_main_curve_segments(
             };
             painter.line_segment([screen_points[i], segment_end], stroke);
         }
-    }
-}
-
-/// Draw the animated snake overlay with smooth interpolation at tail and head.
-///
-/// The snake path is built from `tail_screen` to `head_screen`, including all
-/// intermediate integer points. This ensures smooth motion as the fractional
-/// parts of tail and head advance.
-#[allow(clippy::too_many_arguments, clippy::cognitive_complexity)]
-fn draw_snake_overlay(
-    painter: &egui::Painter,
-    curve_points: &[[u32; 2]],
-    screen_points: &[egui::Pos2],
-    snake_stroke: Stroke,
-    show_long_jumps: bool,
-    current_run: &mut Vec<egui::Pos2>,
-    tail_segment: usize,
-    tail_frac: f32,
-    tail_screen: egui::Pos2,
-    head_segment: usize,
-    head_frac: f32,
-    head_screen: egui::Pos2,
-) {
-    let n = curve_points.len();
-    if n < 2 {
-        return;
-    }
-
-    // The path goes: tail_screen -> integer body points -> head_screen.
-    let int_points = snake_body_indices(tail_segment, tail_frac, head_segment, n);
-
-    if show_long_jumps {
-        // Build single continuous path
-        let mut snake_path = Vec::with_capacity(int_points.len() + 2);
-
-        // Start with interpolated tail (if it's not exactly at an integer
-        // point)
-        if tail_frac > 0.0 {
-            snake_path.push(tail_screen);
-        }
-
-        // Add all integer points
-        for &i in &int_points {
-            snake_path.push(screen_points[i]);
-        }
-
-        // End with interpolated head (if it's not exactly at an integer point)
-        if head_frac > 0.0 {
-            snake_path.push(head_screen);
-        }
-
-        if snake_path.len() >= 2 {
-            painter.add(PathShape::line(snake_path, snake_stroke));
-        }
-        return;
-    }
-
-    // For show_long_jumps=false, build runs of adjacent segments
-    current_run.clear();
-
-    // Start the path
-    if tail_frac > 0.0 {
-        // Check if tail segment is adjacent (for interpolation decision)
-        let tail_next = (tail_segment + 1) % n;
-        let tail_adjacent = is_adjacent_2d(&curve_points[tail_segment], &curve_points[tail_next]);
-        if tail_adjacent {
-            current_run.push(tail_screen);
-        }
-        // If not adjacent, we'll start fresh at the first integer point
-    }
-
-    // Process all integer points
-    for (idx, &i) in int_points.iter().enumerate() {
-        let prev_i = if idx == 0 {
-            if tail_frac > 0.0 {
-                Some(tail_segment)
-            } else {
-                None
-            }
-        } else {
-            Some(int_points[idx - 1])
-        };
-
-        let is_adjacent_to_prev =
-            prev_i.is_some_and(|p| is_adjacent_2d(&curve_points[p], &curve_points[i]));
-
-        if !is_adjacent_to_prev && !current_run.is_empty() {
-            // End current run and start a new one
-            if current_run.len() >= 2 {
-                painter.add(PathShape::line(current_run.clone(), snake_stroke));
-            }
-            current_run.clear();
-        }
-
-        current_run.push(screen_points[i]);
-    }
-
-    // Finish with interpolated head
-    if head_frac > 0.0 {
-        let head_next = (head_segment + 1) % n;
-        let head_adjacent = is_adjacent_2d(&curve_points[head_segment], &curve_points[head_next]);
-        // A non-adjacent head ends the run at head_segment.
-        if head_adjacent && !current_run.is_empty() {
-            current_run.push(head_screen);
-        }
-    }
-
-    // Draw final run
-    if current_run.len() >= 2 {
-        painter.add(PathShape::line(current_run.clone(), snake_stroke));
     }
 }

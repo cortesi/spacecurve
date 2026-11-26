@@ -8,9 +8,8 @@ use super::AppState;
 use crate::{
     selection::Selected3DCurve,
     snake::{
-        draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_3d,
-        snake_body_indices, snake_endpoint, snake_length, snake_mask_contains,
-        snake_membership_mask,
+        SnakeEnd, draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_3d,
+        snake_endpoint, snake_length, snake_mask_contains, snake_membership_mask, snake_runs,
     },
     theme::{
         self, canvas_3d::CAP_SHORTEN_FACTOR, curve_color_opaque, isolated_point_brightness,
@@ -322,24 +321,30 @@ fn draw_projected_curve(
         let snake_len = snake_length(shared_settings.snake_length, n);
         let closing_adjacent =
             is_adjacent_3d(&original_curve_points[n - 1], &original_curve_points[0]);
+        let connected = &render_cache.cache_connected;
+        let linked = |i: usize| {
+            shared_settings.snake_long_jumps
+                || connected.get(i).copied().unwrap_or(closing_adjacent)
+        };
 
         // Each endpoint interpolates screen position and depth along its
         // segment, or sits on the far end of a hidden long jump.
         let screen = &render_cache.cache_3d_screen;
         let points = &render_cache.cache_3d_points;
         let endpoint = |pos: f32| {
-            let (segment, frac) =
-                snake_endpoint(pos, n, shared_settings.snake_long_jumps, |a, b| {
-                    is_adjacent_3d(&original_curve_points[a], &original_curve_points[b])
-                });
+            let (segment, frac) = snake_endpoint(pos, n, linked);
             let next = (segment + 1) % n;
-            let at = screen[segment] + (screen[next] - screen[segment]) * frac;
-            let depth = points[segment][2] + (points[next][2] - points[segment][2]) * frac;
-            (segment, frac, at, depth)
+            SnakeEnd {
+                segment,
+                frac,
+                at: (
+                    screen[segment] + (screen[next] - screen[segment]) * frac,
+                    points[segment][2] + (points[next][2] - points[segment][2]) * frac,
+                ),
+            }
         };
-        let (tail_segment, tail_frac, tail_screen, tail_depth) = endpoint(snake_offset % curve_len);
-        let (head_segment, head_frac, head_screen, head_depth) =
-            endpoint((snake_offset + snake_len as f32) % curve_len);
+        let tail = endpoint(snake_offset % curve_len);
+        let head = endpoint((snake_offset + snake_len as f32) % curve_len);
 
         fill_snake_segments(
             &mut render_cache.snake_segments_3d,
@@ -347,21 +352,7 @@ fn draw_projected_curve(
             snake_len,
             n,
         );
-        let draws = collect_snake_draws(
-            &render_cache.cache_3d_screen,
-            &render_cache.cache_3d_points,
-            &render_cache.cache_connected,
-            closing_adjacent,
-            shared_settings.snake_long_jumps,
-            tail_segment,
-            tail_frac,
-            tail_screen,
-            tail_depth,
-            head_segment,
-            head_frac,
-            head_screen,
-            head_depth,
-        );
+        let draws = collect_snake_draws(screen, points, tail, head, linked);
         // Sorted by depth binning inside draw_snake_draws
         draw_snake_draws(painter, &draws, &mut render_cache.cache_bins);
 
@@ -382,6 +373,7 @@ fn draw_projected_curve(
         }
 
         // Draw glowing head marker
+        let (head_screen, head_depth) = head.at;
         draw_head_marker(painter, head_screen, segment_brightness(head_depth));
     }
 
@@ -552,153 +544,30 @@ fn draw_curve_segments(
     }
 }
 
-/// Turn snake segments into depth‑sortable draw primitives with interpolated
-/// endpoints.
-///
-/// The snake path is built from `tail_screen` to `head_screen`, including all
-/// intermediate integer points. This ensures smooth motion as the fractional
-/// parts of tail and head advance. `closing_adjacent` describes the
-/// final-to-first edge separately from the linear `connected` array.
-#[allow(clippy::too_many_arguments)]
+/// Turn the snake between `tail` and `head` into depth-sortable draw
+/// primitives, one per run of drawn edges. Each end carries its interpolated
+/// screen position and depth, and `linked(i)` reports whether the edge from
+/// point `i` to the next one is drawn.
 fn collect_snake_draws(
     pts2d: &[egui::Pos2],
     pts3d: &[[f32; 3]],
-    connected: &[bool],
-    closing_adjacent: bool,
-    snake_long_jumps: bool,
-    tail_segment: usize,
-    tail_frac: f32,
-    tail_screen: egui::Pos2,
-    tail_depth: f32,
-    head_segment: usize,
-    head_frac: f32,
-    head_screen: egui::Pos2,
-    head_depth: f32,
+    tail: SnakeEnd<(egui::Pos2, f32)>,
+    head: SnakeEnd<(egui::Pos2, f32)>,
+    linked: impl Fn(usize) -> bool,
 ) -> Vec<SnakeDraw> {
-    let mut draws = Vec::new();
-    let n = pts2d.len();
-    if n < 2 {
-        return draws;
-    }
-
-    let int_points = snake_body_indices(tail_segment, tail_frac, head_segment, n);
-
-    if snake_long_jumps {
-        // Build a single continuous path including long jumps
-        let mut snake_pts: Vec<egui::Pos2> = Vec::with_capacity(int_points.len() + 2);
-        let mut snake_depths: Vec<f32> = Vec::with_capacity(int_points.len() + 2);
-
-        // Start with interpolated tail (if it's not exactly at an integer
-        // point)
-        if tail_frac > 0.0 {
-            snake_pts.push(tail_screen);
-            snake_depths.push(tail_depth);
-        }
-
-        // Add all integer points
-        for &i in &int_points {
-            snake_pts.push(pts2d[i]);
-            snake_depths.push(pts3d[i][2]);
-        }
-
-        // End with interpolated head (if it's not exactly at an integer point)
-        if head_frac > 0.0 {
-            snake_pts.push(head_screen);
-            snake_depths.push(head_depth);
-        }
-
-        if snake_pts.len() >= 2 {
-            let avg_depth: f32 = snake_depths.iter().sum::<f32>() / snake_depths.len() as f32;
-            let brightness = segment_brightness(avg_depth);
-            draws.push(SnakeDraw {
-                depth: avg_depth,
+    snake_runs(pts2d.len(), tail, head, |i| (pts2d[i], pts3d[i][2]), linked)
+        .into_iter()
+        .map(|run| {
+            let depth = run.iter().map(|&(_, depth)| depth).sum::<f32>() / run.len() as f32;
+            let brightness = segment_brightness(depth);
+            SnakeDraw {
+                depth,
                 width: segment_line_width(brightness),
                 color: snake_color_with_brightness(brightness),
-                points: snake_pts,
-            });
-        }
-
-        return draws;
-    }
-
-    // For snake_long_jumps=false, build runs of connected segments
-    let mut current_pts: Vec<egui::Pos2> = Vec::new();
-    let mut current_depths: Vec<f32> = Vec::new();
-    let segment_is_adjacent = |i| {
-        if i == n - 1 {
-            closing_adjacent
-        } else {
-            connected.get(i).copied().unwrap_or(false)
-        }
-    };
-
-    // Start the path
-    if tail_frac > 0.0 {
-        // Check if tail segment is adjacent (for interpolation decision)
-        let tail_adjacent = segment_is_adjacent(tail_segment);
-        if tail_adjacent {
-            current_pts.push(tail_screen);
-            current_depths.push(tail_depth);
-        }
-    }
-
-    // Process all integer points
-    for (idx, &i) in int_points.iter().enumerate() {
-        let prev_i = if idx == 0 {
-            if tail_frac > 0.0 {
-                Some(tail_segment)
-            } else {
-                None
+                points: run.into_iter().map(|(point, _)| point).collect(),
             }
-        } else {
-            Some(int_points[idx - 1])
-        };
-
-        let actually_adjacent = prev_i.is_some_and(|p| (p + 1) % n == i && segment_is_adjacent(p));
-
-        if !actually_adjacent && !current_pts.is_empty() {
-            // End current run and start a new one
-            if current_pts.len() >= 2 {
-                let avg_depth: f32 =
-                    current_depths.iter().sum::<f32>() / current_depths.len() as f32;
-                let brightness = segment_brightness(avg_depth);
-                draws.push(SnakeDraw {
-                    depth: avg_depth,
-                    width: segment_line_width(brightness),
-                    color: snake_color_with_brightness(brightness),
-                    points: current_pts.clone(),
-                });
-            }
-            current_pts.clear();
-            current_depths.clear();
-        }
-
-        current_pts.push(pts2d[i]);
-        current_depths.push(pts3d[i][2]);
-    }
-
-    // Finish with interpolated head
-    if head_frac > 0.0 {
-        let head_adjacent = segment_is_adjacent(head_segment);
-        if head_adjacent && !current_pts.is_empty() {
-            current_pts.push(head_screen);
-            current_depths.push(head_depth);
-        }
-    }
-
-    // Finalize last run
-    if current_pts.len() >= 2 {
-        let avg_depth: f32 = current_depths.iter().sum::<f32>() / current_depths.len() as f32;
-        let brightness = segment_brightness(avg_depth);
-        draws.push(SnakeDraw {
-            depth: avg_depth,
-            width: segment_line_width(brightness),
-            color: snake_color_with_brightness(brightness),
-            points: current_pts,
-        });
-    }
-
-    draws
+        })
+        .collect()
 }
 
 /// Render snake primitives using depth binning.
@@ -806,8 +675,8 @@ fn draw_half_segments(
 #[cfg(test)]
 mod tests {
     use super::{
-        collect_snake_draws, compute_connected, is_adjacent_3d, preview_scale, project_points,
-        theme,
+        SnakeEnd, collect_snake_draws, compute_connected, is_adjacent_3d, preview_scale,
+        project_points, theme,
     };
 
     fn snake_paths(original: &[[u32; 3]], tail: f32, head: f32) -> Vec<Vec<egui::Pos2>> {
@@ -825,29 +694,24 @@ mod tests {
 
         let endpoint = |position: f32| {
             let segment = position.floor() as usize;
-            let fraction = position.fract();
+            let frac = position.fract();
             let next = (segment + 1) % original.len();
-            let screen = points_2d[segment] + (points_2d[next] - points_2d[segment]) * fraction;
-            let depth =
-                points_3d[segment][2] + (points_3d[next][2] - points_3d[segment][2]) * fraction;
-            (segment, fraction, screen, depth)
+            SnakeEnd {
+                segment,
+                frac,
+                at: (
+                    points_2d[segment] + (points_2d[next] - points_2d[segment]) * frac,
+                    points_3d[segment][2] + (points_3d[next][2] - points_3d[segment][2]) * frac,
+                ),
+            }
         };
-        let (tail_segment, tail_frac, tail_screen, tail_depth) = endpoint(tail);
-        let (head_segment, head_frac, head_screen, head_depth) = endpoint(head);
+        let closing = is_adjacent_3d(&original[original.len() - 1], &original[0]);
         collect_snake_draws(
             &points_2d,
             &points_3d,
-            &connected,
-            is_adjacent_3d(&original[original.len() - 1], &original[0]),
-            false,
-            tail_segment,
-            tail_frac,
-            tail_screen,
-            tail_depth,
-            head_segment,
-            head_frac,
-            head_screen,
-            head_depth,
+            endpoint(tail),
+            endpoint(head),
+            |i| connected.get(i).copied().unwrap_or(closing),
         )
         .into_iter()
         .map(|draw| draw.points)
