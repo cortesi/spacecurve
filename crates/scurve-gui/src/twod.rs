@@ -7,9 +7,10 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 use crate::{
     selection::SelectedCurve,
     snake::{
-        fill_snake_segments, half_segment_end, is_adjacent_2d, snake_body_indices, snake_endpoint,
+        draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_2d,
+        snake_body_indices, snake_endpoint,
     },
-    theme::{self, curve_glow_color, curve_glow_color_alpha},
+    theme,
 };
 
 /// Render the selected curve in the 2D canvas.
@@ -128,8 +129,9 @@ fn draw_2d_canvas(
                 head_screen,
             );
 
-            // Draw glowing head marker at the front of the snake
-            draw_head_marker_at(&painter, head_screen);
+            // Draw glowing head marker at the front of the snake, at full
+            // brightness because 2D has no depth.
+            draw_head_marker(&painter, head_screen, 1.0);
         }
     }
 
@@ -325,19 +327,4 @@ fn draw_snake_overlay(
     if current_run.len() >= 2 {
         painter.add(PathShape::line(current_run.clone(), snake_stroke));
     }
-}
-
-/// Draw a glowing marker at the given screen position.
-fn draw_head_marker_at(painter: &egui::Painter, pos: egui::Pos2) {
-    let brightness = 1.0; // Full brightness in 2D (no depth)
-
-    // Draw outer glow (larger, semi-transparent)
-    let glow_radius = theme::canvas_3d::HEAD_MARKER_GLOW_RADIUS * (0.7 + 0.3 * brightness);
-    let glow_color = curve_glow_color_alpha(brightness, theme::canvas_3d::HEAD_MARKER_GLOW_ALPHA);
-    painter.circle_filled(pos, glow_radius, glow_color);
-
-    // Draw inner core (smaller, solid)
-    let core_radius = theme::canvas_3d::HEAD_MARKER_RADIUS * (0.7 + 0.3 * brightness);
-    let core_color = curve_glow_color(brightness);
-    painter.circle_filled(pos, core_radius, core_color);
 }

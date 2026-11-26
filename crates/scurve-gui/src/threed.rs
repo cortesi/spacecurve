@@ -8,13 +8,13 @@ use super::AppState;
 use crate::{
     selection::Selected3DCurve,
     snake::{
-        fill_snake_segments, half_segment_end, is_adjacent_3d, snake_body_indices, snake_endpoint,
-        snake_mask_contains, snake_membership_mask,
+        draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_3d,
+        snake_body_indices, snake_endpoint, snake_mask_contains, snake_membership_mask,
     },
     theme::{
-        self, canvas_3d::CAP_SHORTEN_FACTOR, curve_color_opaque, curve_glow_color,
-        curve_glow_color_alpha, isolated_point_brightness, isolated_point_line_width,
-        segment_brightness, segment_line_width, snake_color_with_brightness,
+        self, canvas_3d::CAP_SHORTEN_FACTOR, curve_color_opaque, isolated_point_brightness,
+        isolated_point_line_width, segment_brightness, segment_line_width,
+        snake_color_with_brightness,
     },
 };
 
@@ -388,7 +388,7 @@ fn draw_projected_curve(
         }
 
         // Draw glowing head marker
-        draw_head_marker_at(painter, head_screen, head_depth);
+        draw_head_marker(painter, head_screen, segment_brightness(head_depth));
     }
 
     if !shared_settings.curve_long_jumps {
@@ -807,22 +807,6 @@ fn draw_half_segments(
         let stroke = Stroke::new(isolated_point_line_width(brightness), color(brightness));
         painter.line_segment([pts2d[i], segment_end], stroke);
     }
-}
-
-/// Draw a glowing marker at the given screen position with depth-based
-/// brightness.
-fn draw_head_marker_at(painter: &egui::Painter, pos: egui::Pos2, depth: f32) {
-    let brightness = segment_brightness(depth);
-
-    // Draw outer glow (larger, semi-transparent)
-    let glow_radius = theme::canvas_3d::HEAD_MARKER_GLOW_RADIUS * (0.7 + 0.3 * brightness);
-    let glow_color = curve_glow_color_alpha(brightness, theme::canvas_3d::HEAD_MARKER_GLOW_ALPHA);
-    painter.circle_filled(pos, glow_radius, glow_color);
-
-    // Draw inner core (smaller, solid)
-    let core_radius = theme::canvas_3d::HEAD_MARKER_RADIUS * (0.7 + 0.3 * brightness);
-    let core_color = curve_glow_color(brightness);
-    painter.circle_filled(pos, core_radius, core_color);
 }
 
 #[cfg(test)]

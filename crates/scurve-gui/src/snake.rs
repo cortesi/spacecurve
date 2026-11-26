@@ -1,3 +1,5 @@
+use crate::theme;
+
 // --- Adjacency helpers ---
 
 /// Check if two 2D points are adjacent (Manhattan distance <= 1).
@@ -132,6 +134,21 @@ pub(crate) fn half_segment_end(points: &[egui::Pos2], i: usize) -> Option<egui::
     } else {
         None
     }
+}
+
+/// Draw the glowing marker at the snake head. Brighter markers are larger.
+pub(crate) fn draw_head_marker(painter: &egui::Painter, pos: egui::Pos2, brightness: f32) {
+    let scale = 0.7 + 0.3 * brightness;
+    painter.circle_filled(
+        pos,
+        theme::canvas_3d::HEAD_MARKER_GLOW_RADIUS * scale,
+        theme::curve_glow_color_alpha(brightness, theme::canvas_3d::HEAD_MARKER_GLOW_ALPHA),
+    );
+    painter.circle_filled(
+        pos,
+        theme::canvas_3d::HEAD_MARKER_RADIUS * scale,
+        theme::curve_glow_color(brightness),
+    );
 }
 
 /// Integer point indices covered by the snake body: from the first point at
