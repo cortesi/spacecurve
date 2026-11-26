@@ -863,10 +863,13 @@ fn allrgb_rejects_invalid_colormap() {
 #[test]
 fn errors_report_their_causes() {
     let td = tempdir().expect("tmp");
-    let output = td.path().join("missing").join("loom.html");
+    // A regular file where the output directory should be blocks the write.
+    let blocker = td.path().join("blocker");
+    write_bytes(&blocker, b"");
+    let output = blocker.join("loom.html");
     let result = scurve().arg("loom-atlas").arg(&output).assert().failure();
     let stderr = String::from_utf8_lossy(&result.get_output().stderr);
-    assert!(stderr.contains("loom.html: "), "cause is missing: {stderr}");
+    assert!(stderr.contains("blocker: "), "cause is missing: {stderr}");
 
     let result = scurve()
         .args(["evals", "--curves", "hilbert", "nns", "--size", "3"])

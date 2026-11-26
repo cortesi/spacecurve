@@ -4,11 +4,17 @@
 //! families. Native-rank sampling is explicit because binary and ternary
 //! curves cannot share a nontrivial native grid.
 
-use std::{collections::BTreeSet, f64::consts::FRAC_PI_4, fs, path::Path};
+use std::{
+    collections::BTreeSet,
+    f64::consts::FRAC_PI_4,
+    path::{Path, PathBuf},
+};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use serde::Serialize;
 use spacecurve::{curve_from_name, point::Point, registry::next_valid_size};
+
+use crate::report;
 
 /// A bounded Cartesian grid, with the first coordinate varying fastest.
 #[derive(Clone, Copy, Serialize)]
@@ -267,21 +273,21 @@ struct Comparison {
     setups: Vec<Setup>,
 }
 
-/// Write an offline comparison and its complete, reproducible JSON data.
+/// Write an offline comparison and its complete, reproducible JSON data, and
+/// return the paths written.
 ///
-/// The companion uses the extension `data.json`. Parent directories must exist.
-pub fn write(output: &Path) -> Result<()> {
-    let data = serde_json::to_string(&build()?)?;
-    let template = include_str!("../../assets/shape-comparison.html");
-    ensure!(
-        template.matches("__SHAPE_DATA__").count() == 1,
-        "shape template must contain exactly one data placeholder"
-    );
-    fs::write(output, template.replace("__SHAPE_DATA__", &data))
-        .with_context(|| format!("write {}", output.display()))?;
-    let data_path = output.with_extension("data.json");
-    fs::write(&data_path, data).with_context(|| format!("write {}", data_path.display()))?;
-    Ok(())
+/// The companion uses the extension `data.json`.
+pub fn write(output: &Path) -> Result<Vec<PathBuf>> {
+    let data = build()?;
+    report::write_html(
+        output,
+        include_str!("../../assets/shape-comparison.html"),
+        "__SHAPE_DATA__",
+        &data,
+    )?;
+    let data_path = report::companion(output, "data.json");
+    report::write_file(&data_path, serde_json::to_string(&data)?)?;
+    Ok(vec![output.to_path_buf(), data_path])
 }
 
 /// Fixed source shapes. Coordinates are relative to the center of the unit

@@ -187,7 +187,7 @@ enum Commands {
     },
     /// Generate the offline Loom research atlas and its measurement JSON.
     LoomAtlas {
-        /// HTML output path; its parent directory must exist.
+        /// HTML output path; also writes a metrics.json companion.
         output: PathBuf,
     },
     /// Compare Loom, Hilbert, and Meurthe on shapes and connected regions.
@@ -605,6 +605,21 @@ fn report_ok(result: Result<()>, ok_msg: &str) {
     }
 }
 
+/// List the files a report wrote, or exit after printing the error.
+fn report_written(result: Result<Vec<PathBuf>>) {
+    let message = result.as_ref().map_or_else(
+        |_| String::new(),
+        |paths| {
+            let names: Vec<_> = paths
+                .iter()
+                .map(|path| path.display().to_string())
+                .collect();
+            format!("Wrote {}", names.join(", "))
+        },
+    );
+    report_ok(result.map(drop), &message);
+}
+
 /// Save an image to disk or show it in an egui viewer when no path is given.
 fn deliver_image(image: RgbaImage, output: Option<&Path>, window_title: &str) -> Result<()> {
     if let Some(path) = output {
@@ -777,26 +792,9 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::AccretionLab { output } => report_ok(
-            accretion::write(&output),
-            &format!("Wrote {} and companion measurements", output.display()),
-        ),
-        Commands::LoomAtlas { output } => report_ok(
-            atlas::write(&output),
-            &format!(
-                "Wrote {} and {}",
-                output.display(),
-                output.with_extension("metrics.json").display()
-            ),
-        ),
-        Commands::ShapeComparison { output } => report_ok(
-            atlas::shapes::write(&output),
-            &format!(
-                "Wrote {} and {}",
-                output.display(),
-                output.with_extension("data.json").display()
-            ),
-        ),
+        Commands::AccretionLab { output } => report_written(accretion::write(&output)),
+        Commands::LoomAtlas { output } => report_written(atlas::write(&output)),
+        Commands::ShapeComparison { output } => report_written(atlas::shapes::write(&output)),
         Commands::Vis {
             input,
             output,

@@ -12,7 +12,11 @@
 //! This crate exposes helpers used by the `scurve` binary as a tiny library so
 //! they can be reused from other binaries (for example, the GUI).
 
-use std::{fmt::Debug, ops::Range, path::Path};
+use std::{
+    fmt::Debug,
+    ops::Range,
+    path::{Path, PathBuf},
+};
 
 use image::{Rgba, RgbaImage};
 use spacecurve::{DefaultCurve, DefaultIndex};
@@ -90,7 +94,7 @@ pub mod accretion {
     /// Companion `metrics.json` includes all measurements without any point arrays.
     /// Values are computed during this invocation; the report asserts no novelty
     /// proof.
-    pub fn write(output: &Path) -> anyhow::Result<()>;
+    pub fn write(output: &Path) -> anyhow::Result<Vec<PathBuf>>;
 }
 
 pub mod atlas {
@@ -98,12 +102,13 @@ pub mod atlas {
     //! Reproducible, offline visual atlas built from the Rust curve
     //! implementations.
 
-    /// Write an offline interactive atlas and a compact measurement JSON companion.
+    /// Write an offline interactive atlas and a compact measurement JSON companion,
+    /// and return the paths written.
     ///
-    /// The companion replaces the output extension with `metrics.json`. Parent
-    /// directories must already exist. The HTML includes every point and needs no
-    /// server, JavaScript libraries, or network access.
-    pub fn write(output: &Path) -> anyhow::Result<()>;
+    /// The companion replaces the output extension with `metrics.json`. The HTML
+    /// includes every point and needs no server, JavaScript libraries, or network
+    /// access.
+    pub fn write(output: &Path) -> anyhow::Result<Vec<PathBuf>>;
 
     pub mod shapes {
         //! Shape and connected-region comparisons on common grids.
@@ -113,10 +118,11 @@ pub mod atlas {
         //! families. Native-rank sampling is explicit because binary and ternary
         //! curves cannot share a nontrivial native grid.
 
-        /// Write an offline comparison and its complete, reproducible JSON data.
+        /// Write an offline comparison and its complete, reproducible JSON data, and
+        /// return the paths written.
         ///
-        /// The companion uses the extension `data.json`. Parent directories must exist.
-        pub fn write(output: &Path) -> anyhow::Result<()>;
+        /// The companion uses the extension `data.json`.
+        pub fn write(output: &Path) -> anyhow::Result<Vec<PathBuf>>;
     }
 }
 

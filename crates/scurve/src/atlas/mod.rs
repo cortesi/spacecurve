@@ -1,11 +1,13 @@
 //! Reproducible, offline visual atlas built from the Rust curve
 //! implementations.
 
-use std::{fs, path::Path};
+use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::Result;
 use serde::Serialize;
 use spacecurve::curve_from_name;
+
+use crate::report;
 
 /// Published reference curves used only for comparison in the atlas.
 mod reference;
@@ -118,20 +120,20 @@ struct Atlas {
     transfer_metrics: Vec<TransferMetrics>,
 }
 
-/// Write an offline interactive atlas and a compact measurement JSON companion.
+/// Write an offline interactive atlas and a compact measurement JSON companion,
+/// and return the paths written.
 ///
-/// The companion replaces the output extension with `metrics.json`. Parent
-/// directories must already exist. The HTML includes every point and needs no
-/// server, JavaScript libraries, or network access.
-pub fn write(output: &Path) -> Result<()> {
+/// The companion replaces the output extension with `metrics.json`. The HTML
+/// includes every point and needs no server, JavaScript libraries, or network
+/// access.
+pub fn write(output: &Path) -> Result<Vec<PathBuf>> {
     let atlas = build()?;
-    let template = include_str!("../../assets/loom-atlas.html");
-    ensure!(
-        template.matches("__LOOM_DATA__").count() == 1,
-        "atlas template must contain exactly one data placeholder"
-    );
-    let data = serde_json::to_string(&atlas)?;
-    let html = template.replace("__LOOM_DATA__", &data);
+    report::write_html(
+        output,
+        include_str!("../../assets/loom-atlas.html"),
+        "__LOOM_DATA__",
+        &atlas,
+    )?;
     // Keep machine-readable measurements small: omit the coordinates here.
     let mut measurements = serde_json::to_value(&atlas)?;
     for curve in measurements["curves"]
@@ -149,11 +151,9 @@ pub fn write(output: &Path) -> Result<()> {
         "axis_steps": "consecutive ranks with Manhattan distance one, grouped by physical axis",
         "sampling": "none; exhaustive at each listed grid size"
     });
-    fs::write(output, html).with_context(|| format!("write {}", output.display()))?;
-    let metrics_path = output.with_extension("metrics.json");
-    fs::write(&metrics_path, serde_json::to_string_pretty(&measurements)?)
-        .with_context(|| format!("write {}", metrics_path.display()))?;
-    Ok(())
+    let metrics_path = report::companion(output, "metrics.json");
+    report::write_json(&metrics_path, &measurements)?;
+    Ok(vec![output.to_path_buf(), metrics_path])
 }
 
 /// Generate only the bounded grids used by the atlas, directly from Rust.

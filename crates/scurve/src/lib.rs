@@ -11,6 +11,8 @@ pub mod atlas;
 pub mod cmd;
 /// Helpers to render maps and drawing primitives.
 pub mod map;
+/// Writers for offline HTML reports and their companion files.
+mod report;
 
 // Re-export command functionality for potential library use.
 pub use cmd::*;

@@ -1,14 +1,19 @@
 //! Reproducible center-out 3D comparison and self-contained HTML study report.
 
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
 use spacecurve::{
     SpaceCurve, curve_from_name,
     curves::accretion::{Accretion, Profile},
 };
+
+use crate::report;
 
 mod metrics;
 
@@ -57,16 +62,11 @@ struct CurveRecord {
 /// Companion `metrics.json` includes all measurements without any point arrays.
 /// Values are computed during this invocation; the report asserts no novelty
 /// proof.
-pub fn write(output: &Path) -> Result<()> {
+pub fn write(output: &Path) -> Result<Vec<PathBuf>> {
     let directory = output
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(directory).with_context(|| format!("create {}", directory.display()))?;
-    ensure!(
-        TEMPLATE.matches("__ACCRETION_DATA__").count() == 1,
-        "study template requires exactly one data placeholder"
-    );
     let signals = signals();
     let mut curves = Vec::new();
     let mut labels = BTreeMap::new();
@@ -101,18 +101,13 @@ pub fn write(output: &Path) -> Result<()> {
         })
         .collect();
     let companion = json!({"version": 1, "curves": companion_curves, "signals": &signals, "metricLabels": &labels, "method": &method});
-    fs::write(
-        directory.join("metrics.json"),
-        serde_json::to_vec_pretty(&companion)?,
-    )?;
-    write_csv(&directory.join("metrics.csv"), &curves)?;
+    let metrics_path = directory.join("metrics.json");
+    report::write_json(&metrics_path, &companion)?;
+    let csv_path = directory.join("metrics.csv");
+    report::write_file(&csv_path, metrics_csv(&curves))?;
     let data = json!({"version": 1, "curves": &curves, "signals": &signals, "metricLabels": &labels, "method": &method});
-    // Escaping less-than signs prevents a serialized description from ending
-    // the data script element. The replacement remains valid JSON.
-    let embedded = serde_json::to_string(&data)?.replace('<', "\\u003c");
-    fs::write(output, TEMPLATE.replace("__ACCRETION_DATA__", &embedded))
-        .with_context(|| format!("write {}", output.display()))?;
-    Ok(())
+    report::write_html(output, TEMPLATE, "__ACCRETION_DATA__", &data)?;
+    Ok(vec![output.to_path_buf(), metrics_path, csv_path])
 }
 
 /// Construct exact fixture bins, without adding noise or per-curve variation.
@@ -298,8 +293,8 @@ fn method() -> Value {
     })
 }
 
-/// Write a long-form CSV row for every curve, size, metric, and measured value.
-fn write_csv(output: &Path, curves: &[CurveRecord]) -> Result<()> {
+/// Long-form CSV with a row for every curve, size, metric, and measured value.
+fn metrics_csv(curves: &[CurveRecord]) -> String {
     let mut csv = String::from("curve,family,side,metric,value\n");
     for curve in curves {
         for (field, value) in &curve.metrics {
@@ -309,8 +304,7 @@ fn write_csv(output: &Path, curves: &[CurveRecord]) -> Result<()> {
             ));
         }
     }
-    fs::write(output, csv)?;
-    Ok(())
+    csv
 }
 
 #[cfg(test)]
