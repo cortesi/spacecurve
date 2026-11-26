@@ -7,12 +7,23 @@ use eguidev::{DevUiExt, WidgetMeta, WidgetRole, WidgetRoleMeta};
 use crate::{APP_NAME, theme};
 
 /// Show the modal About dialog overlay, handling open/close interactions.
+///
+/// Call this every frame, so that a dialog closed elsewhere, such as by the
+/// menu bar toggle, forgets its open state.
 pub fn show_about_dialog(
     ctx: &egui::Context,
     about_open: &mut bool,
     cache: &mut egui_commonmark::CommonMarkCache,
 ) {
-    let (was_just_opened, dialog_opened_id) = track_dialog_open(ctx);
+    let opened_id = egui::Id::unique("about_dialog_opened");
+    if !*about_open {
+        // The click that opens the dialog must not count as a click outside
+        // it, so the open state lasts only while the dialog is shown.
+        ctx.data_mut(|d| d.remove::<bool>(opened_id));
+        return;
+    }
+    let was_just_opened = !ctx.data(|d| d.get_temp::<bool>(opened_id).unwrap_or(false));
+    ctx.data_mut(|d| d.insert_temp(opened_id, true));
     draw_dim_background(ctx);
 
     let screen_rect = ctx.content_rect();
@@ -35,35 +46,15 @@ pub fn show_about_dialog(
         },
     );
 
-    if !was_just_opened
+    let clicked_outside = !was_just_opened
         && ctx.input(|i| i.pointer.primary_clicked())
-        && let Some(pos) = ctx.input(|i| i.pointer.interact_pos())
-        && !response.response.rect.contains(pos)
-    {
+        && ctx
+            .input(|i| i.pointer.interact_pos())
+            .is_some_and(|pos| !response.response.rect.contains(pos));
+    if clicked_outside || should_close || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         *about_open = false;
+        ctx.data_mut(|d| d.remove::<bool>(opened_id));
     }
-
-    if should_close || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-        *about_open = false;
-        clear_dialog_open(ctx, dialog_opened_id);
-    }
-
-    if !*about_open {
-        clear_dialog_open(ctx, dialog_opened_id);
-    }
-}
-
-/// Track the About dialog open flag; returns (just_opened, storage_id).
-fn track_dialog_open(ctx: &egui::Context) -> (bool, egui::Id) {
-    let id = egui::Id::unique("about_dialog_opened");
-    let was_just_opened = !ctx.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
-    ctx.data_mut(|d| d.insert_temp(id, true));
-    (was_just_opened, id)
-}
-
-/// Clear the About dialog open flag stored in the Egui context.
-fn clear_dialog_open(ctx: &egui::Context, id: egui::Id) {
-    ctx.data_mut(|d| d.remove::<bool>(id));
 }
 
 /// Paint a dimmed full‑screen background behind the modal dialog.

@@ -29,3 +29,11 @@ eguidev.widget("dialog.about"):expect({ visible = true })
 
 vp:key("Escape")
 eguidev.widget("dialog.about"):expect({ present = false })
+
+-- Close with the menu bar toggle, then reopen with it
+eguidev.widget("app.about.toggle"):click()
+eguidev.widget("dialog.about"):expect({ visible = true })
+eguidev.widget("app.about.toggle"):click()
+eguidev.widget("dialog.about"):expect({ present = false })
+eguidev.widget("app.about.toggle"):click()
+eguidev.widget("dialog.about"):expect({ visible = true })

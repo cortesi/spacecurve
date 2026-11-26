@@ -221,6 +221,9 @@ pub mod about {
     //! About dialog contents and helpers.
 
     /// Show the modal About dialog overlay, handling open/close interactions.
+    ///
+    /// Call this every frame, so that a dialog closed elsewhere, such as by the
+    /// menu bar toggle, forgets its open state.
     pub fn show_about_dialog(ctx: &Context, about_open: &mut bool, cache: &mut CommonMarkCache);
 }
 

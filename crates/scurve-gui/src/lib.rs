@@ -944,14 +944,11 @@ impl eframe::App for ScurveApp {
         let s = &mut *guard;
         self.show_menu_bar(s, ui);
 
-        // Show About dialog if open
-        if s.app_state.about_open {
-            about::show_about_dialog(
-                ui.ctx(),
-                &mut s.app_state.about_open,
-                &mut s.commonmark_cache,
-            );
-        }
+        about::show_about_dialog(
+            ui.ctx(),
+            &mut s.app_state.about_open,
+            &mut s.commonmark_cache,
+        );
 
         self.show_current_pane(s, ui);
 
