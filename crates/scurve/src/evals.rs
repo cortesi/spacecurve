@@ -239,7 +239,6 @@ pub fn handle_wl(
     };
 
     let mut results = Vec::new();
-    let mut segment_lengths_used = None;
     for selection in curves {
         let curve = (selection.entry.ctor)(&selection.spec)
             .with_context(|| format!("failed to construct curve '{}'", selection.entry.key))?;
@@ -252,22 +251,11 @@ pub fn handle_wl(
                 selection.spec.length()
             );
         }
-        if segment_lengths_used.is_none() {
-            segment_lengths_used = Some(
-                profile
-                    .rows
-                    .iter()
-                    .map(|row| row.segment_len)
-                    .collect::<Vec<_>>(),
-            );
-        }
         results.push(WlEvalResult {
             curve: selection.entry.key,
             profile,
         });
     }
-
-    let segment_lengths_used = segment_lengths_used.unwrap_or_else(|| segment_lengths.clone());
 
     if options.json {
         let output = JsonWlOutput::new(
@@ -276,7 +264,7 @@ pub fn handle_wl(
                 dimension,
                 seed: options.seed,
                 mode: scan_mode,
-                segment_lengths: segment_lengths_used,
+                segment_lengths: wl_segment_lengths(&results),
             },
             &selected_metrics,
             results,
@@ -496,22 +484,17 @@ fn render_table(
 
     let mut rows = Vec::with_capacity(results.len());
     for result in results {
-        let values = metrics
+        // filter_metric_values already ordered the values like `metrics`.
+        let values = result
+            .metrics
             .iter()
-            .map(|def| {
-                result
-                    .metrics
-                    .iter()
-                    .find(|metric| metric.name == def.name)
-                    .expect("metric present")
-                    .value
-            })
+            .map(|metric| metric.value)
             .collect::<Vec<_>>();
         let mut record = Vec::with_capacity(values.len() + 1);
         record.push(result.curve.to_string());
         record.extend(values.iter().copied().map(format_metric));
         builder.push_record(record);
-        rows.push(RowValues { metrics: values });
+        rows.push(values);
     }
 
     let mut table = builder.build();
@@ -578,9 +561,7 @@ fn render_wl_table(
                     row_metrics.push(value.unwrap_or(f64::NAN));
                 }
                 builder.push_record(record);
-                rows.push(RowValues {
-                    metrics: row_metrics,
-                });
+                rows.push(row_metrics);
             }
         }
 
@@ -634,22 +615,16 @@ fn wl_metric_value(row: &wl::WlRow<Index>, name: &str) -> Option<f64> {
     }
 }
 
-#[derive(Clone, Debug)]
-/// Numerical row values used to compute highlights.
-struct RowValues {
-    /// Metric values in column order.
-    metrics: Vec<f64>,
-}
-
-/// Apply highlight styling to best metric values in the table.
-fn highlight_best_values(table: &mut Table, metrics: &[&MetricDef], rows: &[RowValues]) {
+/// Apply highlight styling to best metric values in the table. Each row holds
+/// one value per metric, in column order.
+fn highlight_best_values(table: &mut Table, metrics: &[&MetricDef], rows: &[Vec<f64>]) {
     let highlight = Color::new("\u{1b}[1;32m", "\u{1b}[0m");
 
     let mut best_values = Vec::with_capacity(metrics.len());
     for (col_idx, def) in metrics.iter().enumerate() {
         let mut best: Option<f64> = None;
         for row in rows {
-            let value = row.metrics[col_idx];
+            let value = row[col_idx];
             if value.is_nan() {
                 continue;
             }
@@ -670,7 +645,7 @@ fn highlight_best_values(table: &mut Table, metrics: &[&MetricDef], rows: &[RowV
             continue;
         };
         for (row_idx, row) in rows.iter().enumerate() {
-            if (row.metrics[col_idx] - best).abs() < 1e-9 {
+            if (row[col_idx] - best).abs() < 1e-9 {
                 table.modify(Cell::new(row_idx + 1, col_idx + 1), highlight.clone());
             }
         }
