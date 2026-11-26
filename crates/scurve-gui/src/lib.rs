@@ -485,7 +485,7 @@ impl ScurveApp {
         let default_curve = available_curves
             .first()
             .copied()
-            .unwrap_or(registry::CURVE_NAMES[0]);
+            .expect("the registry has curves");
 
         let mut app_state = AppState::default();
         let screenshot_config = options.screenshot;

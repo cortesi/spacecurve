@@ -240,13 +240,13 @@ fn exhaustive_bijection_small_curves() {
     }
 }
 
-/// Verify all curve types in CURVE_NAMES are testable and satisfy bijection.
+/// Verify all registered curve types are testable and satisfy bijection.
 #[test]
 fn all_registered_curves_satisfy_bijection() {
     // Let the registry choose a valid side for each curve's radix.
-    let configs: Vec<(&str, u32, u32)> = registry::CURVE_NAMES
-        .iter()
-        .map(|&name| {
+    let configs: Vec<(&str, u32, u32)> = registry::curve_names(true)
+        .into_iter()
+        .map(|name| {
             (
                 name,
                 2,

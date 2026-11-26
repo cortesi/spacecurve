@@ -949,9 +949,6 @@ pub mod point {
 pub mod registry {
     //! Central registry of curve metadata and constructors.
 
-    /// Public list of curve keys accepted by the library and CLI.
-    pub const CURVE_NAMES: &[&str] = _;
-
     /// Metadata and constructor for a curve type.
     pub struct CurveEntry<C: Coord, I: Index> {
         /// Canonical, lowercase key (as accepted by CLI/APIs).

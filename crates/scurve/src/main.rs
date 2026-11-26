@@ -65,15 +65,19 @@ impl FromStr for ChunkOffsets {
 
 /// Validate a curve name against the known set.
 fn parse_curve_name(s: &str) -> Result<String, String> {
-    if registry::CURVE_NAMES.contains(&s) {
+    if registry::curve_names(true).contains(&s) {
         Ok(s.to_string())
     } else {
         Err(format!(
-            "Invalid curve name '{}'. Valid options: {}",
-            s,
-            registry::CURVE_NAMES.join(", ")
+            "Invalid curve name '{s}'. Valid options: {}",
+            curve_list()
         ))
     }
+}
+
+/// Comma-separated keys of every registered curve, for help text.
+fn curve_list() -> String {
+    registry::curve_names(true).join(", ")
 }
 
 /// Parse a named or hex color into an `Rgba` value (alpha defaults to 0xff).
@@ -257,7 +261,7 @@ enum Commands {
         /// segment.
         chunk: Option<ChunkOffsets>,
 
-        #[arg(help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Pattern name.
         pattern: String,
 
@@ -350,7 +354,7 @@ enum Commands {
         /// Frames per second for the animation (1-120).
         fps: u16,
 
-        #[arg(help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Pattern name.
         pattern: String,
 
@@ -364,11 +368,11 @@ enum Commands {
     )]
     /// Generate a dense map that contains one pixel for each RGB colour.
     Allrgb {
-        #[arg(short = 'c', long = "colormap", help = &format!("Pattern name for color map (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(short = 'c', long = "colormap", help = &format!("Pattern name for color map (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Optional pattern name for the color map (defaults to `pattern`).
         colormap: Option<String>,
 
-        #[arg(help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Pattern name for pixel layout.
         pattern: String,
 
@@ -380,7 +384,7 @@ enum Commands {
     #[command(about = "visualise a file")]
     /// Visualise a file using a space‑filling curve.
     Vis {
-        #[arg(short = 'p', long = "pattern", help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(short = 'p', long = "pattern", help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Optional pattern name (defaults to `hilbert`).
         pattern: Option<String>,
 

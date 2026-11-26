@@ -29,7 +29,7 @@ impl<const D: usize> Default for CurveSelection<D> {
         let default_name = registry::curve_names(false)
             .first()
             .copied()
-            .unwrap_or(registry::CURVE_NAMES[0]);
+            .expect("the registry has stable curves");
 
         Self::with_name(default_name)
     }

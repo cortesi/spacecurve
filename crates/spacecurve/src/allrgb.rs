@@ -405,8 +405,8 @@ mod tests {
     /// Check every native family against direct planar and RGB curve lookups.
     #[test]
     fn native_sampling_matches_direct_curve_mapping() {
-        for name in registry::CURVE_NAMES {
-            let color_side: u32 = if TERNARY.contains(name) { 9 } else { 4 };
+        for name in registry::curve_names(true) {
+            let color_side: u32 = if TERNARY.contains(&name) { 9 } else { 4 };
             let side = u32::isqrt(color_side.pow(3));
             let pixels = curve_from_name(name, 2, side).unwrap();
             let colors = curve_from_name(name, 3, color_side).unwrap();

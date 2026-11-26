@@ -38,24 +38,6 @@ fn boxed<C: Coord, I: Index>(
     Ok(Box::new(curve?))
 }
 
-/// Public list of curve keys accepted by the library and CLI.
-pub const CURVE_NAMES: &[&str] = &[
-    "hilbert",
-    "scan",
-    "zorder",
-    "hcurve",
-    "onion",
-    "hairyonion",
-    "gray",
-    "loom",
-    "meurthe",
-    "peano",
-    "coil",
-    "half-coil",
-    "harmonious-hilbert",
-    "moore",
-];
-
 /// Build the registry entries for the requested numeric widths.
 fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
     let index_bits = I::BITS;
@@ -324,23 +306,6 @@ pub fn construct<C: Coord, I: Index>(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_registry_consistency() {
-        let mut registry_keys: Vec<&str> = registry::<DefaultCoord, DefaultIndex>()
-            .iter()
-            .map(|e| e.key)
-            .collect();
-        let mut names_list: Vec<&str> = CURVE_NAMES.to_vec();
-
-        registry_keys.sort();
-        names_list.sort();
-
-        assert_eq!(
-            registry_keys, names_list,
-            "registry keys and CURVE_NAMES must be identical"
-        );
-    }
 
     #[test]
     fn size_rounding_respects_each_radix_and_capacity() {
