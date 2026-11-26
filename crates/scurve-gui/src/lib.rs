@@ -522,12 +522,11 @@ impl ScurveApp {
             app_state.paused = true;
         }
 
-        let mut selected_curve = SelectedCurve::with_name(default_curve);
-        if app_state.current_pane == Pane::Atlas {
-            selected_curve.size =
-                registry::next_valid_size::<DefaultCoord, DefaultIndex>(default_curve, 2, 16)
-                    .expect("the default curve supports the Atlas preview size");
-        }
+        let selected_curve = if app_state.current_pane == Pane::Atlas {
+            atlas::planar_preview(default_curve)
+        } else {
+            SelectedCurve::with_name(default_curve)
+        };
         let state = Arc::new(Mutex::new(FixtureState {
             selected_curve,
             selected_3d_curve: Selected3DCurve::with_name(default_curve),
@@ -1012,21 +1011,14 @@ mod navigation_tests {
         }
     }
 
-    fn card(name: &str) -> SelectedCurve {
-        let mut selected = SelectedCurve::with_name(name);
-        selected.size = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 2, 16)
-            .expect("valid Atlas preview");
-        selected
-    }
-
     #[test]
     fn atlas_selection_initializes_both_dimensions_before_rendering() {
         let mut s = state();
         // Start with a different selection so every card changes the curve.
-        s.open_curve(card("scan"));
+        s.open_curve(atlas::planar_preview("scan"));
         for name in registry::curve_names(false) {
             s.navigate(Pane::Atlas);
-            s.open_curve(card(name));
+            s.open_curve(atlas::planar_preview(name));
             assert_eq!(s.app_state.current_pane, Pane::TwoD);
             assert_eq!(s.selected_curve.name, name);
             assert_eq!(s.selected_3d_curve.name, name);
@@ -1048,7 +1040,7 @@ mod navigation_tests {
     #[test]
     fn returning_to_a_curve_preserves_view_settings_and_closes_overlays() {
         let mut s = state();
-        s.open_curve(card("meurthe"));
+        s.open_curve(atlas::planar_preview("meurthe"));
         s.selected_curve.size = 81;
         s.selected_3d_curve.size = 27;
         s.app_state.paused = true;
@@ -1070,7 +1062,7 @@ mod navigation_tests {
             assert!(!s.selected_curve.info_open);
             assert!(!s.selected_3d_curve.info_open);
         }
-        s.open_curve(card("meurthe"));
+        s.open_curve(atlas::planar_preview("meurthe"));
         assert_eq!(s.app_state.current_pane, Pane::TwoD);
         assert_eq!(s.selected_curve.size, 81);
         assert_eq!(s.selected_3d_curve.size, 27);
@@ -1084,7 +1076,7 @@ mod navigation_tests {
     #[test]
     fn allrgb_does_not_advance_inactive_curve_animations() {
         let mut s = state();
-        s.open_curve(card("loom"));
+        s.open_curve(atlas::planar_preview("loom"));
         s.app_state.paused = false;
         s.shared_settings.snake_enabled = true;
         s.navigate(Pane::AllRgb);
@@ -1107,7 +1099,7 @@ mod navigation_tests {
         let mut s = state();
         s.navigate(Pane::ThreeD);
         s.navigate(Pane::Atlas);
-        s.open_curve(card("moore"));
+        s.open_curve(atlas::planar_preview("moore"));
         assert!(s.supports_3d());
         s.navigate(Pane::ThreeD);
         assert_eq!(s.app_state.current_pane, Pane::ThreeD);
@@ -1116,7 +1108,7 @@ mod navigation_tests {
         assert_eq!(s.selected_curve.name, "moore");
         assert_eq!(s.selected_3d_curve.name, "moore");
         s.navigate(Pane::Atlas);
-        s.open_curve(card("coil"));
+        s.open_curve(atlas::planar_preview("coil"));
         s.navigate(Pane::ThreeD);
         assert_eq!(s.app_state.current_pane, Pane::ThreeD);
         assert_eq!(s.selected_curve.name, "coil");

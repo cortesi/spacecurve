@@ -53,12 +53,19 @@ struct Card {
     allrgb_status: Option<allrgb::RenderStatus>,
 }
 
+/// Selection for the planar Atlas preview of `name`: the smallest grid the
+/// curve supports with a side of at least 16.
+pub fn planar_preview(name: &str) -> SelectedCurve {
+    let mut planar = SelectedCurve::with_name(name);
+    planar.size = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 2, 16)
+        .expect("registered curves support a 2D preview");
+    planar
+}
+
 impl Card {
     /// Choose small valid grids while leaving geometry and image work lazy.
     fn new(name: &str) -> Self {
-        let mut planar = SelectedCurve::with_name(name);
-        planar.size = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 2, 16)
-            .expect("registered curves support a 2D preview");
+        let planar = planar_preview(name);
         let spatial = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 3, 6)
             .ok()
             .map(|size| {
