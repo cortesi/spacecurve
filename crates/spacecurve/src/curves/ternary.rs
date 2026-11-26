@@ -1,8 +1,9 @@
-//! Shared direct indexing for the four ternary Peano families.
+//! Shared direct indexing for the ternary Peano families and Loom.
 //!
-//! Child permutations follow section 6 of Haverkort's survey,
-//! <https://arxiv.org/abs/1711.04473>. The families share reflected ternary
-//! Gray-code traversal and gate reflections. Only child axis orders differ.
+//! Child permutations of the Peano families follow section 6 of Haverkort's
+//! survey, <https://arxiv.org/abs/1711.04473>. All five curves share the
+//! reflected ternary Gray-code traversal and gate reflections. Only the child
+//! axis orders differ.
 
 use std::mem;
 
@@ -17,7 +18,7 @@ use crate::{
     types::{Coord, Index},
 };
 
-/// Published child-axis permutation, kept internal to the concrete families.
+/// Child-axis permutation, kept internal to the concrete families.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Rule {
     /// Keep the parent's fastest-first axis order.
@@ -28,6 +29,9 @@ pub(super) enum Rule {
     HalfCoil,
     /// Keep trit-two axes first, then reverse the remaining axes.
     Meurthe,
+    /// Make each axis fastest once per cycle of `dimension` levels, with the
+    /// child trit choosing among the unused axes.
+    Loom,
 }
 
 impl Rule {
@@ -38,6 +42,7 @@ impl Rule {
             Self::Coil => "Coil",
             Self::HalfCoil => "Half-coil",
             Self::Meurthe => "Meurthe",
+            Self::Loom => "Loom",
         }
     }
 
@@ -68,11 +73,18 @@ impl Rule {
                 Side lengths are powers of three, with direct point and index lookup.\n\
                 Follows the Meurthe construction in Haverkort's survey, section 6."
             }
+            Self::Loom => {
+                "A ternary curve with address-sensitive, balanced axis roles.\n\
+                Every axis is fastest once per dimension-level cycle on every branch.\n\
+                Visits each cell exactly once with face-adjacent steps; supports exact\n\
+                rank-based regridding between equal-sized data sets in any dimensions.\n\
+                Axis-role balance does not imply equal direction counts or optimal locality."
+            }
         }
     }
 }
 
-/// Validated shape and direct indexing state shared by the concrete families.
+/// Validated shape and direct indexing state shared by the concrete curves.
 #[derive(Debug)]
 pub(super) struct Ternary<C: Coord, I: Index> {
     /// Validated shape and index capacity.
@@ -85,18 +97,9 @@ pub(super) struct Ternary<C: Coord, I: Index> {
     rule: Rule,
 }
 
-/// Validate the shared registry and constructor constraints.
-pub(super) fn grid_spec<C: Coord, I: Index>(
-    dimension: u32,
-    size: C,
-    name: &str,
-) -> error::Result<GridSpec<C, I>> {
-    Ok(grid_layout(dimension, size, name)?.0)
-}
-
 /// Validate a power-of-three grid and derive its ternary order and the number
 /// of children per cube (one for a singleton grid).
-pub(super) fn grid_layout<C: Coord, I: Index>(
+fn grid_layout<C: Coord, I: Index>(
     dimension: u32,
     size: C,
     name: &str,
@@ -145,6 +148,93 @@ impl<C: Coord, I: Index> Ternary<C, I> {
     }
 }
 
+/// Define a public curve type that wraps [`Ternary`] with a fixed [`Rule`],
+/// with its constructor, accessors, `SpaceCurve` impl, and registry
+/// validator.
+macro_rules! ternary_curve {
+    ($(#[$meta:meta])* $name:ident, $rule:expr) => {
+        $(#[$meta])*
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory. They do not enumerate or store the
+        /// grid.
+        #[derive(Debug)]
+        pub struct $name<C: Coord, I: Index> {
+            /// Shared validated shape and direct indexing state.
+            inner: $crate::curves::ternary::Ternary<C, I>,
+        }
+
+        /// Validate the shared registry and constructor constraints.
+        pub(crate) fn grid_spec<C: Coord, I: Index>(
+            dimension: u32,
+            size: C,
+        ) -> $crate::error::Result<$crate::spec::GridSpec<C, I>> {
+            $crate::curves::ternary::grid_spec(dimension, size, $rule)
+        }
+
+        impl<C: Coord, I: Index> $name<C, I> {
+            /// Construct a `size^dimension` curve, with `size = 3^order`,
+            /// including one.
+            pub fn from_dimensions(dimension: u32, size: C) -> $crate::error::Result<Self> {
+                Ok(Self {
+                    inner: $crate::curves::ternary::Ternary::from_dimensions(
+                        dimension, size, $rule,
+                    )?,
+                })
+            }
+
+            /// Number of ternary subdivision levels.
+            pub fn order(&self) -> u32 {
+                self.inner.order()
+            }
+
+            /// Side length per axis.
+            pub fn size(&self) -> C {
+                self.inner.size()
+            }
+        }
+
+        impl<C: Coord, I: Index> $crate::SpaceCurve for $name<C, I> {
+            type Coord = C;
+            type Index = I;
+
+            fn name(&self) -> &'static str {
+                self.inner.name()
+            }
+
+            fn info(&self) -> &'static str {
+                self.inner.info()
+            }
+
+            fn dimensions(&self) -> u32 {
+                self.inner.dimensions()
+            }
+
+            fn length(&self) -> I {
+                self.inner.length()
+            }
+
+            fn point(&self, index: I) -> $crate::point::Point<C> {
+                self.inner.point(index)
+            }
+
+            fn index(&self, point: &$crate::point::Point<C>) -> I {
+                self.inner.index(point)
+            }
+        }
+    };
+}
+pub(super) use ternary_curve;
+
+/// Validate the shared registry and constructor constraints of `rule`.
+pub(super) fn grid_spec<C: Coord, I: Index>(
+    dimension: u32,
+    size: C,
+    rule: Rule,
+) -> error::Result<GridSpec<C, I>> {
+    Ok(grid_layout(dimension, size, rule.name())?.0)
+}
+
 /// One physical axis in the current local frame.
 #[derive(Clone, Copy)]
 struct Axis {
@@ -162,6 +252,9 @@ struct Frame {
     axes: SmallVec<[Axis; 8]>,
     /// Scratch space avoids allocating at each recursive level.
     next: SmallVec<[Axis; 8]>,
+    /// Loom only: whether each physical axis has been fastest in the current
+    /// cycle of `dimension` levels, indexed by coordinate.
+    used: SmallVec<[bool; 8]>,
 }
 
 impl Frame {
@@ -176,6 +269,7 @@ impl Frame {
                 })
                 .collect(),
             next: SmallVec::with_capacity(dimension as usize),
+            used: smallvec![false; dimension as usize],
         }
     }
 
@@ -210,6 +304,18 @@ impl Frame {
                         .copied(),
                 );
                 mem::swap(&mut self.axes, &mut self.next);
+            }
+            Rule::Loom => {
+                self.used[self.axes[0].coordinate] = true;
+                if self.used.iter().all(|&used| used) {
+                    self.used.fill(false);
+                }
+                // Stable ties preserve the parent's axis order. Used axes
+                // cannot win until the cycle resets; the trit chooses among
+                // the unused axes.
+                let used = &self.used;
+                self.axes
+                    .sort_by_key(|axis| (used[axis.coordinate], axis.digit));
             }
         }
     }
@@ -312,7 +418,13 @@ mod tests {
 
     use super::*;
 
-    const RULES: [Rule; 4] = [Rule::Peano, Rule::Coil, Rule::HalfCoil, Rule::Meurthe];
+    const RULES: [Rule; 5] = [
+        Rule::Peano,
+        Rule::Coil,
+        Rule::HalfCoil,
+        Rule::Meurthe,
+        Rule::Loom,
+    ];
 
     #[test]
     fn exhaustive_bijection_and_face_adjacency() {
@@ -458,6 +570,47 @@ mod tests {
             check_numeric_pair::<u128, u32>(rule);
             check_numeric_pair::<u128, u64>(rule);
             check_numeric_pair::<u128, u128>(rule);
+        }
+    }
+
+    #[test]
+    fn loom_balances_axis_roles_in_root_aligned_cycles_on_every_branch() {
+        // Enumerate reachable frame states, rather than a few hand-picked
+        // paths.
+        for dimension in 2..=4 {
+            let mut states = vec![(Frame::new(dimension), vec![0u8; dimension as usize])];
+            for level in 0..dimension * 2 {
+                let mut next = Vec::new();
+                let mut seen = HashSet::new();
+                for (frame, counts) in states {
+                    for mut rank in 0..3u32.pow(dimension) {
+                        let mut child = Frame {
+                            axes: frame.axes.clone(),
+                            next: SmallVec::new(),
+                            used: frame.used.clone(),
+                        };
+                        let mut counts = counts.clone();
+                        counts[child.axes[0].coordinate] += 1;
+                        assert!(counts.iter().max().unwrap() - counts.iter().min().unwrap() <= 1);
+                        if (level + 1) % dimension == 0 {
+                            assert!(counts.iter().all(|count| *count == counts[0]));
+                        }
+                        for axis in &mut child.axes {
+                            axis.digit = (rank % 3) as u8;
+                            rank /= 3;
+                        }
+                        child.descend(Rule::Loom);
+                        // Reflections do not affect scheduling. Collapse
+                        // equivalent states.
+                        let order: Vec<_> = child.axes.iter().map(|axis| axis.coordinate).collect();
+                        let key = (order, child.used.clone());
+                        if seen.insert(key) {
+                            next.push((child, counts));
+                        }
+                    }
+                }
+                states = next;
+            }
         }
     }
 

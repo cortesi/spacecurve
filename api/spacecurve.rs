@@ -282,16 +282,17 @@ pub mod curves {
         //! The construction follows section 6 of Haverkort's survey,
         //! <https://arxiv.org/abs/1711.04473>.
 
-        /// A face-continuous Coil curve on a grid with power-of-three side lengths.
+        ///  A face-continuous Coil curve on a grid with power-of-three side lengths.
         ///
         /// Forward and inverse lookups take `O(dimension * order)` time and
-        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        /// `O(dimension)` working memory. They do not enumerate or store the
+        /// grid.
         #[derive(Debug)]
         pub struct Coil<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> Coil<C, I> {
-            /// Construct a `size^dimension` curve, with `size = 3^order`, including
-            /// one.
+            /// Construct a `size^dimension` curve, with `size = 3^order`,
+            /// including one.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
 
             /// Number of ternary subdivision levels.
@@ -357,17 +358,18 @@ pub mod curves {
         //! The construction follows section 6 of Haverkort's survey,
         //! <https://arxiv.org/abs/1711.04473>.
 
-        /// A face-continuous Half-coil curve on a grid with power-of-three side
-        /// lengths.
+        ///  A face-continuous Half-coil curve on a grid with power-of-three side
+        ///  lengths.
         ///
         /// Forward and inverse lookups take `O(dimension * order)` time and
-        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        /// `O(dimension)` working memory. They do not enumerate or store the
+        /// grid.
         #[derive(Debug)]
         pub struct HalfCoil<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> HalfCoil<C, I> {
-            /// Construct a `size^dimension` curve, with `size = 3^order`, including
-            /// one.
+            /// Construct a `size^dimension` curve, with `size = 3^order`,
+            /// including one.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
 
             /// Number of ternary subdivision levels.
@@ -520,22 +522,32 @@ pub mod curves {
         //! The child address chooses among unused axes. This is a finite-phase
         //! construction, not a claim of equal physical step counts or optimal locality.
 
-        /// A ternary, face-continuous curve with address-sensitive axis scheduling.
+        ///  A ternary, face-continuous curve with address-sensitive axis scheduling.
         ///
-        /// Side lengths are powers of three, including one. The finite grid is a
-        /// bijection; the nested construction has a continuous, measure-preserving
-        /// surjection onto the unit cube as its limit. It is not a continuous inverse
-        /// mapping of the cube to the interval.
+        ///  Side lengths are powers of three, including one. The finite grid is a
+        ///  bijection; the nested construction has a continuous, measure-preserving
+        ///  surjection onto the unit cube as its limit. It is not a continuous
+        ///  inverse mapping of the cube to the interval.
+        ///
+        /// Forward and inverse lookups take `O(dimension * order)` time and
+        /// `O(dimension)` working memory. They do not enumerate or store the
+        /// grid.
         #[derive(Debug)]
         pub struct Loom<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> Loom<C, I> {
-            /// Construct a curve on a `size^dimension` grid, with `size = 3^order`.
+            /// Construct a `size^dimension` curve, with `size = 3^order`,
+            /// including one.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
 
             /// Number of ternary subdivision levels.
             pub fn order(&self) -> u32;
 
+            /// Side length per axis.
+            pub fn size(&self) -> C;
+        }
+
+        impl<C: Coord, I: Index> Loom<C, I> {
             /// Map a grid cell to an equal-cardinality Loom grid through its rank.
             ///
             /// This is an exact, reversible rearrangement, with no interpolation or
@@ -544,9 +556,6 @@ pub mod curves {
             /// Both the point shape and coordinate bounds are checked here.
             pub fn regrid(&self, point: &Point<C>, target: &Self)
             -> crate::error::Result<Point<C>>;
-
-            /// Side length per axis.
-            pub fn size(&self) -> C;
         }
 
         impl<C: Coord, I: Index> SpaceCurve for Loom<C, I> {
@@ -564,16 +573,18 @@ pub mod curves {
         //! The construction follows section 6 of Haverkort's survey,
         //! <https://arxiv.org/abs/1711.04473>.
 
-        /// A face-continuous Meurthe curve on a grid with power-of-three side lengths.
+        ///  A face-continuous Meurthe curve on a grid with power-of-three side
+        ///  lengths.
         ///
         /// Forward and inverse lookups take `O(dimension * order)` time and
-        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        /// `O(dimension)` working memory. They do not enumerate or store the
+        /// grid.
         #[derive(Debug)]
         pub struct Meurthe<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> Meurthe<C, I> {
-            /// Construct a `size^dimension` curve, with `size = 3^order`, including
-            /// one.
+            /// Construct a `size^dimension` curve, with `size = 3^order`,
+            /// including one.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
 
             /// Number of ternary subdivision levels.
@@ -652,16 +663,18 @@ pub mod curves {
         //! The construction follows section 6 of Haverkort's survey,
         //! <https://arxiv.org/abs/1711.04473>.
 
-        /// A face-continuous Peano curve on a grid with power-of-three side lengths.
+        ///  A face-continuous Peano curve on a grid with power-of-three side
+        ///  lengths.
         ///
         /// Forward and inverse lookups take `O(dimension * order)` time and
-        /// `O(dimension)` working memory. They do not enumerate or store the grid.
+        /// `O(dimension)` working memory. They do not enumerate or store the
+        /// grid.
         #[derive(Debug)]
         pub struct Peano<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> Peano<C, I> {
-            /// Construct a `size^dimension` curve, with `size = 3^order`, including
-            /// one.
+            /// Construct a `size^dimension` curve, with `size = 3^order`,
+            /// including one.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
 
             /// Number of ternary subdivision levels.
