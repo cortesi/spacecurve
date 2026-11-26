@@ -72,6 +72,7 @@ mod tests {
         (
             "onion",
             &[
+                (1, 7, Continuous),
                 (2, 5, Continuous),
                 (2, 8, Continuous),
                 (3, 4, Jumps),
@@ -89,12 +90,7 @@ mod tests {
         ),
         (
             "gray",
-            &[
-                (1, 4, Jumps),
-                (2, 4, Jumps),
-                (3, 4, Jumps),
-                (4, 2, Cyclic),
-            ],
+            &[(1, 4, Jumps), (2, 4, Jumps), (3, 4, Jumps), (4, 2, Cyclic)],
         ),
         (
             "loom",

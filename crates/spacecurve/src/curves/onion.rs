@@ -246,9 +246,6 @@ fn onion_shell_index<C: Coord, I: Index>(dimension: u32, side: C, local: &[C]) -
     if side == two() {
         return onion_index_l2::<C, I>(dimension, local);
     }
-    if dimension == 1 {
-        return I::from(local[0]).expect("coordinate fits index type");
-    }
     if dimension == 2 {
         return onion_index_2d::<C, I>(side, local);
     }
@@ -286,9 +283,6 @@ fn onion_shell_point<C: Coord, I: Index>(dimension: u32, side: C, mut index: I) 
     }
     if side == two() {
         return onion_point_l2::<C, I>(dimension, index);
-    }
-    if dimension == 1 {
-        return vec![to_coord::<C, I>(index)];
     }
     if dimension == 2 {
         return onion_point_2d::<C, I>(side, index);
@@ -328,9 +322,15 @@ fn onion_shell_point<C: Coord, I: Index>(dimension: u32, side: C, mut index: I) 
 }
 
 /// Full onion index for a point in an N-D cube.
+///
+/// A 1D shell holds only its two endpoints, so the 1D curve is the identity
+/// order.
 fn onion_index_nd<C: Coord, I: Index>(dimension: u32, side: C, point: &[C]) -> I {
     if dimension == 0 || side.is_zero() {
         return I::zero();
+    }
+    if dimension == 1 {
+        return to_index::<C, I>(point[0]);
     }
     if dimension == 3 && side > two() {
         return onion_index_3d::<C, I>(side, point);
@@ -345,6 +345,9 @@ fn onion_index_nd<C: Coord, I: Index>(dimension: u32, side: C, point: &[C]) -> I
 fn onion_point_nd<C: Coord, I: Index>(dimension: u32, side: C, index: I) -> Vec<C> {
     if dimension == 0 || side.is_zero() {
         return vec![];
+    }
+    if dimension == 1 {
+        return vec![to_coord::<C, I>(index)];
     }
     if dimension == 3 && side > two() {
         return onion_point_3d::<C, I>(side, index);
@@ -928,6 +931,18 @@ mod tests {
         // Valid small shapes
         let c = OnionCurve::<u32, u32>::new(2, 3).unwrap();
         assert_eq!(c.length(), 9);
+    }
+
+    #[test]
+    fn one_dimension_is_identity() {
+        for size in 1..=9 {
+            let curve = OnionCurve::<u32, u32>::new(1, size).unwrap();
+            for idx in 0..curve.length() {
+                let p = curve.point(idx);
+                assert_eq!(&p[..], &[idx], "point({idx}) for size {size}");
+                assert_eq!(curve.index(&p), idx, "index([{idx}]) for size {size}");
+            }
+        }
     }
 
     #[test]
