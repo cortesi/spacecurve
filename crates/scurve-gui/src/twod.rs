@@ -129,7 +129,7 @@ fn draw_2d_canvas(
 }
 
 /// Convert integer curve points to screen positions within the drawing rect.
-pub(crate) fn build_screen_points(
+pub fn build_screen_points(
     curve_points: &[[u32; 2]],
     drawing_rect: egui::Rect,
     scale: f32,
@@ -147,7 +147,7 @@ pub(crate) fn build_screen_points(
 }
 
 /// Draw the main curve segments and half‑segments for isolated nodes.
-pub(crate) fn draw_main_curve_segments(
+pub fn draw_main_curve_segments(
     painter: &egui::Painter,
     curve_points: &[[u32; 2]],
     screen_points: &[egui::Pos2],

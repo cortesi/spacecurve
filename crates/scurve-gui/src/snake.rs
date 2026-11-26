@@ -45,7 +45,7 @@ pub fn advance_snake_offset(
 
 /// Number of segments in a snake that covers `percent` of an `n`-point
 /// curve, and at least one.
-pub(crate) fn snake_length(percent: f32, n: usize) -> usize {
+pub fn snake_length(percent: f32, n: usize) -> usize {
     ((percent / 100.0) * n as f32).round().max(1.0) as usize
 }
 
@@ -91,7 +91,7 @@ pub fn snake_mask_contains(mask: &[bool], idx: usize) -> bool {
 /// `n`-point curve. Partway along an edge that the snake hides, the endpoint
 /// snaps to the end of the edge. `linked(i)` reports whether the edge from
 /// point `i` to point `(i + 1) % n` is drawn.
-pub(crate) fn snake_endpoint(pos: f32, n: usize, linked: impl Fn(usize) -> bool) -> (usize, f32) {
+pub fn snake_endpoint(pos: f32, n: usize, linked: impl Fn(usize) -> bool) -> (usize, f32) {
     let segment = pos.floor() as usize % n;
     let frac = pos.fract();
     if frac <= 0.0 {
@@ -106,7 +106,7 @@ pub(crate) fn snake_endpoint(pos: f32, n: usize, linked: impl Fn(usize) -> bool)
 /// End of the half-segment that marks an isolated node at `i`: halfway to the
 /// next point, or, for the last point, half a step past it away from the
 /// previous one. A single-point curve has none.
-pub(crate) fn half_segment_end(points: &[egui::Pos2], i: usize) -> Option<egui::Pos2> {
+pub fn half_segment_end(points: &[egui::Pos2], i: usize) -> Option<egui::Pos2> {
     let current = points[i];
     if i + 1 < points.len() {
         Some(current + (points[i + 1] - current) * 0.5)
@@ -118,7 +118,7 @@ pub(crate) fn half_segment_end(points: &[egui::Pos2], i: usize) -> Option<egui::
 }
 
 /// Draw the glowing marker at the snake head. Brighter markers are larger.
-pub(crate) fn draw_head_marker(painter: &egui::Painter, pos: egui::Pos2, brightness: f32) {
+pub fn draw_head_marker(painter: &egui::Painter, pos: egui::Pos2, brightness: f32) {
     let scale = 0.7 + 0.3 * brightness;
     painter.circle_filled(
         pos,
@@ -135,7 +135,7 @@ pub(crate) fn draw_head_marker(painter: &egui::Painter, pos: egui::Pos2, brightn
 /// One end of the snake: the segment it lies on, the fraction along that
 /// segment, and its interpolated payload, such as a screen position.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct SnakeEnd<P> {
+pub struct SnakeEnd<P> {
     /// Index of the curve point at the start of the segment.
     pub segment: usize,
     /// Fraction along the segment, in `[0, 1)`.
@@ -150,7 +150,7 @@ pub(crate) struct SnakeEnd<P> {
 /// `point(i)` gives the payload of curve point `i`, and `linked(i)` reports
 /// whether the edge from point `i` to point `(i + 1) % n` is drawn. A run
 /// breaks at each undrawn edge, and runs shorter than two points are dropped.
-pub(crate) fn snake_runs<P: Copy>(
+pub fn snake_runs<P: Copy>(
     n: usize,
     tail: SnakeEnd<P>,
     head: SnakeEnd<P>,

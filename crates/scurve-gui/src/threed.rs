@@ -28,7 +28,7 @@ use crate::{
 const NUM_DEPTH_BINS: usize = 128;
 
 /// Radius of the start marker in the Atlas's 2D and 3D previews.
-pub(crate) const PREVIEW_START_RADIUS: f32 = 3.0;
+pub const PREVIEW_START_RADIUS: f32 = 3.0;
 
 /// Helper to tessellate a line segment into a mesh (as a simple quad).
 ///
@@ -123,7 +123,7 @@ struct SnakeDraw {
 }
 
 /// Draw an animated Atlas preview using the interactive canvas's styling.
-pub(crate) fn draw_preview(
+pub fn draw_preview(
     painter: &egui::Painter,
     rect: egui::Rect,
     cache: &mut crate::RenderCache,

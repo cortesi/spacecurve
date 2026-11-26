@@ -8,7 +8,6 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use anyhow::Result;
 use eguidev::{
     DevMcp, DevUiExt, DiagnosticError, FixtureError, FixtureResponse, FixtureSpec, FrameGuard,
 };
@@ -18,14 +17,14 @@ use serde_json::{Value, json};
 use spacecurve::{DefaultCoord, DefaultIndex, registry};
 
 /// Canonical application name used across the GUI.
-pub const APP_NAME: &str = "spacecurve";
+const APP_NAME: &str = "spacecurve";
 
 /// Primary repository URL for the application.
-pub const APP_REPO_URL: &str = "https://github.com/cortesi/spacecurve";
+const APP_REPO_URL: &str = "https://github.com/cortesi/spacecurve";
 
 /// Represents the currently active view pane.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Pane {
+enum Pane {
     /// The gallery of static 2D curve previews.
     #[default]
     Atlas,
@@ -77,33 +76,37 @@ pub struct GuiOptions {
 }
 
 /// About dialog contents and helpers.
-pub mod about;
+mod about;
 /// Progressive AllRGB image rendering.
 mod allrgb;
 /// Gallery with planar, spatial, and AllRGB preview modes.
 mod atlas;
+/// Native window launchers.
+#[cfg(not(target_arch = "wasm32"))]
+mod native;
 /// Shared selection/cache helpers for 2D and 3D panes.
-pub mod selection;
+mod selection;
 /// Shared helpers for snake overlays.
-pub mod snake;
+mod snake;
 /// State management logic.
-pub mod state;
+mod state;
 /// Centralized theme constants (colors, fonts, spacing).
-pub mod theme;
+mod theme;
 /// 3D view and interactions.
-pub mod threed;
+mod threed;
 /// 2D view and interactions.
-pub mod twod;
+mod twod;
 /// Reusable GUI widgets.
-pub mod widgets;
+mod widgets;
 
-pub use selection::{Selected3DCurve, SelectedCurve};
-use state::AnimationController;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native::{gui, gui_with_options, gui_with_screenshot};
+use selection::{Selected3DCurve, SelectedCurve};
 use threed::show_3d_pane;
 use twod::show_2d_pane;
 
 /// Settings shared between the 2D and 3D views.
-pub struct SharedSettings {
+struct SharedSettings {
     /// Opacity of the main curve rendering (0.0–1.0).
     pub curve_opacity: f32,
     /// Whether to draw long-jump segments in the main curve.
@@ -136,7 +139,7 @@ impl Default for SharedSettings {
 
 /// Mutable application state used by the GUI.
 #[derive(Default)]
-pub struct AppState {
+struct AppState {
     /// Currently selected pane.
     pub current_pane: Pane,
     /// Global pause state for animations.
@@ -164,7 +167,7 @@ pub struct AppState {
 
 /// Transient rendering buffers and cache state.
 #[derive(Default)]
-pub struct RenderCache {
+struct RenderCache {
     /// Observable state of the AllRGB renderer, reset by fixtures.
     allrgb_status: Option<allrgb::RenderStatus>,
     /// Observable atlas state, reset by fixtures; samplers stay on the UI
@@ -199,7 +202,7 @@ pub struct RenderCache {
 /// Shared between the eframe rendering thread and the DevMCP runtime via
 /// `Arc<Mutex<>>` so that fixture application does not depend on the
 /// windowing system delivering frames.
-pub struct FixtureState {
+struct FixtureState {
     /// 2D selection and cache state.
     pub selected_curve: SelectedCurve,
     /// 3D selection and cache state.
@@ -447,25 +450,6 @@ const fn pane_name(pane: Pane) -> &'static str {
 }
 
 impl ScurveApp {
-    /// Construct a new app instance.
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        Self::with_options(cc, GuiOptions::default())
-    }
-
-    /// Construct a new app instance with optional screenshot configuration.
-    pub fn with_screenshot_config(
-        cc: &eframe::CreationContext<'_>,
-        screenshot_config: Option<ScreenshotConfig>,
-    ) -> Self {
-        Self::with_options(
-            cc,
-            GuiOptions {
-                screenshot: screenshot_config,
-                ..GuiOptions::default()
-            },
-        )
-    }
-
     /// Construct a new app instance with explicit launch options.
     pub fn with_options(cc: &eframe::CreationContext<'_>, options: GuiOptions) -> Self {
         // Configure visuals with our custom terminal theme
@@ -859,13 +843,7 @@ impl eframe::App for ScurveApp {
             let delta = (now - prev) as f32;
             let clamped_delta = delta.max(0.0);
             self.update_frame_time(s, clamped_delta, now);
-            AnimationController::update(
-                clamped_delta,
-                &mut s.app_state,
-                &s.shared_settings,
-                &mut s.selected_curve,
-                &mut s.selected_3d_curve,
-            );
+            state::advance(s, clamped_delta);
         }
         s.last_time = Some(now);
 
@@ -926,67 +904,6 @@ fn save_color_image(path: &Path, image: &egui::ColorImage) -> anyhow::Result<()>
     }
 
     writer.write_image_data(&data)?;
-    Ok(())
-}
-
-/// Launch the native GUI application (non‑wasm targets).
-#[cfg(not(target_arch = "wasm32"))]
-pub fn gui() -> Result<()> {
-    gui_with_options(GuiOptions::default())
-}
-
-/// Launch the native GUI application with optional screenshot configuration.
-///
-/// When `screenshot_config` is provided, the app opens on the requested
-/// target with animation paused, saves one rendered frame as a PNG, and exits.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn gui_with_screenshot(screenshot_config: Option<ScreenshotConfig>) -> Result<()> {
-    gui_with_options(GuiOptions {
-        screenshot: screenshot_config,
-        ..GuiOptions::default()
-    })
-}
-
-/// Launch the native GUI with custom options, including dev/experimental
-/// curves.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn gui_with_options(options: GuiOptions) -> Result<()> {
-    validate_gui_options(&options)?;
-
-    let native_options = eframe::NativeOptions {
-        renderer: eframe::Renderer::Glow,
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size(theme::window::DEFAULT_SIZE)
-            .with_title(format!("{APP_NAME} gui")),
-        ..Default::default()
-    };
-
-    eframe::run_native(
-        &format!("{APP_NAME} gui"),
-        native_options,
-        Box::new(move |cc| Ok(Box::new(ScurveApp::with_options(cc, options)))),
-    )
-    .map_err(|e| anyhow::anyhow!(e.to_string()))?;
-
-    Ok(())
-}
-
-/// Reject launch options that require features missing from the current build.
-#[cfg(not(target_arch = "wasm32"))]
-fn validate_gui_options(options: &GuiOptions) -> Result<()> {
-    #[cfg(not(feature = "devtools"))]
-    if options.enable_mcp {
-        anyhow::bail!("--dev-mcp requires building scurve with --features devtools");
-    }
-
-    let _ = options;
-    Ok(())
-}
-
-/// Stub entrypoint used by the wasm target; the real start is in `src/web.rs`.
-#[cfg(target_arch = "wasm32")]
-pub fn gui() -> Result<()> {
-    // Web is launched from src/web.rs using eframe's WebRunner
     Ok(())
 }
 
@@ -1076,13 +993,7 @@ mod navigation_tests {
         s.shared_settings.snake_enabled = true;
         s.navigate(Pane::AllRgb);
         assert_eq!(s.app_state.current_pane, Pane::AllRgb);
-        AnimationController::update(
-            1.0,
-            &mut s.app_state,
-            &s.shared_settings,
-            &mut s.selected_curve,
-            &mut s.selected_3d_curve,
-        );
+        state::advance(&mut s, 1.0);
         assert_eq!(s.app_state.rotation_angle, 0.0);
         assert_eq!(s.selected_curve.snake_offset, 0.0);
         assert_eq!(s.selected_3d_curve.snake_offset, 0.0);

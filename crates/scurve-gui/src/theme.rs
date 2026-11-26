@@ -187,9 +187,6 @@ pub mod control_bar {
 
 /// Window and dialog dimensions.
 pub mod window {
-    /// Default window size.
-    pub const DEFAULT_SIZE: [f32; 2] = [800.0, 600.0];
-
     /// About dialog size.
     pub const ABOUT_DIALOG_SIZE: (f32, f32) = (550.0, 450.0);
 

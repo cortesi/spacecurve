@@ -361,8 +361,8 @@ pub fn size_selector(
     );
 }
 
-/// Common pause/play button widget
-pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) -> bool {
+/// Pause/play button that toggles `paused` when clicked.
+pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) {
     let (fill, border, glyph) = if *paused {
         (theme::BUTTON_PLAY, theme::TEXT_LINK, "▶")
     } else {
@@ -380,9 +380,7 @@ pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) 
         .stroke(Stroke::new(1.5, border)),
     );
 
-    let clicked = response.clicked();
-
-    if clicked {
+    if response.clicked() {
         *paused = !*paused;
     }
 
@@ -398,8 +396,6 @@ pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) 
             ..Default::default()
         },
     );
-
-    clicked
 }
 
 /// Natural log of the lowest nonzero curve opacity (0.01) on the slider.
