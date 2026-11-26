@@ -238,51 +238,12 @@ impl eframe::App for ImageViewer {
     }
 }
 
-/// Suggest a window size that stays within a comfortable range for most
-/// screens.
-fn initial_window_size(image_size: [usize; 2]) -> Vec2 {
-    let (_, window) = initial_view(image_size);
-    window
-}
-
 /// Show an RGBA image in a lightweight egui window.
 ///
 /// This function blocks until the window is closed by the user.
 /// The image is uploaded with nearest‑neighbour sampling to keep pixels crisp.
 pub fn view_image(title: &str, image: RgbaImage) -> Result<()> {
-    let size = [image.width() as usize, image.height() as usize];
-    let mut color_image = Some(egui::ColorImage::from_rgba_unmultiplied(
-        size,
-        image.as_raw(),
-    ));
-    drop(image);
-    let window_title = title.to_string();
-    let app_title = window_title.clone();
-
-    let native_options = NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size(initial_window_size(size))
-            .with_title(window_title.clone()),
-        ..Default::default()
-    };
-
-    eframe::run_native(
-        &app_title,
-        native_options,
-        Box::new(move |cc| {
-            let color_image = color_image
-                .take()
-                .expect("image should only be consumed once");
-
-            Ok(Box::new(ImageViewer::new(
-                cc,
-                window_title.clone(),
-                color_image,
-                None,
-            )))
-        }),
-    )
-    .map_err(|err| anyhow!(err.to_string()))
+    run_viewer(title, image, None)
 }
 
 /// View an image and emit a screenshot to `output` once the first frame is
@@ -292,43 +253,43 @@ pub fn view_image(title: &str, image: RgbaImage) -> Result<()> {
 /// after capture.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn view_image_with_screenshot(title: &str, image: RgbaImage, output: &Path) -> Result<()> {
-    let size = [image.width() as usize, image.height() as usize];
-    let mut color_image = Some(egui::ColorImage::from_rgba_unmultiplied(
-        size,
-        image.as_raw(),
-    ));
-    let output_path = output.to_path_buf();
+    let (base_zoom, window) = initial_view(image_size(&image));
+    println!(
+        "[egui-img debug] screenshot to {output:?}, window {window:?}, base_zoom {base_zoom:.3}"
+    );
+    run_viewer(title, image, Some(output.to_path_buf()))
+}
+
+/// Pixel dimensions of `image` as egui expects them.
+fn image_size(image: &RgbaImage) -> [usize; 2] {
+    [image.width() as usize, image.height() as usize]
+}
+
+/// Open the viewer window and block until it closes. With `screenshot`, the
+/// viewer captures its first frame to that path and then closes.
+fn run_viewer(title: &str, image: RgbaImage, screenshot: Option<PathBuf>) -> Result<()> {
+    let size = image_size(&image);
+    let color_image = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
     drop(image);
+    let (_, window) = initial_view(size);
     let window_title = title.to_string();
-    let app_title = window_title.clone();
 
     let native_options = NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size(initial_window_size(size))
-            .with_title(window_title.clone()),
+            .with_inner_size(window)
+            .with_title(title),
         ..Default::default()
     };
 
-    println!(
-        "[egui-img debug] screenshot to {:?}, window {:?}, base_zoom {:.3}",
-        output_path,
-        initial_window_size(size),
-        initial_view(size).0
-    );
-
     eframe::run_native(
-        &app_title,
+        title,
         native_options,
         Box::new(move |cc| {
-            let color_image = color_image
-                .take()
-                .expect("image should only be consumed once");
-
             Ok(Box::new(ImageViewer::new(
                 cc,
-                window_title.clone(),
+                window_title,
                 color_image,
-                Some(output_path.clone()),
+                screenshot,
             )))
         }),
     )
