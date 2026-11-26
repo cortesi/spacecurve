@@ -13,8 +13,8 @@ use serde::Serialize;
 use spacecurve::{
     DefaultCoord, DefaultIndex,
     evals::{
-        EvalParams, EvalResult, Evaluation, MetricDef, MetricValue, QUANTILE_METHOD_R7,
-        effective_sample_count, evaluations, wl,
+        EvalParams, EvalResult, Evaluation, MetricDef, MetricValue, effective_sample_count,
+        evaluations, nns, wl,
     },
     registry,
     spec::GridSpec,
@@ -95,7 +95,7 @@ pub fn handle_all(options: &EvalsCommonOptions) -> Result<()> {
 /// Run `scurve evals list`.
 pub fn handle_list(options: &EvalsCommonOptions) -> Result<()> {
     if options.json {
-        let mut definitions: Vec<JsonEvalDefinition> = evaluations()
+        let definitions: Vec<JsonEvalDefinition> = evaluations()
             .iter()
             .map(|evaluation| JsonEvalDefinition {
                 evaluation: evaluation.key(),
@@ -107,11 +107,6 @@ pub fn handle_list(options: &EvalsCommonOptions) -> Result<()> {
                     .collect(),
             })
             .collect();
-        definitions.push(JsonEvalDefinition {
-            evaluation: wl::EVAL_KEY,
-            title: wl::EVAL_TITLE,
-            metrics: wl::METRIC_DEFS.iter().map(JsonMetricDef::from).collect(),
-        });
         let output = JsonEvalList {
             evaluations: definitions,
         };
@@ -131,15 +126,6 @@ pub fn handle_list(options: &EvalsCommonOptions) -> Result<()> {
                 metric.description,
             ]);
         }
-    }
-
-    for metric in wl::METRIC_DEFS {
-        builder.push_record([
-            wl::EVAL_KEY,
-            metric.name,
-            metric.direction.as_str(),
-            metric.description,
-        ]);
     }
 
     let mut table = builder.build();
@@ -184,8 +170,7 @@ pub fn handle_nns(
     for selection in curves {
         let curve = (selection.entry.ctor)(&selection.spec)
             .with_context(|| format!("failed to construct curve '{}'", selection.entry.key))?;
-        let metrics = eval
-            .run(&*curve, &params)
+        let metrics = nns::run(&*curve, &params)
             .with_context(|| format!("evaluation failed for '{}'", selection.entry.key))?;
         let filtered = filter_metric_values(&metrics, &selected_metrics);
         results.push(EvalResult {
@@ -216,7 +201,8 @@ pub fn handle_wl(
     let curve_list = parse_csv::<String>(options.curves.as_deref(), "curve")?;
     let metric_list = parse_csv::<String>(options.metrics.as_deref(), "metric")?;
 
-    let selected_metrics = resolve_metric_defs(wl::METRIC_DEFS, metric_list.as_deref())?;
+    let selected_metrics =
+        resolve_metric_defs(Evaluation::Wl.metric_defs(), metric_list.as_deref())?;
 
     let (curves, skipped) = select_curves(
         dimension,
@@ -529,7 +515,7 @@ fn render_wl_table(
     for (idx, segment_len) in segment_lengths.iter().enumerate() {
         println!(
             "{} (size={}, dim={}, mode={}, L={})",
-            wl::EVAL_TITLE,
+            Evaluation::Wl.title(),
             size,
             dimension,
             mode_label,
@@ -723,9 +709,8 @@ struct JsonEvalOutput {
     title: &'static str,
     /// Evaluation parameters.
     parameters: JsonParams,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    /// Quantile method label for percentile-producing evaluations.
-    quantile_method: Option<&'static str>,
+    /// Quantile method label for the percentile metrics.
+    quantile_method: &'static str,
     /// Metric definitions included in the output.
     metric_definitions: Vec<JsonMetricDef>,
     /// Evaluation results.
@@ -886,7 +871,7 @@ impl JsonWlOutput {
         let quantile_method = metrics
             .iter()
             .any(|def| matches!(def.name, "wl-inf-p95" | "wl2-p95"))
-            .then_some(QUANTILE_METHOD_R7);
+            .then_some(Evaluation::Wl.quantile_method());
 
         let results = results
             .into_iter()
@@ -905,8 +890,8 @@ impl JsonWlOutput {
             .collect();
 
         Self {
-            evaluation: wl::EVAL_KEY,
-            title: wl::EVAL_TITLE,
+            evaluation: Evaluation::Wl.key(),
+            title: Evaluation::Wl.title(),
             parameters,
             quantile_method,
             metric_definitions,

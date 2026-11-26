@@ -23,11 +23,6 @@ use crate::{
     types::{Coord, Index},
 };
 
-/// Evaluation key for WL profiles.
-pub const EVAL_KEY: &str = "wl";
-/// Human-readable title for WL profiles.
-pub const EVAL_TITLE: &str = "Windowed Locality Profile";
-
 /// Metric definitions for WL profiles.
 pub const METRIC_DEFS: &[MetricDef] = &[
     MetricDef {

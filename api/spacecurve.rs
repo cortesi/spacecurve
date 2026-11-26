@@ -710,10 +710,16 @@ pub mod evals {
     }
 
     /// Registry of available evaluations.
+    ///
+    /// Each evaluation module runs its own measurement: [`nns::run`] returns one
+    /// metric row per curve, and [`wl::wl_profile`] returns a row per segment
+    /// length.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub enum Evaluation {
         /// Nearest-neighbor stretch.
         Nns,
+        /// Windowed locality profiles.
+        Wl,
     }
 
     impl Evaluation {
@@ -723,15 +729,8 @@ pub mod evals {
         /// Metric definitions this evaluation produces, in output order.
         pub fn metric_defs(self) -> &'static [MetricDef];
 
-        /// Optional quantile method label for evaluations that compute percentiles.
-        pub fn quantile_method(self) -> Option<&'static str>;
-
-        /// Run the evaluation on a single curve, returning metric values.
-        pub fn run<C: Coord, I: Index>(
-            self,
-            curve: &dyn SpaceCurve<Coord = C, Index = I>,
-            params: &EvalParams<C, I>,
-        ) -> crate::error::Result<Vec<MetricValue>>;
+        /// Quantile method that this evaluation's percentile metrics use.
+        pub fn quantile_method(self) -> &'static str;
 
         /// Human-readable title for this evaluation.
         pub fn title(self) -> &'static str;
@@ -783,6 +782,22 @@ pub mod evals {
     /// Return all supported evaluations.
     pub fn evaluations() -> &'static [Evaluation];
 
+    pub mod nns {
+        //! Nearest-neighbor stretch evaluation.
+
+        /// Metric definitions for nearest-neighbor stretch.
+        pub const METRIC_DEFS: &[MetricDef; 8] = _;
+
+        /// Run nearest-neighbor stretch evaluation for a single curve, returning one
+        /// value per entry of [`METRIC_DEFS`].
+        ///
+        /// Returns an error when the curve does not match the grid in `params`.
+        pub fn run<C: Coord, I: Index>(
+            curve: &dyn SpaceCurve<Coord = C, Index = I>,
+            params: &EvalParams<C, I>,
+        ) -> crate::error::Result<Vec<MetricValue>>;
+    }
+
     pub mod wl {
         //! WL∞/WL2 locality profiles.
         //! Windowed locality (WL∞/WL2) profiles over segment lengths.
@@ -797,12 +812,6 @@ pub mod evals {
         //!
         //! The profile is dimension-independent and does not assume continuity; it only
         //! depends on `point(i)` lookups.
-
-        /// Evaluation key for WL profiles.
-        pub const EVAL_KEY: &str = "wl";
-
-        /// Human-readable title for WL profiles.
-        pub const EVAL_TITLE: &str = "Windowed Locality Profile";
 
         /// Metric definitions for WL profiles.
         pub const METRIC_DEFS: &[MetricDef] = _;

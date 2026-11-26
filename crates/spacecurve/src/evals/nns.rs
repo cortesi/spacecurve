@@ -2,7 +2,7 @@ use crate::{
     SpaceCurve, error,
     evals::{
         EvalParams, MetricDef, MetricDirection, MetricValue, grid_neighbors, metrics,
-        sample_indices,
+        sample_indices, validate_eval_params,
     },
     types::{Coord, Index},
 };
@@ -51,11 +51,15 @@ pub const METRIC_DEFS: &[MetricDef; 8] = &[
     },
 ];
 
-/// Run nearest-neighbor stretch evaluation for a single curve.
+/// Run nearest-neighbor stretch evaluation for a single curve, returning one
+/// value per entry of [`METRIC_DEFS`].
+///
+/// Returns an error when the curve does not match the grid in `params`.
 pub fn run<C: Coord, I: Index>(
     curve: &dyn SpaceCurve<Coord = C, Index = I>,
     params: &EvalParams<C, I>,
 ) -> error::Result<Vec<MetricValue>> {
+    validate_eval_params(curve, params)?;
     let stretches = collect_stretches(curve, params)?;
     // One value per entry of METRIC_DEFS, in the same order.
     let values = if stretches.is_empty() {
