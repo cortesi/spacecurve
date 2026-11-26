@@ -138,11 +138,8 @@ pub fn wl_profile<C: Coord, I: Index>(
 
     let mut rows = Vec::with_capacity(segment_lengths.len());
     for segment_len in segment_lengths {
+        // prepare_segment_lengths keeps only lengths in 1..=n.
         let segment_len_usize = segment_len as usize;
-        if segment_len_usize == 0 || segment_len_usize > n_usize {
-            continue;
-        }
-
         let window_count = n_usize - segment_len_usize + 1;
         let (window_starts, total_windows, collect_distribution) = match mode {
             ScanMode::Exact => {
@@ -309,16 +306,7 @@ impl<I: Index> WindowAccumulator<I> {
         total_windows: usize,
         collect_distribution: bool,
     ) -> Self {
-        let wl_inf_values = if collect_distribution {
-            Some(Vec::with_capacity(total_windows))
-        } else {
-            None
-        };
-        let wl2_values = if collect_distribution {
-            Some(Vec::with_capacity(total_windows))
-        } else {
-            None
-        };
+        let values = || collect_distribution.then(|| Vec::with_capacity(total_windows));
         Self {
             segment_len,
             dimension,
@@ -329,8 +317,8 @@ impl<I: Index> WindowAccumulator<I> {
             wl2_argmax: None,
             wl_inf_sum: 0.0,
             wl2_sum: 0.0,
-            wl_inf_values,
-            wl2_values,
+            wl_inf_values: values(),
+            wl2_values: values(),
         }
     }
 
