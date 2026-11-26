@@ -4,7 +4,6 @@
 //! GUI.
 
 use std::{
-    fmt::Display,
     ops::Range,
     path::{Path, PathBuf},
     process,
@@ -587,12 +586,12 @@ enum WlScanModeArg {
     Sample,
 }
 
-/// Print a success message or exit with an error.
-fn report_ok<E: Display>(result: Result<(), E>, ok_msg: &str) {
+/// Print a success message, or exit after printing the error and its causes.
+fn report_ok(result: Result<()>, ok_msg: &str) {
     match result {
         Ok(()) => println!("{ok_msg}"),
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{e:#}");
             process::exit(1);
         }
     }
@@ -914,7 +913,7 @@ fn main() {
                 EvalsCommand::List => evals::handle_list(&options),
             };
             if let Err(err) = result {
-                eprintln!("{err}");
+                eprintln!("{err:#}");
                 process::exit(1);
             }
         }
