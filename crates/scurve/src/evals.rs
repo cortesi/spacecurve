@@ -2,7 +2,10 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    error,
+    fmt::Display,
     io::{self, IsTerminal},
+    str::FromStr,
 };
 
 use anyhow::{Context, Result, bail};
@@ -59,7 +62,6 @@ pub fn handle_all(options: &EvalsCommonOptions) -> Result<()> {
     let nns_dims = [2_u32, 3, 4, 6];
     let wl_size = 64;
     let wl_dims = [2_u32, 3, 6];
-    let wl_segments = "8,16,32".to_string();
     let wl_mode = crate::WlScanModeArg::Sample;
     let wl_windows_per_len = 512;
 
@@ -80,7 +82,7 @@ pub fn handle_all(options: &EvalsCommonOptions) -> Result<()> {
             options,
             wl_size,
             dim,
-            Some(&wl_segments),
+            Some("8,16,32"),
             wl_mode,
             wl_windows_per_len,
         )?;
@@ -161,8 +163,8 @@ pub fn handle_nns(
     let spec = GridSpec::<Coord, Index>::new(dimension, size)?;
     let eval = Evaluation::Nns;
 
-    let curve_list = parse_csv_list(&options.curves, "curve")?;
-    let metric_list = parse_csv_list(&options.metrics, "metric")?;
+    let curve_list = parse_csv::<String>(options.curves.as_deref(), "curve")?;
+    let metric_list = parse_csv::<String>(options.metrics.as_deref(), "metric")?;
 
     let selected_metrics = resolve_metric_defs(eval.metric_defs(), metric_list.as_deref())?;
     let (curves, skipped) = select_curves(
@@ -207,12 +209,12 @@ pub fn handle_wl(
     options: &EvalsCommonOptions,
     size: u32,
     dimension: u32,
-    segments: Option<&String>,
+    segments: Option<&str>,
     mode: crate::WlScanModeArg,
     windows_per_len: u32,
 ) -> Result<()> {
-    let curve_list = parse_csv_list(&options.curves, "curve")?;
-    let metric_list = parse_csv_list(&options.metrics, "metric")?;
+    let curve_list = parse_csv::<String>(options.curves.as_deref(), "curve")?;
+    let metric_list = parse_csv::<String>(options.metrics.as_deref(), "metric")?;
 
     let selected_metrics = resolve_metric_defs(wl::METRIC_DEFS, metric_list.as_deref())?;
 
@@ -223,7 +225,7 @@ pub fn handle_wl(
         options.include_experimental,
     )?;
 
-    let segment_lengths = match parse_csv_u32_list(segments, "segment length")? {
+    let segment_lengths = match parse_csv(segments, "segment length")? {
         Some(values) => values,
         None => default_segment_lengths(curves[0].spec.length()),
     };
@@ -288,68 +290,36 @@ pub fn handle_wl(
     Ok(())
 }
 
-/// Parse a comma-separated list, rejecting duplicates and empty values.
-fn parse_csv_list(input: &Option<String>, label: &str) -> Result<Option<Vec<String>>> {
-    let Some(raw) = input.as_ref() else {
-        return Ok(None);
-    };
-
-    let items: Vec<String> = raw
-        .split(',')
-        .map(|item| item.trim())
-        .filter(|item| !item.is_empty())
-        .map(|item| item.to_string())
-        .collect();
-
-    if items.is_empty() {
-        bail!("{label} list is empty");
-    }
-
-    let mut seen = BTreeSet::new();
-    let mut unique = Vec::new();
-    for item in items {
-        if !seen.insert(item.clone()) {
-            bail!("duplicate {label} '{item}'");
-        }
-        unique.push(item);
-    }
-
-    Ok(Some(unique))
-}
-
-/// Parse a comma-separated list of u32 values, rejecting duplicates and empty
+/// Parse a comma-separated list, rejecting invalid, duplicate, and empty
 /// values.
-fn parse_csv_u32_list(input: Option<&String>, label: &str) -> Result<Option<Vec<u32>>> {
+fn parse_csv<T>(input: Option<&str>, label: &str) -> Result<Option<Vec<T>>>
+where
+    T: FromStr + PartialEq + Display,
+    T::Err: error::Error + Send + Sync + 'static,
+{
     let Some(raw) = input else {
         return Ok(None);
     };
 
     let mut items = Vec::new();
-    for item in raw.split(',') {
-        let trimmed = item.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let value: u32 = trimmed
+    for item in raw
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+    {
+        let value: T = item
             .parse()
-            .with_context(|| format!("invalid {label} '{trimmed}'"))?;
+            .with_context(|| format!("invalid {label} '{item}'"))?;
+        if items.contains(&value) {
+            bail!("duplicate {label} '{value}'");
+        }
         items.push(value);
     }
 
     if items.is_empty() {
         bail!("{label} list is empty");
     }
-
-    let mut seen = BTreeSet::new();
-    let mut unique = Vec::new();
-    for value in items {
-        if !seen.insert(value) {
-            bail!("duplicate {label} '{value}'");
-        }
-        unique.push(value);
-    }
-
-    Ok(Some(unique))
+    Ok(Some(items))
 }
 
 /// Compute default segment lengths as powers of two up to the curve length.

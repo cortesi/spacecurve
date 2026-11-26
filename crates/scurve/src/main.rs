@@ -905,7 +905,7 @@ fn main() {
                     &options,
                     size,
                     dim,
-                    segments.as_ref(),
+                    segments.as_deref(),
                     mode,
                     windows_per_len,
                 ),
