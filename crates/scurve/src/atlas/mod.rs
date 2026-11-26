@@ -151,7 +151,7 @@ pub fn write(output: &Path) -> Result<Vec<PathBuf>> {
         "axis_steps": "consecutive ranks with Manhattan distance one, grouped by physical axis",
         "sampling": "none; exhaustive at each listed grid size"
     });
-    let metrics_path = report::companion(output, "metrics.json");
+    let metrics_path = output.with_extension("metrics.json");
     report::write_json(&metrics_path, &measurements)?;
     Ok(vec![output.to_path_buf(), metrics_path])
 }

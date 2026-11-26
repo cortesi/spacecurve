@@ -1,3 +1,5 @@
+use std::mem;
+
 use crate::theme;
 
 // --- Adjacency helpers ---
@@ -164,9 +166,10 @@ pub fn snake_runs<P: Copy>(
     let mut run = Vec::new();
     let mut flush = |run: &mut Vec<P>| {
         if run.len() >= 2 {
-            runs.push(run.clone());
+            runs.push(mem::take(run));
+        } else {
+            run.clear();
         }
-        run.clear();
     };
     // A fractional tail starts on its segment; the body begins after it.
     let mut prev = (tail.frac > 0.0).then_some(tail.segment);

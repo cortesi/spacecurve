@@ -154,7 +154,7 @@ pub fn curve_from_name_typed<C: Coord, I: Index>(
 ) -> crate::error::Result<Box<dyn SpaceCurve<Coord = C, Index = I> + 'static>>;
 
 pub mod allrgb {
-    //! Random-access sampling of complete RGB images.
+    //! Complete RGB images, sampled per pixel or rendered whole.
     //! Complete RGB images, by random access or in traversal order.
     //!
     //! A pixel's position in the planar traversal selects the same position in

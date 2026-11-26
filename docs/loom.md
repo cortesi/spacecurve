@@ -314,7 +314,9 @@ percentile is 13.00. These tradeoffs are visible in the linked sample views.
 The [machine-readable measurements](loom/atlas.metrics.json) include every
 family, both transfer directions, and the larger grids.
 
-The implementation is in `crates/spacecurve/src/curves/loom.rs`. The atlas and
+The implementation is in `crates/spacecurve/src/curves/loom.rs`, with the
+traversal that it shares with the Peano families in
+`crates/spacecurve/src/curves/ternary.rs`. The atlas and
 independent published reference constructions are in `crates/scurve/src/atlas/`.
 The editable HTML template is `crates/scurve/assets/loom-atlas.html`.
 

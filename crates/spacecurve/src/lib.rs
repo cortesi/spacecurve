@@ -25,7 +25,7 @@
 //! `curve_from_name_typed` or construct curve types directly. There are no
 //! runtime width switches.
 
-/// Random-access sampling of complete RGB images.
+/// Complete RGB images, sampled per pixel or rendered whole.
 pub mod allrgb;
 /// Implementations of specific space‑filling curves.
 pub mod curves;

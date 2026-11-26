@@ -34,7 +34,7 @@ pub mod onion;
 pub mod peano;
 /// Simple serpentine scan (boustrophedon) traversal.
 pub mod scan;
-/// Shared indexing for the published ternary Peano families.
+/// Shared indexing for the ternary Peano families and Loom.
 mod ternary;
 /// Z-order (Morton) bit-interleaving.
 pub mod zorder;

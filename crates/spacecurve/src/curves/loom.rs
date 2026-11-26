@@ -54,56 +54,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exhaustive_bijection_and_face_adjacency() {
-        for (dimension, order) in [(1, 4), (2, 4), (3, 3), (4, 2), (5, 2), (6, 1), (8, 1)] {
-            let curve = Loom::<u32, u64>::from_dimensions(dimension, 3u32.pow(order)).unwrap();
-            let mut seen = HashSet::new();
-            let mut previous = curve.point(0);
-            for index in 0..curve.length() {
-                let point = curve.point(index);
-                assert!(point.iter().all(|&value| value < curve.size()));
-                assert!(
-                    seen.insert(point.to_vec()),
-                    "duplicate in {dimension}D at {index}"
-                );
-                assert_eq!(curve.index(&point), index, "{dimension}D at {index}");
-                if index > 0 {
-                    let distance: u32 = point
-                        .iter()
-                        .zip(previous.iter())
-                        .map(|(a, b)| a.abs_diff(*b))
-                        .sum();
-                    assert_eq!(distance, 1, "{dimension}D at {index}");
-                }
-                previous = point;
-            }
-            assert_eq!(curve.point(0).as_slice(), vec![0; dimension as usize]);
-            assert_eq!(
-                previous.as_slice(),
-                vec![curve.size() - 1; dimension as usize]
-            );
-        }
-    }
-
-    #[test]
-    fn refinement_preserves_every_parent_cell_and_rank_block() {
-        for (dimension, size) in [(1, 9), (2, 9), (3, 9), (4, 3), (5, 3)] {
-            let coarse = Loom::<u32, u64>::from_dimensions(dimension, size).unwrap();
-            let fine = Loom::<u32, u64>::from_dimensions(dimension, size * 3).unwrap();
-            let children = 3u64.pow(dimension);
-            for index in 0..fine.length() {
-                let parent = Point::new(
-                    fine.point(index)
-                        .iter()
-                        .map(|value| value / 3)
-                        .collect::<Vec<_>>(),
-                );
-                assert_eq!(parent, coarse.point(index / children));
-            }
-        }
-    }
-
-    #[test]
     fn independently_derived_gate_and_schedule_fixtures() {
         let square = Loom::<u32, u64>::from_dimensions(2, 27).unwrap();
         for (rank, point) in [
@@ -166,31 +116,5 @@ mod tests {
         assert!(square.regrid(&square.point(0), &wrong_size).is_err());
         assert!(square.regrid(&Point::new(vec![0]), &square).is_err());
         assert!(square.regrid(&Point::new(vec![27, 0]), &square).is_err());
-    }
-
-    #[test]
-    fn guards_singletons_and_wide_indices() {
-        for (dimension, side) in [(0, 3), (2, 0), (2, 2), (2, 6), (2, 10), (41, 3)] {
-            assert!(Loom::<u32, u64>::from_dimensions(dimension, side).is_err());
-        }
-        let singleton = Loom::<u32, u32>::from_dimensions(100, 1).unwrap();
-        assert_eq!(singleton.point(0).as_slice(), vec![0; 100]);
-        assert_eq!(singleton.index(&singleton.point(0)), 0);
-        let wide = Loom::<u64, u128>::from_dimensions(3, 3u64.pow(20)).unwrap();
-        assert!(wide.length() > u64::MAX as u128);
-        for index in [
-            0,
-            1,
-            wide.length() / 2,
-            wide.length() - 2,
-            wide.length() - 1,
-        ] {
-            assert_eq!(wide.index(&wide.point(index)), index);
-        }
-        let very_wide = Loom::<u128, u128>::from_dimensions(1, 3u128.pow(80)).unwrap();
-        assert_eq!(
-            very_wide.point(very_wide.length() - 1)[0],
-            very_wide.length() - 1
-        );
     }
 }

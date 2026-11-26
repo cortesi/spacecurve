@@ -1,9 +1,6 @@
 //! Writers for offline HTML reports and their companion files.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::Path};
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -42,9 +39,4 @@ pub fn write_file(path: &Path, contents: impl AsRef<[u8]>) -> Result<()> {
         fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
     }
     fs::write(path, contents).with_context(|| format!("write {}", path.display()))
-}
-
-/// Companion of a report: `output` with `extension` in place of its own.
-pub fn companion(output: &Path, extension: &str) -> PathBuf {
-    output.with_extension(extension)
 }

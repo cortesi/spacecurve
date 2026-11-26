@@ -51,7 +51,9 @@ impl AllRgbSampler {
         Ok([color[0] as u8, color[1] as u8, color[2] as u8])
     }
 
-    /// Construct an equal-cardinality pixel square and RGB cube for tests.
+    /// Construct an equal-cardinality pixel square and RGB cube with
+    /// `color_side` values per channel. Tests use smaller cubes than the full
+    /// 256.
     fn at_color_side(pattern: &str, colormap: &str, color_side: u32) -> Result<Self> {
         let shape = ImageShape::new(pattern, colormap, color_side)?;
         Ok(Self {
@@ -82,7 +84,9 @@ impl AllRgbImage {
         Self::at_color_side(pattern, colormap, 256)
     }
 
-    /// Construct an equal-cardinality pixel square and RGB cube for tests.
+    /// Construct an equal-cardinality pixel square and RGB cube with
+    /// `color_side` values per channel. Tests use smaller cubes than the full
+    /// 256.
     fn at_color_side(pattern: &str, colormap: &str, color_side: u32) -> Result<Self> {
         let shape = ImageShape::new(pattern, colormap, color_side)?;
         Ok(Self {

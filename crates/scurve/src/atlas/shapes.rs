@@ -285,7 +285,7 @@ pub fn write(output: &Path) -> Result<Vec<PathBuf>> {
         "__SHAPE_DATA__",
         &data,
     )?;
-    let data_path = report::companion(output, "data.json");
+    let data_path = output.with_extension("data.json");
     report::write_file(&data_path, serde_json::to_string(&data)?)?;
     Ok(vec![output.to_path_buf(), data_path])
 }

@@ -163,7 +163,7 @@ impl<C: Coord, I: Index> SpaceCurve for HCurve<C, I> {
         "Cyclic Hilbert-like curve (Niedermeier–Reinhardt–Sanders; Netay).\n\
         Visits subcubes in Binary Reflected Gray Code order, each holding a\n\
         cyclically shifted copy of the smaller curve. Continuous on 2^n grids\n\
-        in any dimension, and the last cell is adjacent to the first."
+        in any dimension >= 2, and the last cell is adjacent to the first."
     }
 
     fn length(&self) -> I {
