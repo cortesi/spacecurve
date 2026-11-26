@@ -484,6 +484,20 @@ fn build_segment_depths(
     }
 }
 
+/// Replace the contents of `bins` with `NUM_DEPTH_BINS` buckets of item
+/// indices, ordered by each item's normalized depth.
+fn fill_depth_bins(bins: &mut Vec<Vec<usize>>, items: impl IntoIterator<Item = (usize, f32)>) {
+    bins.resize_with(NUM_DEPTH_BINS, Vec::new);
+    for bin in bins.iter_mut() {
+        bin.clear();
+    }
+    for (i, depth) in items {
+        // normalize_depth clamps to [0, 1], so the index is always in range.
+        let bin_idx = (theme::normalize_depth(depth) * (NUM_DEPTH_BINS as f32 - 1.0)).round();
+        bins[bin_idx as usize].push(i);
+    }
+}
+
 /// Draw depth‑sorted curve segments using depth binning.
 ///
 /// This function implements the core optimization:
@@ -500,23 +514,13 @@ fn draw_curve_segments(
     segments_with_depth: &[(usize, f32)],
     shorten_caps: &[(bool, bool)],
     opacity: f32,
-    bins: &mut [Vec<usize>],
+    bins: &mut Vec<Vec<usize>>,
 ) {
     if opacity <= 0.0 {
         return;
     }
 
-    for bin in bins.iter_mut() {
-        bin.clear();
-    }
-
-    for (i, depth) in segments_with_depth {
-        let normalized = theme::normalize_depth(*depth);
-        let bin_idx = (normalized * (NUM_DEPTH_BINS as f32 - 1.0)).round() as usize;
-        if bin_idx < NUM_DEPTH_BINS {
-            bins[bin_idx].push(*i);
-        }
-    }
+    fill_depth_bins(bins, segments_with_depth.iter().copied());
 
     for (bin_idx, bin) in bins.iter().enumerate() {
         if bin.is_empty() {
@@ -709,20 +713,13 @@ fn collect_snake_draws(
 /// meshes to minimize draw calls. Continuous polyline paths (length >= 3) are
 /// still drawn as paths because they are already efficient, but isolated
 /// segments are batched.
-fn draw_snake_draws(painter: &egui::Painter, draws: &[SnakeDraw], bins: &mut [Vec<usize>]) {
-    for bin in bins.iter_mut() {
-        bin.clear();
-    }
+fn draw_snake_draws(painter: &egui::Painter, draws: &[SnakeDraw], bins: &mut Vec<Vec<usize>>) {
+    fill_depth_bins(
+        bins,
+        draws.iter().enumerate().map(|(i, draw)| (i, draw.depth)),
+    );
 
-    for (i, d) in draws.iter().enumerate() {
-        let normalized = theme::normalize_depth(d.depth);
-        let bin_idx = (normalized * (NUM_DEPTH_BINS as f32 - 1.0)).round() as usize;
-        if bin_idx < NUM_DEPTH_BINS {
-            bins[bin_idx].push(i);
-        }
-    }
-
-    for bin in bins {
+    for bin in bins.iter() {
         let mut mesh = egui::Mesh::default();
 
         for &i in bin.iter() {

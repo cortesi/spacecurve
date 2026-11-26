@@ -138,6 +138,7 @@ impl Default for SharedSettings {
 }
 
 /// Mutable application state used by the GUI.
+#[derive(Default)]
 pub struct AppState {
     /// Currently selected pane.
     pub current_pane: Pane,
@@ -166,26 +167,8 @@ pub struct AppState {
     pub frame_time_last_display_s: Option<f64>,
 }
 
-impl Default for AppState {
-    fn default() -> Self {
-        Self {
-            current_pane: Pane::Atlas,
-            animation_time: 0.0,
-            paused: false,
-            rotation_angle: 0.0,
-            mouse_dragging: false,
-            last_mouse_x: 0.0,
-            settings_dropdown_open: false,
-            settings_dropdown_pos: None,
-            about_open: false,
-            frame_time_ms: None,
-            frame_time_display_ms: None,
-            frame_time_last_display_s: None,
-        }
-    }
-}
-
 /// Transient rendering buffers and cache state.
+#[derive(Default)]
 pub struct RenderCache {
     /// Observable state of the AllRGB renderer, reset by fixtures.
     allrgb_status: Option<allrgb::RenderStatus>,
@@ -216,27 +199,6 @@ pub struct RenderCache {
     pub cache_2d_run: Vec<egui::Pos2>,
     /// Reusable buffer for depth binning (3D).
     pub cache_bins: Vec<Vec<usize>>,
-}
-
-impl Default for RenderCache {
-    fn default() -> Self {
-        Self {
-            allrgb_status: None,
-            atlas_status: None,
-            snake_segments_2d: Vec::new(),
-            snake_segments_3d: Vec::new(),
-            snake_mask_3d: Vec::new(),
-            last_canvas_rect: None,
-            cache_3d_points: Vec::new(),
-            cache_3d_screen: Vec::new(),
-            cache_connected: Vec::new(),
-            cache_caps: Vec::new(),
-            cache_depths: Vec::new(),
-            cache_2d_screen: Vec::new(),
-            cache_2d_run: Vec::new(),
-            cache_bins: vec![Vec::new(); 128],
-        }
-    }
 }
 
 /// Mutable state that fixture handlers can reset.
