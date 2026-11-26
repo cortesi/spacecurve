@@ -40,7 +40,7 @@ pub async fn run() {
             Box::new(move |cc| {
                 Ok(Box::new(scurve_gui::ScurveApp::with_options(
                     cc,
-                    gui_options.clone(),
+                    gui_options,
                 )))
             }),
         )
@@ -49,39 +49,26 @@ pub async fn run() {
 }
 
 #[cfg(target_arch = "wasm32")]
+/// Whether the page URL sets the boolean query flag `param`.
 fn query_flag(param: &str) -> bool {
     let search = window()
         .map(|w| w.location())
         .and_then(|loc| loc.search().ok())
         .unwrap_or_default();
 
-    if search.is_empty() {
-        return false;
-    }
-
     let Ok(params) = UrlSearchParams::new_with_str(&search) else {
         return false;
     };
-
-    if !params.has(param) {
-        return false;
-    }
-
-    match params.get(param).as_deref() {
-        None => true,
-        Some(v) if v.is_empty() => true,
-        Some(v) => matches!(
-            v.to_ascii_lowercase().as_str(),
-            "1" | "true" | "yes" | "y" | "on"
-        ),
-    }
+    // A bare flag such as `?dev` counts as set.
+    params.get(param).is_some_and(|value| {
+        value.is_empty()
+            || matches!(
+                value.to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "y" | "on"
+            )
+    })
 }
 
-// Provide a no-op main for non-wasm targets so the bin compiles in workspace
-// builds
-#[cfg(not(target_arch = "wasm32"))]
-fn main() {}
-
-// Provide an empty main for wasm so binaries satisfy the `main` requirement.
-#[cfg(target_arch = "wasm32")]
+// The wasm start function launches the app. This empty main satisfies the bin
+// target on every platform.
 fn main() {}
