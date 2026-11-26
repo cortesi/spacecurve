@@ -402,25 +402,38 @@ pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) 
     clicked
 }
 
+/// Natural log of the lowest nonzero curve opacity (0.01) on the slider.
+const LOG_OPACITY_MIN: f32 = -4.605;
+
+/// Position from 0 to 100 on the logarithmic opacity slider for `opacity`.
+fn opacity_to_slider(opacity: f32) -> f32 {
+    if opacity <= 0.0 {
+        0.0
+    } else {
+        (opacity.ln() - LOG_OPACITY_MIN) / -LOG_OPACITY_MIN * 100.0
+    }
+}
+
+/// Curve opacity for a position from 0 to 100 on the logarithmic slider.
+fn slider_to_opacity(position: f32) -> f32 {
+    if position <= 0.0 {
+        0.0
+    } else {
+        (LOG_OPACITY_MIN - position / 100.0 * LOG_OPACITY_MIN).exp()
+    }
+}
+
 /// Render the settings panel content (called from within the dropdown frame).
 fn settings_panel_content(
     ui: &mut egui::Ui,
     shared: &mut crate::SharedSettings,
     show_spin_speed: bool,
 ) {
-    // Logarithmic opacity slider constant - maps opacity (0.01 to 1.0) to log
-    // scale (0 to 100)
-    const LOG_MIN: f32 = -4.605;
-
     ui.spacing_mut().item_spacing.y = theme::spacing::MEDIUM - 2.0;
 
     // Curve controls (no top-level heading per request)
 
-    let mut log_value = if shared.curve_opacity <= 0.0 {
-        0.0
-    } else {
-        ((shared.curve_opacity.ln() - LOG_MIN) / (0.0 - LOG_MIN)) * 100.0
-    };
+    let mut log_value = opacity_to_slider(shared.curve_opacity);
     let curve_opacity_overridden = apply_f32_override(ui, "settings.curve_opacity", &mut log_value);
 
     let response = slider_row(
@@ -429,14 +442,7 @@ fn settings_panel_content(
         egui::Slider::new(&mut log_value, 0.0..=100.0)
             .step_by(1.0)
             .suffix("%")
-            .custom_formatter(|n, _| {
-                if n <= 0.0 {
-                    "0".to_string()
-                } else {
-                    let opacity = (LOG_MIN + (n as f32 / 100.0) * (0.0 - LOG_MIN)).exp();
-                    format!("{:.0}", opacity * 100.0)
-                }
-            }),
+            .custom_formatter(|n, _| format!("{:.0}", slider_to_opacity(n as f32) * 100.0)),
     );
     track_widget(
         ui,
@@ -456,11 +462,7 @@ fn settings_panel_content(
     );
 
     if response.changed() || curve_opacity_overridden {
-        shared.curve_opacity = if log_value <= 0.0 {
-            0.0
-        } else {
-            (LOG_MIN + (log_value / 100.0) * (0.0 - LOG_MIN)).exp()
-        };
+        shared.curve_opacity = slider_to_opacity(log_value);
     }
 
     ui.add_space(theme::spacing::MEDIUM - 2.0);
@@ -710,6 +712,22 @@ mod size_tests {
                     );
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{opacity_to_slider, slider_to_opacity};
+
+    #[test]
+    fn opacity_slider_is_logarithmic_and_invertible() {
+        assert_eq!(opacity_to_slider(0.0), 0.0);
+        assert_eq!(slider_to_opacity(0.0), 0.0);
+        assert!((opacity_to_slider(1.0) - 100.0).abs() < 1e-3);
+        assert!((opacity_to_slider(0.1) - 50.0).abs() < 0.01);
+        for opacity in [0.02, 0.2, 0.35, 1.0] {
+            assert!((slider_to_opacity(opacity_to_slider(opacity)) - opacity).abs() < 1e-4);
         }
     }
 }
