@@ -139,16 +139,12 @@ pub fn draw_chunk_overlay(
 
     let total_points = pattern.length();
     let len = len.min(total_points);
-    let len_usize = usize::try_from(len).unwrap_or(usize::MAX);
-    let two = DefaultIndex::from(2u8);
-
-    if len < two || total_points < two {
+    if len < 2 {
         return;
     }
 
     let mut prev = pattern.point(start % total_points);
-    for step in 1..len_usize {
-        let step = DefaultIndex::from(step as u64);
+    for step in 1..len {
         let idx = (start + step) % total_points;
         let next = pattern.point(idx);
         if !stroke.long_edges {

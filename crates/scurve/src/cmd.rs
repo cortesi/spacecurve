@@ -116,11 +116,8 @@ pub struct SnakeOptions<'a> {
 /// Find the smallest curve dimension ≥ `requested_side` that satisfies the
 /// pattern constraints.
 fn resolve_curve_dimension(pattern_name: &str, requested_side: u32) -> Result<(u32, bool)> {
-    let side = registry::next_valid_size::<spacecurve::DefaultCoord, DefaultIndex>(
-        pattern_name,
-        2,
-        requested_side,
-    )?;
+    let side =
+        registry::next_valid_size::<DefaultCoord, DefaultIndex>(pattern_name, 2, requested_side)?;
     Ok((side, side != requested_side))
 }
 
@@ -167,10 +164,9 @@ pub fn map(
     let (side, adjusted) = resolve_curve_dimension(pattern_name, curve_dimension)?;
     let pattern = curve_from_name(pattern_name, 2, side)?;
     let length = pattern.length();
-    let zero = DefaultIndex::from(0u8);
     let chunk = chunk
-        .map(|range| to_index(range.start)..to_index(range.end))
-        .unwrap_or(zero..length);
+        .map(|range| DefaultIndex::from(range.start)..DefaultIndex::from(range.end))
+        .unwrap_or(0..length);
 
     check_chunk(&chunk, length, pattern_name)?;
 
@@ -207,13 +203,12 @@ pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
     let (side, adjusted) = resolve_curve_dimension(pattern_name, curve_dimension)?;
     let pattern = curve_from_name(pattern_name, 2, side)?;
     let length = pattern.length();
-    let chunk = to_index(chunk.start)..to_index(chunk.end);
-    let two = DefaultIndex::from(2u8);
+    let chunk = DefaultIndex::from(chunk.start)..DefaultIndex::from(chunk.end);
 
     check_chunk(&chunk, length, pattern_name)?;
 
     let chunk_len = chunk.end - chunk.start;
-    if chunk_len < two {
+    if chunk_len < 2 {
         bail!("chunk must span at least two points for animation");
     }
 
@@ -231,13 +226,7 @@ pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
             },
             ..stroke
         };
-        render_map_image(
-            size,
-            side,
-            DefaultIndex::from(0u8)..length,
-            palette,
-            &*pattern,
-        )
+        render_map_image(size, side, 0..length, palette, &*pattern)
     });
 
     for offset in 0..length {
@@ -397,11 +386,6 @@ impl RgbGridOrder {
                 .fold(0, |cell, &coordinate| cell * self.side + coordinate)
         }
     }
-}
-
-/// Convert a CLI-provided offset into the default index width.
-fn to_index(value: u32) -> DefaultIndex {
-    DefaultIndex::from(value)
 }
 
 #[cfg(test)]
