@@ -24,8 +24,6 @@ impl AnimationController {
             return;
         }
 
-        app_state.animation_time += delta;
-
         // Convert 0-100 scale to actual rotation speed using base speed
         let actual_rotation_speed =
             theme::animation::BASE_ROTATION_SPEED * (shared_settings.spin_speed / 100.0);

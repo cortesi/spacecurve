@@ -7,8 +7,8 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 use crate::{
     selection::SelectedCurve,
     snake::{
-        draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_2d,
-        snake_body_indices, snake_endpoint, snake_length,
+        draw_head_marker, half_segment_end, is_adjacent_2d, snake_body_indices, snake_endpoint,
+        snake_length,
     },
     theme,
 };
@@ -97,13 +97,6 @@ fn draw_2d_canvas(
             let (tail_segment, tail_frac, tail_screen) = endpoint(snake_offset % curve_len);
             let (head_segment, head_frac, head_screen) =
                 endpoint((snake_offset + snake_len as f32) % curve_len);
-
-            fill_snake_segments(
-                &mut render_cache.snake_segments_2d,
-                snake_offset,
-                snake_len,
-                n,
-            );
 
             let snake_color = theme::snake_color_with_brightness(1.0);
             let snake_width = line_width * theme::canvas_2d::SNAKE_WIDTH_MULTIPLIER;

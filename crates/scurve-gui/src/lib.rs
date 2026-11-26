@@ -139,8 +139,6 @@ impl Default for SharedSettings {
 pub struct AppState {
     /// Currently selected pane.
     pub current_pane: Pane,
-    /// Accumulated animation time in seconds.
-    pub animation_time: f32,
     /// Global pause state for animations.
     pub paused: bool,
     /// Current rotation angle for the 3D view (radians).
@@ -172,8 +170,6 @@ pub struct RenderCache {
     /// Observable atlas state, reset by fixtures; samplers stay on the UI
     /// thread.
     atlas_status: Option<Value>,
-    /// Reusable buffer for 2D snake segment indices.
-    pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
     pub snake_segments_3d: Vec<usize>,
     /// Reusable membership mask for 3D snake lookups.
@@ -428,7 +424,6 @@ fn render_diagnostic(state: &FixtureState) -> Value {
             "size": state.selected_curve.size,
             "snake_offset": state.selected_curve.snake_offset,
             "screen_points": state.render_cache.cache_2d_screen.len(),
-            "snake_segments": state.render_cache.snake_segments_2d.len(),
         },
         "three_d": {
             "curve": state.selected_3d_curve.name,
@@ -1088,7 +1083,6 @@ mod navigation_tests {
             &mut s.selected_curve,
             &mut s.selected_3d_curve,
         );
-        assert_eq!(s.app_state.animation_time, 0.0);
         assert_eq!(s.app_state.rotation_angle, 0.0);
         assert_eq!(s.selected_curve.snake_offset, 0.0);
         assert_eq!(s.selected_3d_curve.snake_offset, 0.0);

@@ -27,8 +27,6 @@ pub const APP_REPO_URL: &str = "https://github.com/cortesi/spacecurve";
 pub struct AppState {
     /// Currently selected pane.
     pub current_pane: Pane,
-    /// Accumulated animation time in seconds.
-    pub animation_time: f32,
     /// Global pause state for animations.
     pub paused: bool,
     /// Current rotation angle for the 3D view (radians).
@@ -104,8 +102,6 @@ pub enum Pane {
 /// Transient rendering buffers and cache state.
 #[derive(Default)]
 pub struct RenderCache {
-    /// Reusable buffer for 2D snake segment indices.
-    pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
     pub snake_segments_3d: Vec<usize>,
     /// Reusable membership mask for 3D snake lookups.
