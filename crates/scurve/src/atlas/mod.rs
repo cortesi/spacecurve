@@ -161,12 +161,7 @@ fn build() -> Result<Atlas> {
     let mut curves = Vec::new();
     for (dimension, orders) in [(2, 1..=4), (3, 1..=3), (4, 2..=2), (6, 1..=1)] {
         for order in orders {
-            let side = 3u32.pow(order);
-            let curve = curve_from_name("loom", dimension, side)?;
-            let points = (0..curve.length())
-                .map(|rank| curve.point(rank).to_vec())
-                .collect();
-            curves.push(Curve::new("loom", "Loom", dimension, order, side, points));
+            curves.push(registry_curve("loom", dimension, order, 3)?);
         }
     }
     for family in reference::Family::ALL {
@@ -184,19 +179,7 @@ fn build() -> Result<Atlas> {
     }
     for family in ["hilbert", "zorder"] {
         for (dimension, order) in [(2, 5), (3, 3), (3, 5)] {
-            let side = 2u32.pow(order);
-            let curve = curve_from_name(family, dimension, side)?;
-            let points = (0..curve.length())
-                .map(|rank| curve.point(rank).to_vec())
-                .collect();
-            curves.push(Curve::new(
-                family,
-                curve.name(),
-                dimension,
-                order,
-                side,
-                points,
-            ));
+            curves.push(registry_curve(family, dimension, order, 2)?);
         }
     }
     let transfers = vec![
@@ -272,6 +255,23 @@ fn build() -> Result<Atlas> {
         transfers,
         transfer_metrics,
     })
+}
+
+/// Build an atlas entry from a registry curve whose side is `radix^order`.
+fn registry_curve(key: &str, dimension: u32, order: u32, radix: u32) -> Result<Curve> {
+    let side = radix.pow(order);
+    let curve = curve_from_name(key, dimension, side)?;
+    let points = (0..curve.length())
+        .map(|rank| curve.point(rank).to_vec())
+        .collect();
+    Ok(Curve::new(
+        key,
+        curve.name(),
+        dimension,
+        order,
+        side,
+        points,
+    ))
 }
 
 /// Measure the mapped distance for each positive-axis edge of the source grid.
