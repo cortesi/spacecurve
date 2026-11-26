@@ -241,9 +241,7 @@ fn show_card(
     let label = registry::find::<DefaultCoord, DefaultIndex>(&card.planar.name)
         .expect("registered preview curve")
         .display;
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
-    });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     eguidev::track_response(
         format!("pane.atlas.curve.{}", card.planar.name),
         &response,
@@ -342,7 +340,7 @@ fn show_card(
                     &mut cache.cache_2d_run,
                 );
                 if let Some(&start) = cache.cache_2d_screen.first() {
-                    painter.circle_filled(start, 3.0, theme::TEXT_HEADING);
+                    painter.circle_filled(start, threed::PREVIEW_START_RADIUS, theme::TEXT_HEADING);
                 }
             }
             format!("{size} × {size}")

@@ -24,8 +24,8 @@ use crate::{
 /// noticeable.
 const NUM_DEPTH_BINS: usize = 128;
 
-/// Match the start marker in the Atlas's 2D previews.
-const PREVIEW_START_RADIUS: f32 = 3.0;
+/// Radius of the start marker in the Atlas's 2D and 3D previews.
+pub(crate) const PREVIEW_START_RADIUS: f32 = 3.0;
 
 /// Helper to tessellate a line segment into a mesh (as a simple quad).
 ///
