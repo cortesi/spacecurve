@@ -4,7 +4,6 @@ version = "0.2.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/cortesi/spacecurve"
-homepage = "https://github.com/cortesi/spacecurve"
 description = "Space-filling curves library and visualization tools."
 readme = "README.md"
 keywords = ["space-filling", "curve", "hilbert", "z-order", "morton"]
