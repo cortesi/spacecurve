@@ -126,6 +126,26 @@ fn resolve_curve_dimension(pattern_name: &str, requested_side: u32) -> Result<(u
     Ok((side, side != requested_side))
 }
 
+/// Require `chunk` to be a non-empty range within a curve of `length` points.
+fn check_chunk(
+    chunk: &Range<DefaultIndex>,
+    length: DefaultIndex,
+    pattern_name: &str,
+) -> Result<()> {
+    if chunk.start >= chunk.end {
+        bail!("chunk start must be less than chunk end");
+    }
+    if chunk.end > length {
+        bail!(
+            "chunk end {} exceeds curve length {} for pattern '{}'",
+            chunk.end,
+            length,
+            pattern_name
+        );
+    }
+    Ok(())
+}
+
 /// Render a map of a curve using a requested grid dimension.
 ///
 /// - `size`: Output image width/height in pixels.
@@ -154,18 +174,7 @@ pub fn map(
         .map(|range| to_index(range.start)..to_index(range.end))
         .unwrap_or(zero..length);
 
-    if chunk.start >= chunk.end {
-        bail!("chunk start must be less than chunk end");
-    }
-
-    if chunk.end > length {
-        bail!(
-            "chunk end {} exceeds curve length {} for pattern '{}'",
-            chunk.end,
-            length,
-            pattern_name
-        );
-    }
+    check_chunk(&chunk, length, pattern_name)?;
 
     let imgbuf = render_map_image(size, side, chunk, stroke, &*pattern);
     Ok(MapRender {
@@ -203,18 +212,7 @@ pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
     let chunk = to_index(chunk.start)..to_index(chunk.end);
     let two = DefaultIndex::from(2u8);
 
-    if chunk.start >= chunk.end {
-        bail!("chunk start must be less than chunk end");
-    }
-
-    if chunk.end > length {
-        bail!(
-            "chunk end {} exceeds curve length {} for pattern '{}'",
-            chunk.end,
-            length,
-            pattern_name
-        );
-    }
+    check_chunk(&chunk, length, pattern_name)?;
 
     let chunk_len = chunk.end - chunk.start;
     if chunk_len < two {
