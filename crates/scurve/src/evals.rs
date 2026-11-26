@@ -225,7 +225,7 @@ pub fn handle_wl(
 
     let segment_lengths = match parse_csv_u32_list(segments, "segment length")? {
         Some(values) => values,
-        None => default_segment_lengths(curves[0].spec.length())?,
+        None => default_segment_lengths(curves[0].spec.length()),
     };
 
     let scan_mode = match mode {
@@ -353,10 +353,10 @@ fn parse_csv_u32_list(input: Option<&String>, label: &str) -> Result<Option<Vec<
 }
 
 /// Compute default segment lengths as powers of two up to the curve length.
-fn default_segment_lengths(length: Index) -> Result<Vec<u32>> {
+fn default_segment_lengths(length: Index) -> Vec<u32> {
     let length_u128 = u128::from(length);
     if length_u128 == 0 {
-        return Ok(Vec::new());
+        return Vec::new();
     }
 
     let mut lengths = Vec::new();
@@ -375,7 +375,7 @@ fn default_segment_lengths(length: Index) -> Result<Vec<u32>> {
         lengths.push(max_len);
     }
 
-    Ok(lengths)
+    lengths
 }
 
 #[derive(Clone, Debug)]
