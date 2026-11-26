@@ -727,20 +727,12 @@ pub mod widgets {
         button_id: &str,
     );
 
-    /// Common size selector widget for 2D curves
-    pub fn size_selector_2d(
+    /// Size selector for a curve of `dimension` axes, labelled like `8×8`.
+    pub fn size_selector(
         ui: &mut Ui,
         size: &mut u32,
         curve_name: &str,
-        id_salt: &str,
-        widget_id: &str,
-    );
-
-    /// Common size selector widget for 3D curves
-    pub fn size_selector_3d(
-        ui: &mut Ui,
-        size: &mut u32,
-        curve_name: &str,
+        dimension: u32,
         id_salt: &str,
         widget_id: &str,
     );

@@ -720,17 +720,19 @@ impl ScurveApp {
                                 .color(theme::TEXT_DIM),
                         );
                         match pane {
-                            Pane::TwoD => widgets::size_selector_2d(
+                            Pane::TwoD => widgets::size_selector(
                                 ui,
                                 &mut s.selected_curve.size,
                                 &s.selected_curve.name,
+                                2,
                                 "size_selector",
                                 "pane.2d.size",
                             ),
-                            Pane::ThreeD => widgets::size_selector_3d(
+                            Pane::ThreeD => widgets::size_selector(
                                 ui,
                                 &mut s.selected_3d_curve.size,
                                 &s.selected_3d_curve.name,
+                                3,
                                 "3d_size_selector",
                                 "pane.3d.size",
                             ),

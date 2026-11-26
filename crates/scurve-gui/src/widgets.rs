@@ -346,26 +346,28 @@ fn fit_size(size: &mut u32, options: &[u32]) {
         .unwrap_or(options[options.len() - 1]);
 }
 
-/// Common size selector widget for 2D curves
-pub fn size_selector_2d(
+/// Size selector for a curve of `dimension` axes, labelled like `8×8`.
+pub fn size_selector(
     ui: &mut egui::Ui,
     size: &mut u32,
     curve_name: &str,
+    dimension: u32,
     id_salt: &str,
     widget_id: &str,
 ) {
-    let options = size_options(curve_name, 2);
+    let options = size_options(curve_name, dimension);
     fit_size(size, options);
 
     if let Some(updated) = combo_override_index(ui, widget_id, options.len()) {
         *size = options[updated];
     }
 
+    let label = |s: u32| vec![s.to_string(); dimension as usize].join("×");
     let response = egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(format!("{size}×{size}"))
+        .selected_text(label(*size))
         .show_ui(ui, |ui| {
             for &s in options {
-                ui.selectable_value(size, s, format!("{s}×{s}"));
+                ui.selectable_value(size, s, label(s));
             }
         });
 
@@ -379,56 +381,7 @@ pub fn size_selector_2d(
         &response.response,
         WidgetMeta {
             role: WidgetRoleMeta::ComboBox {
-                options: options
-                    .iter()
-                    .map(|option| format!("{option}×{option}"))
-                    .collect(),
-            },
-            label: Some("Size".to_string()),
-            value: Some(WidgetValue::Int(selected_index as i64)),
-            ..Default::default()
-        },
-    );
-}
-
-/// Common size selector widget for 3D curves
-pub fn size_selector_3d(
-    ui: &mut egui::Ui,
-    size: &mut u32,
-    curve_name: &str,
-    id_salt: &str,
-    widget_id: &str,
-) {
-    let options = size_options(curve_name, 3);
-    fit_size(size, options);
-
-    if let Some(updated) = combo_override_index(ui, widget_id, options.len()) {
-        *size = options[updated];
-    }
-
-    let response = egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(format!("{size}×{size}×{size}"))
-        .show_ui(ui, |ui| {
-            for &s in options {
-                // Smaller max size for 3D due to cubic growth
-                ui.selectable_value(size, s, format!("{s}×{s}×{s}"));
-            }
-        });
-
-    let selected_index = options
-        .iter()
-        .position(|option| option == size)
-        .unwrap_or(0);
-    track_widget(
-        ui,
-        widget_id,
-        &response.response,
-        WidgetMeta {
-            role: WidgetRoleMeta::ComboBox {
-                options: options
-                    .iter()
-                    .map(|option| format!("{option}×{option}×{option}"))
-                    .collect(),
+                options: options.iter().map(|&option| label(option)).collect(),
             },
             label: Some("Size".to_string()),
             value: Some(WidgetValue::Int(selected_index as i64)),
