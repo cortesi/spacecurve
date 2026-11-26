@@ -189,7 +189,6 @@ pub fn effective_sample_count<I: Index>(length: I, samples: Option<usize>) -> er
     match samples {
         Some(0) => Err(error::Error::Size("sample count must be >= 1".to_string())),
         Some(count) => Ok(count.min(length)),
-        None if length <= DEFAULT_SAMPLE_LIMIT => Ok(length),
         None => Ok(DEFAULT_SAMPLE_LIMIT.min(length)),
     }
 }
