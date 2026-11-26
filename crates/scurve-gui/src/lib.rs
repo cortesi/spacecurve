@@ -8,7 +8,6 @@ use std::{
     path::PathBuf,
     result::Result as StdResult,
     sync::{Arc, Mutex},
-    time::Duration,
 };
 
 use anyhow::Result;
@@ -887,9 +886,6 @@ impl eframe::App for ScurveApp {
             || self.devmcp.is_enabled();
         if needs_repaint {
             ctx.request_repaint();
-        }
-        if self.devmcp.is_enabled() {
-            ctx.request_repaint_after(Duration::from_millis(16));
         }
 
         drop(guard);
