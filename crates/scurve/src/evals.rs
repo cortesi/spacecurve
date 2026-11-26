@@ -165,22 +165,12 @@ pub fn handle_nns(
     let metric_list = parse_csv_list(&options.metrics, "metric")?;
 
     let selected_metrics = resolve_metric_defs(eval.metric_defs(), metric_list.as_deref())?;
-    let (mut curves, skipped, used_default) = select_curves(
+    let (curves, skipped) = select_curves(
         dimension,
         size,
         curve_list.as_deref(),
         options.include_experimental,
     )?;
-
-    if curves.is_empty() {
-        bail!("no curves available for dimension {dimension}, size {size}");
-    }
-
-    curves.sort_by(|left, right| left.entry.key.cmp(right.entry.key));
-
-    if used_default {
-        emit_skipped_warnings(&skipped);
-    }
 
     let params = EvalParams {
         spec,
@@ -203,13 +193,7 @@ pub fn handle_nns(
     }
 
     if options.json {
-        let output = JsonEvalOutput::new(
-            eval,
-            &params,
-            &selected_metrics,
-            results,
-            if used_default { skipped } else { Vec::new() },
-        )?;
+        let output = JsonEvalOutput::new(eval, &params, &selected_metrics, results, skipped)?;
         println!("{}", serde_json::to_string_pretty(&output)?);
         return Ok(());
     }
@@ -232,22 +216,12 @@ pub fn handle_wl(
 
     let selected_metrics = resolve_metric_defs(wl::METRIC_DEFS, metric_list.as_deref())?;
 
-    let (mut curves, skipped, used_default) = select_curves(
+    let (curves, skipped) = select_curves(
         dimension,
         size,
         curve_list.as_deref(),
         options.include_experimental,
     )?;
-
-    if curves.is_empty() {
-        bail!("no curves available for dimension {dimension}, size {size}");
-    }
-
-    curves.sort_by(|left, right| left.entry.key.cmp(right.entry.key));
-
-    if used_default {
-        emit_skipped_warnings(&skipped);
-    }
 
     let segment_lengths = match parse_csv_u32_list(segments, "segment length")? {
         Some(values) => values,
@@ -304,7 +278,7 @@ pub fn handle_wl(
             },
             &selected_metrics,
             results,
-            if used_default { skipped } else { Vec::new() },
+            skipped,
         );
         println!("{}", serde_json::to_string_pretty(&output)?);
         return Ok(());
@@ -486,15 +460,17 @@ struct SkippedCurve {
     reason: String,
 }
 
-/// Select curves to evaluate and collect any skipped entries.
+/// Select the curves to evaluate, sorted by key. Without an explicit list,
+/// default curves that do not support the grid are skipped with a warning.
 fn select_curves(
     dimension: u32,
     size: u32,
     curves: Option<&[String]>,
     include_experimental: bool,
-) -> Result<(Vec<SelectedCurve>, Vec<SkippedCurve>, bool)> {
+) -> Result<(Vec<SelectedCurve>, Vec<SkippedCurve>)> {
+    let mut selected = Vec::new();
+    let mut skipped = Vec::new();
     if let Some(curves) = curves {
-        let mut selected = Vec::with_capacity(curves.len());
         for curve in curves {
             let entry = registry::find::<Coord, Index>(curve)
                 .with_context(|| format!("unknown curve '{curve}'"))?;
@@ -502,31 +478,28 @@ fn select_curves(
                 .with_context(|| format!("curve '{curve}' does not support the grid"))?;
             selected.push(SelectedCurve { entry, spec });
         }
-        return Ok((selected, Vec::new(), false));
-    }
-
-    let mut selected = Vec::new();
-    let mut skipped = Vec::new();
-    for key in registry::curve_names(include_experimental) {
-        let entry = registry::find::<Coord, Index>(key)
-            .with_context(|| format!("unknown curve '{key}'"))?;
-        match (entry.build_spec)(dimension, size) {
-            Ok(spec) => selected.push(SelectedCurve { entry, spec }),
-            Err(err) => skipped.push(SkippedCurve {
-                curve: entry.key,
-                reason: err.to_string(),
-            }),
+    } else {
+        for key in registry::curve_names(include_experimental) {
+            let entry = registry::find::<Coord, Index>(key)
+                .with_context(|| format!("unknown curve '{key}'"))?;
+            match (entry.build_spec)(dimension, size) {
+                Ok(spec) => selected.push(SelectedCurve { entry, spec }),
+                Err(err) => skipped.push(SkippedCurve {
+                    curve: entry.key,
+                    reason: err.to_string(),
+                }),
+            }
         }
     }
 
-    Ok((selected, skipped, true))
-}
-
-/// Print warnings for curves skipped during default selection.
-fn emit_skipped_warnings(skipped: &[SkippedCurve]) {
-    for entry in skipped {
+    if selected.is_empty() {
+        bail!("no curves available for dimension {dimension}, size {size}");
+    }
+    selected.sort_by(|left, right| left.entry.key.cmp(right.entry.key));
+    for entry in &skipped {
         eprintln!("Skipping curve '{}': {}", entry.curve, entry.reason);
     }
+    Ok((selected, skipped))
 }
 
 /// Render evaluation results as a comparison table.
