@@ -623,6 +623,21 @@ fn handle_vis(
     deliver_image(image, output, &format!("vis: {pattern_name}"))
 }
 
+/// Output image size in pixels when `map` or `snake` gets no `--size`.
+const DEFAULT_IMAGE_SIZE: u32 = 512;
+/// Requested curve side length when `map` or `snake` gets no dimension.
+const DEFAULT_CURVE_DIMENSION: u32 = 16;
+
+/// Tell the user when a requested side length was rounded to one that
+/// `pattern` supports.
+fn warn_if_adjusted(requested: u32, pattern: &str, side: u32, adjusted: bool) {
+    if adjusted {
+        eprintln!(
+            "Requested curve dimension {requested} is not valid for pattern '{pattern}'; using {side} instead."
+        );
+    }
+}
+
 /// Handle the `map` subcommand.
 fn handle_map(
     size: Option<u32>,
@@ -632,31 +647,24 @@ fn handle_map(
     chunk: Option<ChunkOffsets>,
     stroke: map::StrokeOptions,
 ) -> Result<()> {
-    let size = size.unwrap_or(512);
-    // Default keeps behaviour similar to the previous 16×16 grid (256 points).
-    let requested_dimension = curve_dimension.unwrap_or(16);
+    let requested_dimension = curve_dimension.unwrap_or(DEFAULT_CURVE_DIMENSION);
     let render = cmd::map(
-        size,
+        size.unwrap_or(DEFAULT_IMAGE_SIZE),
         requested_dimension,
         pattern,
         chunk.map(ChunkOffsets::into_range),
         stroke,
     )?;
-    if render.adjusted {
-        eprintln!(
-            "Requested curve dimension {} is not valid for pattern '{}'; using {} instead.",
-            requested_dimension, pattern, render.side
-        );
-    }
+    warn_if_adjusted(requested_dimension, pattern, render.side, render.adjusted);
     deliver_image(render.image, output, &format!("map: {pattern}"))
 }
 
 /// Parameters supplied by the CLI for the `snake` subcommand.
 #[derive(Clone, Copy)]
 struct SnakeInput<'a> {
-    /// Requested output size in pixels (defaults to 512 when `None`).
+    /// Requested output size in pixels (`DEFAULT_IMAGE_SIZE` when `None`).
     size: Option<u32>,
-    /// Requested curve dimension (defaults to 16 when `None`).
+    /// Requested curve dimension (`DEFAULT_CURVE_DIMENSION` when `None`).
     curve_dimension: Option<u32>,
     /// Curve pattern name.
     pattern: &'a str,
@@ -685,10 +693,9 @@ fn handle_snake(input: SnakeInput<'_>) -> Result<()> {
         full_curve,
     } = input;
 
-    let size = size.unwrap_or(512);
-    let requested_dimension = curve_dimension.unwrap_or(16);
+    let requested_dimension = curve_dimension.unwrap_or(DEFAULT_CURVE_DIMENSION);
     let render = cmd::snake(cmd::SnakeOptions {
-        size,
+        size: size.unwrap_or(DEFAULT_IMAGE_SIZE),
         curve_dimension: requested_dimension,
         pattern_name: pattern,
         chunk: chunk.into_range(),
@@ -697,13 +704,7 @@ fn handle_snake(input: SnakeInput<'_>) -> Result<()> {
         output,
         full_curve,
     })?;
-
-    if render.adjusted {
-        eprintln!(
-            "Requested curve dimension {} is not valid for pattern '{}'; using {} instead.",
-            requested_dimension, pattern, render.side
-        );
-    }
+    warn_if_adjusted(requested_dimension, pattern, render.side, render.adjusted);
     Ok(())
 }
 
