@@ -188,13 +188,12 @@ pub(crate) fn draw_main_curve_segments(
             }
             run.push(screen_points[i + 1]);
         } else if !run.is_empty() {
-            if run.len() >= 2 {
-                painter.add(PathShape::line(run.clone(), stroke));
-            }
+            // Runs grow in pairs of points, so a non-empty run is a line.
+            painter.add(PathShape::line(run.clone(), stroke));
             run.clear();
         }
     }
-    if !run.is_empty() && run.len() >= 2 {
+    if !run.is_empty() {
         painter.add(PathShape::line(run.clone(), stroke));
     }
 
@@ -206,10 +205,7 @@ pub(crate) fn draw_main_curve_segments(
             let Some(segment_end) = half_segment_end(screen_points, i) else {
                 continue;
             };
-            painter.line_segment(
-                [screen_points[i], segment_end],
-                Stroke::new(line_width, line_color),
-            );
+            painter.line_segment([screen_points[i], segment_end], stroke);
         }
     }
 }
