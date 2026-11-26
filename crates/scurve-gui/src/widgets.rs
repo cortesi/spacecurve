@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use egui::{
     self, Response, Slider,
     epaint::{Shadow, Stroke},
@@ -23,19 +25,6 @@ fn combo_override_index(ui: &egui::Ui, widget_id: &str, option_count: usize) -> 
         _ => None,
     }?;
     (updated < option_count).then_some(updated)
-}
-
-/// Apply a queued boolean override to a custom widget-backed value.
-fn apply_bool_override(ui: &egui::Ui, widget_id: &str, value: &mut bool) -> bool {
-    let updated = match take_widget_value_override(ui, widget_id) {
-        Some(WidgetValue::Bool(updated)) => Some(updated),
-        _ => None,
-    };
-    if let Some(updated) = updated {
-        *value = updated;
-        return true;
-    }
-    false
 }
 
 /// Apply a queued numeric override to a custom widget-backed value.
@@ -478,144 +467,117 @@ fn settings_panel_content(
     ui.add(egui::Separator::default().spacing(theme::spacing::SMALL));
 
     section_header(ui, "Long Jumps");
-    _ = apply_bool_override(
+    tracked_checkbox(
         ui,
         "settings.curve_long_jumps",
         &mut shared.curve_long_jumps,
+        "Show on curve",
     );
-    let curve_long_jumps = neon_checkbox(ui, &mut shared.curve_long_jumps, "Show on curve");
-    track_widget(
-        ui,
-        "settings.curve_long_jumps",
-        &curve_long_jumps,
-        WidgetMeta {
-            role: WidgetRoleMeta::Checkbox {
-                indeterminate: Some(false),
-            },
-            label: Some("Show on curve".to_string()),
-            value: Some(WidgetValue::Bool(shared.curve_long_jumps)),
-            ..Default::default()
-        },
-    );
-    _ = apply_bool_override(
+    tracked_checkbox(
         ui,
         "settings.snake_long_jumps",
         &mut shared.snake_long_jumps,
-    );
-    let snake_long_jumps = neon_checkbox(ui, &mut shared.snake_long_jumps, "Show on snake");
-    track_widget(
-        ui,
-        "settings.snake_long_jumps",
-        &snake_long_jumps,
-        WidgetMeta {
-            role: WidgetRoleMeta::Checkbox {
-                indeterminate: Some(false),
-            },
-            label: Some("Show on snake".to_string()),
-            value: Some(WidgetValue::Bool(shared.snake_long_jumps)),
-            ..Default::default()
-        },
+        "Show on snake",
     );
 
     ui.add_space(theme::spacing::MEDIUM - 2.0);
     ui.add(egui::Separator::default().spacing(theme::spacing::SMALL));
 
     section_header(ui, "Snake");
-
-    _ = apply_bool_override(ui, "settings.snake_enabled", &mut shared.snake_enabled);
-    let snake_enabled = neon_checkbox(ui, &mut shared.snake_enabled, "Enable snake overlay");
-    track_widget(
+    tracked_checkbox(
         ui,
         "settings.snake_enabled",
-        &snake_enabled,
-        WidgetMeta {
-            role: WidgetRoleMeta::Checkbox {
-                indeterminate: Some(false),
-            },
-            label: Some("Enable snake overlay".to_string()),
-            value: Some(WidgetValue::Bool(shared.snake_enabled)),
-            ..Default::default()
-        },
+        &mut shared.snake_enabled,
+        "Enable snake overlay",
     );
-
-    _ = apply_f32_override(ui, "settings.snake_length", &mut shared.snake_length);
-    let snake_length_value = shared.snake_length;
-    let snake_length = slider_row_with_value(
-        ui,
-        "Length",
-        egui::Slider::new(&mut shared.snake_length, 0.0..=50.0).step_by(0.5),
-        format!("{:>6.1}%", snake_length_value),
-    );
-    track_widget(
+    tracked_slider(
         ui,
         "settings.snake_length",
-        &snake_length,
-        WidgetMeta {
-            role: WidgetRoleMeta::Slider {
-                range: WidgetRange {
-                    min: 0.0,
-                    max: 50.0,
-                },
-            },
-            label: Some("Length".to_string()),
-            value: Some(WidgetValue::Float(f64::from(shared.snake_length))),
-            ..Default::default()
-        },
+        "Length",
+        &mut shared.snake_length,
+        0.0..=50.0,
+        0.5,
+        |value| format!("{value:>6.1}%"),
     );
-    _ = apply_f32_override(ui, "settings.snake_speed", &mut shared.snake_speed);
-    let snake_value = shared.snake_speed;
-    let snake_speed = slider_row_with_value(
-        ui,
-        "Speed",
-        egui::Slider::new(&mut shared.snake_speed, 1.0..=200.0).step_by(1.0),
-        format!("{:>6.0} seg/s", snake_value.round()),
-    );
-    track_widget(
+    tracked_slider(
         ui,
         "settings.snake_speed",
-        &snake_speed,
-        WidgetMeta {
-            role: WidgetRoleMeta::Slider {
-                range: WidgetRange {
-                    min: 1.0,
-                    max: 200.0,
-                },
-            },
-            label: Some("Speed".to_string()),
-            value: Some(WidgetValue::Float(f64::from(shared.snake_speed))),
-            ..Default::default()
-        },
+        "Speed",
+        &mut shared.snake_speed,
+        1.0..=200.0,
+        1.0,
+        |value| format!("{:>6.0} seg/s", value.round()),
     );
 
     if show_spin_speed {
         ui.add_space(theme::spacing::MEDIUM - 2.0);
         ui.add(egui::Separator::default().spacing(theme::spacing::SMALL));
         section_header(ui, "3D rotation");
-        _ = apply_f32_override(ui, "settings.spin_speed", &mut shared.spin_speed);
-        let spin_value = shared.spin_speed;
-        let spin_speed = slider_row_with_value(
-            ui,
-            "Speed",
-            egui::Slider::new(&mut shared.spin_speed, 0.0..=100.0).step_by(1.0),
-            format!("{:>5.0}%", spin_value.round()),
-        );
-        track_widget(
+        tracked_slider(
             ui,
             "settings.spin_speed",
-            &spin_speed,
-            WidgetMeta {
-                role: WidgetRoleMeta::Slider {
-                    range: WidgetRange {
-                        min: 0.0,
-                        max: 100.0,
-                    },
-                },
-                label: Some("Speed".to_string()),
-                value: Some(WidgetValue::Float(f64::from(shared.spin_speed))),
-                ..Default::default()
-            },
+            "Speed",
+            &mut shared.spin_speed,
+            0.0..=100.0,
+            1.0,
+            |value| format!("{:>5.0}%", value.round()),
         );
     }
+}
+
+/// Draw a neon checkbox for a tracked setting, after applying any queued
+/// override.
+fn tracked_checkbox(ui: &mut egui::Ui, id: &str, value: &mut bool, label: &str) {
+    if let Some(WidgetValue::Bool(updated)) = take_widget_value_override(ui, id) {
+        *value = updated;
+    }
+    let response = neon_checkbox(ui, value, label);
+    track_widget(
+        ui,
+        id,
+        &response,
+        WidgetMeta {
+            role: WidgetRoleMeta::Checkbox {
+                indeterminate: Some(false),
+            },
+            label: Some(label.to_string()),
+            value: Some(WidgetValue::Bool(*value)),
+            ..Default::default()
+        },
+    );
+}
+
+/// Draw a slider row for a tracked setting, after applying any queued
+/// override. `format` renders the value shown beside the slider.
+fn tracked_slider(
+    ui: &mut egui::Ui,
+    id: &str,
+    label: &str,
+    value: &mut f32,
+    range: RangeInclusive<f32>,
+    step: f64,
+    format: impl FnOnce(f32) -> String,
+) {
+    _ = apply_f32_override(ui, id, value);
+    let text = format(*value);
+    let widget_range = WidgetRange {
+        min: f64::from(*range.start()),
+        max: f64::from(*range.end()),
+    };
+    let response = slider_row_with_value(ui, label, Slider::new(value, range).step_by(step), text);
+    track_widget(
+        ui,
+        id,
+        &response,
+        WidgetMeta {
+            role: WidgetRoleMeta::Slider {
+                range: widget_range,
+            },
+            label: Some(label.to_string()),
+            value: Some(WidgetValue::Float(f64::from(*value))),
+            ..Default::default()
+        },
+    );
 }
 
 /// Settings dropdown widget that appears as an overlay.
