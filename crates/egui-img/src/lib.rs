@@ -2,17 +2,12 @@
 
 //! Tiny helper to show an RGBA image inside an egui window.
 
-use std::{
-    fs::File,
-    io::BufWriter,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow};
 use eframe::{NativeOptions, egui};
 use egui::{Vec2, load::SizedTexture};
-use image::RgbaImage;
-use png::{BitDepth, ColorType, Encoder};
+use image::{ExtendedColorType, ImageFormat, RgbaImage};
 
 /// Simple egui app that shows a single texture with a zoom slider.
 struct ImageViewer {
@@ -281,19 +276,18 @@ fn run_viewer(title: &str, image: RgbaImage, screenshot: Option<PathBuf>) -> Res
 
 /// Persist an egui `ColorImage` to disk as a PNG file.
 fn save_color_image(path: &Path, image: &egui::ColorImage) -> Result<()> {
-    let file = File::create(path)?;
-    let buffered_file = BufWriter::new(file);
-    let mut encoder = Encoder::new(buffered_file, image.size[0] as u32, image.size[1] as u32);
-    encoder.set_color(ColorType::Rgba);
-    encoder.set_depth(BitDepth::Eight);
-    let mut writer = encoder.write_header()?;
-
-    let mut data = Vec::with_capacity(image.pixels.len() * 4);
-    for color in &image.pixels {
-        let [red, green, blue, alpha] = color.to_srgba_unmultiplied();
-        data.extend_from_slice(&[red, green, blue, alpha]);
-    }
-
-    writer.write_image_data(&data)?;
+    let data: Vec<u8> = image
+        .pixels
+        .iter()
+        .flat_map(|color| color.to_srgba_unmultiplied())
+        .collect();
+    image::save_buffer_with_format(
+        path,
+        &data,
+        image.size[0] as u32,
+        image.size[1] as u32,
+        ExtendedColorType::Rgba8,
+        ImageFormat::Png,
+    )?;
     Ok(())
 }

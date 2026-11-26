@@ -1462,7 +1462,6 @@ dependencies = [
  "eframe",
  "egui",
  "image",
- "png",
 ]
 
 [[package]]
