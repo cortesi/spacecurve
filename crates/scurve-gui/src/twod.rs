@@ -6,7 +6,7 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 
 use crate::{
     selection::SelectedCurve,
-    snake::{fill_snake_segments, is_adjacent_2d},
+    snake::{fill_snake_segments, is_adjacent_2d, snake_body_indices},
     theme::{self, curve_glow_color, curve_glow_color_alpha},
 };
 
@@ -298,34 +298,8 @@ fn draw_snake_overlay(
         return;
     }
 
-    // Build the list of integer point indices from tail to head.
-    // The path goes: tail_screen -> point[first_int] -> ... -> point[last_int]
-    // -> head_screen where first_int is the first integer point AFTER the
-    // tail interpolation position and last_int is the last integer point
-    // BEFORE the head interpolation position.
-    let first_int = if tail_frac > 0.0 {
-        (tail_segment + 1) % n
-    } else {
-        tail_segment
-    };
-    let last_int = head_segment;
-
-    // Collect all integer point indices from first_int to last_int (inclusive)
-    let mut int_points: Vec<usize> = Vec::new();
-    if first_int <= last_int {
-        // No wrap-around
-        for i in first_int..=last_int {
-            int_points.push(i);
-        }
-    } else {
-        // Wrap-around case: e.g., tail at index 62, head at index 3 (out of 64)
-        for i in first_int..n {
-            int_points.push(i);
-        }
-        for i in 0..=last_int {
-            int_points.push(i);
-        }
-    }
+    // The path goes: tail_screen -> integer body points -> head_screen.
+    let int_points = snake_body_indices(tail_segment, tail_frac, head_segment, n);
 
     if show_long_jumps {
         // Build single continuous path

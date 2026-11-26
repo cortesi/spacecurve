@@ -7,7 +7,10 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 use super::AppState;
 use crate::{
     selection::Selected3DCurve,
-    snake::{fill_snake_segments, is_adjacent_3d, snake_mask_contains, snake_membership_mask},
+    snake::{
+        fill_snake_segments, is_adjacent_3d, snake_body_indices, snake_mask_contains,
+        snake_membership_mask,
+    },
     theme::{
         self, canvas_3d::CAP_SHORTEN_FACTOR, curve_color_opaque, curve_glow_color,
         curve_glow_color_alpha, isolated_point_brightness, isolated_point_line_width,
@@ -657,30 +660,7 @@ fn collect_snake_draws(
         return draws;
     }
 
-    // Build the list of integer point indices from tail to head.
-    let first_int = if tail_frac > 0.0 {
-        (tail_segment + 1) % n
-    } else {
-        tail_segment
-    };
-    let last_int = head_segment;
-
-    // Collect all integer point indices from first_int to last_int (inclusive)
-    let mut int_points: Vec<usize> = Vec::new();
-    if first_int <= last_int {
-        // No wrap-around
-        for i in first_int..=last_int {
-            int_points.push(i);
-        }
-    } else {
-        // Wrap-around case
-        for i in first_int..n {
-            int_points.push(i);
-        }
-        for i in 0..=last_int {
-            int_points.push(i);
-        }
-    }
+    let int_points = snake_body_indices(tail_segment, tail_frac, head_segment, n);
 
     if snake_long_jumps {
         // Build a single continuous path including long jumps

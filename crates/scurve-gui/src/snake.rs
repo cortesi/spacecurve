@@ -97,3 +97,37 @@ pub fn snake_membership_mask<'a>(
 pub fn snake_mask_contains(mask: &[bool], idx: usize) -> bool {
     mask.get(idx).copied().unwrap_or(false)
 }
+
+/// Integer point indices covered by the snake body: from the first point at
+/// or after the tail through `head_segment`, wrapping past the end of an
+/// `n`-point curve.
+pub(crate) fn snake_body_indices(
+    tail_segment: usize,
+    tail_frac: f32,
+    head_segment: usize,
+    n: usize,
+) -> Vec<usize> {
+    let first = if tail_frac > 0.0 {
+        (tail_segment + 1) % n
+    } else {
+        tail_segment
+    };
+    if first <= head_segment {
+        (first..=head_segment).collect()
+    } else {
+        (first..n).chain(0..=head_segment).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::snake_body_indices;
+
+    #[test]
+    fn body_indices_start_after_a_fractional_tail_and_wrap() {
+        assert_eq!(snake_body_indices(2, 0.0, 4, 8), [2, 3, 4]);
+        assert_eq!(snake_body_indices(2, 0.5, 4, 8), [3, 4]);
+        assert_eq!(snake_body_indices(6, 0.25, 1, 8), [7, 0, 1]);
+        assert_eq!(snake_body_indices(7, 0.25, 1, 8), [0, 1]);
+    }
+}
