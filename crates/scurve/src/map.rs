@@ -97,10 +97,10 @@ fn draw_line(
 
 /// Render a square `size×size` image showing a sampled map of `pattern`.
 ///
-/// `side` controls the logical grid size of the pattern (e.g. 16 for a 16×16 Hilbert
-/// traversal). `chunk` limits which sequential points are drawn from the pattern using
-/// half-open offsets `[start, end)`. `stroke` controls line width, long-edge handling,
-/// and colors.
+/// `side` controls the logical grid size of the pattern (e.g. 16 for a 16×16
+/// Hilbert traversal). `chunk` limits which sequential points are drawn from
+/// the pattern using half-open offsets `[start, end)`. `stroke` controls line
+/// width, long-edge handling, and colors.
 pub fn render_map_image(
     size: u32,
     side: u32,
@@ -118,12 +118,13 @@ pub fn render_map_image(
     )
 }
 
-/// Draw a contiguous curve segment starting at `start` with `len` points into `img`.
+/// Draw a contiguous curve segment starting at `start` with `len` points into
+/// `img`.
 ///
-/// The segment wraps around the curve when `start + len` exceeds the curve length. Styling and
-/// long-edge handling are controlled by `stroke`. The existing image contents are preserved and
-/// the segment is painted on top.
-fn draw_chunk(
+/// The segment wraps around the curve when `start + len` exceeds the curve
+/// length. Styling and long-edge handling are controlled by `stroke`. The
+/// existing image contents are preserved and the segment is painted on top.
+pub fn draw_chunk_overlay(
     img: &mut RgbaImage,
     size: u32,
     side: u32,
@@ -138,18 +139,12 @@ fn draw_chunk(
 
     let total_points = pattern.length();
     let len = len.min(total_points);
-    let len_usize = usize::try_from(len).unwrap_or(usize::MAX);
-    let two = DefaultIndex::from(2u8);
-
-    debug_assert!(len <= total_points, "chunk length exceeds available points");
-
-    if len < two || total_points < two {
+    if len < 2 {
         return;
     }
 
     let mut prev = pattern.point(start % total_points);
-    for step in 1..len_usize {
-        let step = DefaultIndex::from(step as u64);
+    for step in 1..len {
         let idx = (start + step) % total_points;
         let next = pattern.point(idx);
         if !stroke.long_edges {
@@ -169,10 +164,11 @@ fn draw_chunk(
     }
 }
 
-/// Render a square image showing a contiguous curve segment starting at `start` with `len` points.
+/// Render a square image showing a contiguous curve segment starting at `start`
+/// with `len` points.
 ///
-/// The segment wraps around the curve when `start + len` exceeds the curve length. Styling and
-/// long-edge handling are controlled by `stroke`.
+/// The segment wraps around the curve when `start + len` exceeds the curve
+/// length. Styling and long-edge handling are controlled by `stroke`.
 pub fn render_chunk_image(
     size: u32,
     side: u32,
@@ -184,21 +180,8 @@ pub fn render_chunk_image(
     let mut imgbuf: RgbaImage =
         image::ImageBuffer::from_pixel(size, size, stroke.palette.background);
 
-    draw_chunk(&mut imgbuf, size, side, start, len, stroke, pattern);
+    draw_chunk_overlay(&mut imgbuf, size, side, start, len, stroke, pattern);
     imgbuf
-}
-
-/// Draw a curve segment onto an existing image without clearing it first.
-pub fn draw_chunk_overlay(
-    img: &mut RgbaImage,
-    size: u32,
-    side: u32,
-    start: DefaultIndex,
-    len: DefaultIndex,
-    stroke: StrokeOptions,
-    pattern: &DefaultCurve,
-) {
-    draw_chunk(img, size, side, start, len, stroke, pattern);
 }
 
 #[cfg(test)]

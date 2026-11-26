@@ -187,9 +187,6 @@ pub mod control_bar {
 
 /// Window and dialog dimensions.
 pub mod window {
-    /// Default window size.
-    pub const DEFAULT_SIZE: [f32; 2] = [800.0, 600.0];
-
     /// About dialog size.
     pub const ABOUT_DIALOG_SIZE: (f32, f32) = (550.0, 450.0);
 
@@ -208,7 +205,8 @@ pub mod popup {
     /// Settings dropdown width.
     pub const SETTINGS_WIDTH: f32 = 220.0;
 
-    /// Horizontal padding between the anchor button and panel to avoid overlap with canvas.
+    /// Horizontal padding between the anchor button and panel to avoid overlap
+    /// with canvas.
     pub const SETTINGS_OFFSET_X: f32 = 28.0;
 
     /// Curve info pane width.
@@ -280,14 +278,16 @@ pub mod canvas_3d {
 
     /// Distance from camera to scene center in normalized coordinates.
     ///
-    /// A value of 4.0 with a scene spanning [-1, 1] provides moderate perspective
-    /// distortion that adds depth without excessive foreshortening.
+    /// A value of 4.0 with a scene spanning [-1, 1] provides moderate
+    /// perspective distortion that adds depth without excessive
+    /// foreshortening.
     pub const PERSPECTIVE_DISTANCE: f32 = 4.0;
 
-    /// Fixed tilt angle (radians) for X-axis rotation, giving a slight top-down view.
+    /// Fixed tilt angle (radians) for X-axis rotation, giving a slight top-down
+    /// view.
     ///
-    /// PI/6 (30°) tilts the scene so the top face is partially visible while keeping
-    /// the front face prominent.
+    /// PI/6 (30°) tilts the scene so the top face is partially visible while
+    /// keeping the front face prominent.
     pub const CAMERA_TILT: f32 = PI / 6.0;
 
     /// Minimum depth value (front of scene) for brightness mapping.
@@ -296,7 +296,8 @@ pub mod canvas_3d {
     /// Maximum depth value (back of scene) for brightness mapping.
     pub const DEPTH_MAX: f32 = 2.0;
 
-    /// Factor by which segment endpoints are shortened to avoid overlap at joints.
+    /// Factor by which segment endpoints are shortened to avoid overlap at
+    /// joints.
     ///
     /// A value of 0.6 times the stroke width provides clean separation between
     /// segments meeting at corners without creating visible gaps.
@@ -321,7 +322,8 @@ pub mod canvas_3d {
 
 /// Animation timing parameters.
 pub mod animation {
-    /// Base rotation speed (radians per second) when the speed slider is at 100%.
+    /// Base rotation speed (radians per second) when the speed slider is at
+    /// 100%.
     ///
     /// At this rate, a full 360° rotation takes approximately 18 seconds, which
     /// provides a comfortable viewing speed for examining 3D curve structure.
@@ -346,11 +348,7 @@ pub fn curve_color_with_brightness(brightness: f32, opacity: f32) -> Color32 {
 /// Create the primary curve color with brightness scaling (opaque).
 #[inline]
 pub fn curve_color_opaque(brightness: f32) -> Color32 {
-    Color32::from_rgb(
-        (curve_color::R as f32 * brightness) as u8,
-        (curve_color::G as f32 * brightness) as u8,
-        (curve_color::B as f32 * brightness) as u8,
-    )
+    curve_color_with_brightness(brightness, 1.0)
 }
 
 /// Create snake/accent color scaled by brightness.
@@ -368,21 +366,13 @@ pub fn snake_color_with_brightness(brightness: f32) -> Color32 {
 /// Blends the curve color toward white for a glowing/bloom effect.
 #[inline]
 pub fn curve_glow_color(brightness: f32) -> Color32 {
-    let glow_blend = 0.6; // 60% blend toward white
-    let r = curve_color::R as f32 * brightness;
-    let g = curve_color::G as f32 * brightness;
-    let b = curve_color::B as f32 * brightness;
-    Color32::from_rgb(
-        (r + (255.0 - r) * glow_blend) as u8,
-        (g + (255.0 - g) * glow_blend) as u8,
-        (b + (255.0 - b) * glow_blend) as u8,
-    )
+    curve_glow_color_alpha(brightness, 255)
 }
 
 /// Create a lighter "glow" version of the curve color with alpha.
 #[inline]
 pub fn curve_glow_color_alpha(brightness: f32, alpha: u8) -> Color32 {
-    let glow_blend = 0.6;
+    let glow_blend = 0.6; // 60% blend toward white
     let r = curve_color::R as f32 * brightness;
     let g = curve_color::G as f32 * brightness;
     let b = curve_color::B as f32 * brightness;
@@ -508,7 +498,8 @@ pub fn configure_visuals(ctx: &egui::Context) {
         FontData::from_static(FONT_ORBITRON_BOLD).into(),
     );
 
-    // Build stacks that fall back to default proportional fonts so symbols/emojis still render.
+    // Build stacks that fall back to default proportional fonts so
+    // symbols/emojis still render.
     let mut orbitron_stack = fonts
         .families
         .get(&FontFamily::Proportional)

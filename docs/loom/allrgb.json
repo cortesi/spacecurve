@@ -1,0 +1,26 @@
+{
+  "image": "allrgb.png",
+  "width": 4096,
+  "height": 4096,
+  "unique_rgb_colors": 16777216,
+  "missing_rgb_colors": 0,
+  "repeated_rgb_colors": 0,
+  "all_pixels_opaque": true,
+  "sha256": "8738e2e623ca7980059b467334967274001fc65e8627add907b5d2ba90ab78a5",
+  "bytes": 19929268,
+  "command": "scurve allrgb loom allrgb.png",
+  "pixel_order": {
+    "curve": "loom",
+    "dimensions": 2,
+    "requested_side": 4096,
+    "native_side": 6561
+  },
+  "color_order": {
+    "curve": "loom",
+    "dimensions": 3,
+    "requested_side": 256,
+    "native_side": 729
+  },
+  "sampling": "Uniform nearest native coordinates including endpoints; pair sorted native ranks.",
+  "verification": "Independent Pillow PNG decode and exhaustive bitmap of all 24-bit RGB values."
+}

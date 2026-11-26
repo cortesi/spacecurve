@@ -4,7 +4,6 @@ version = "0.2.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/cortesi/spacecurve"
-homepage = "https://github.com/cortesi/spacecurve"
 description = "Space-filling curves library and visualization tools."
 readme = "README.md"
 keywords = ["space-filling", "curve", "hilbert", "z-order", "morton"]
@@ -12,10 +11,6 @@ categories = ["algorithms", "graphics"]
 
 [workspace.lints.rust]
 missing_docs = "warn"
-
-# Enable briefly, run cargo clippy (without --tests and --examples), fix
-# unused deps, then disable it again.
-# unused_crate_dependencies = "warn"
 
 [workspace.lints.clippy]
 absolute_paths = "warn"
@@ -63,4 +58,19 @@ lto = true
 codegen-units = 1
 
 [profile.dev.package."*"]
+debug = false
 opt-level = 3
+
+# Exhaustive curve tests spend their time in curve arithmetic, which is
+# tens of times slower unoptimized.
+[profile.dev.package.spacecurve]
+opt-level = 2
+
+[workspace.metadata.nanocode]
+schema-version = 1
+requires-nanocode = ">=0.1, <0.2"
+features = "default"
+cargo-release = ["spacecurve", "egui-img", "scurve-gui", "scurve"]
+
+[profile.dev]
+debug = "line-tables-only"

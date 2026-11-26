@@ -1,3 +1,5 @@
+use std::ops::RangeInclusive;
+
 use egui::{
     self, Response, Slider,
     epaint::{Shadow, Stroke},
@@ -5,7 +7,7 @@ use egui::{
 use eguidev::{
     WidgetMeta, WidgetRange, WidgetRole, WidgetRoleMeta, WidgetValue, take_widget_value_override,
 };
-use spacecurve::curve_from_name;
+use spacecurve::{DefaultCoord, DefaultIndex, curve_from_name, registry};
 
 use crate::theme;
 
@@ -23,19 +25,6 @@ fn combo_override_index(ui: &egui::Ui, widget_id: &str, option_count: usize) -> 
         _ => None,
     }?;
     (updated < option_count).then_some(updated)
-}
-
-/// Apply a queued boolean override to a custom widget-backed value.
-fn apply_bool_override(ui: &egui::Ui, widget_id: &str, value: &mut bool) -> bool {
-    let updated = match take_widget_value_override(ui, widget_id) {
-        Some(WidgetValue::Bool(updated)) => Some(updated),
-        _ => None,
-    };
-    if let Some(updated) = updated {
-        *value = updated;
-        return true;
-    }
-    false
 }
 
 /// Apply a queued numeric override to a custom widget-backed value.
@@ -100,19 +89,24 @@ fn section_header(ui: &mut egui::Ui, title: &str) {
     );
 }
 
-/// Slider row with aligned label and themed slider control.
-fn slider_row(ui: &mut egui::Ui, label: &str, slider: Slider<'_>) -> Response {
+/// Fixed-width label cell that aligns the sliders of a settings panel.
+fn slider_label(ui: &mut egui::Ui, label: &str) {
     const LABEL_WIDTH: f32 = 74.0;
 
+    ui.add_sized(
+        [LABEL_WIDTH, 0.0],
+        egui::Label::new(
+            egui::RichText::new(label)
+                .color(theme::TEXT_BODY)
+                .size(theme::font_size::LABEL),
+        ),
+    );
+}
+
+/// Slider row with aligned label and themed slider control.
+fn slider_row(ui: &mut egui::Ui, label: &str, slider: Slider<'_>) -> Response {
     ui.horizontal(|ui| {
-        ui.add_sized(
-            [LABEL_WIDTH, 0.0],
-            egui::Label::new(
-                egui::RichText::new(label)
-                    .color(theme::TEXT_BODY)
-                    .size(theme::font_size::LABEL),
-            ),
-        );
+        slider_label(ui, label);
         ui.add_space(theme::spacing::SMALL);
         themed_slider(ui, slider)
     })
@@ -126,18 +120,10 @@ fn slider_row_with_value(
     slider: Slider<'_>,
     value: impl Into<String>,
 ) -> Response {
-    const LABEL_WIDTH: f32 = 74.0;
     const VALUE_WIDTH: f32 = 80.0;
 
     ui.horizontal(|ui| {
-        ui.add_sized(
-            [LABEL_WIDTH, 0.0],
-            egui::Label::new(
-                egui::RichText::new(label)
-                    .color(theme::TEXT_BODY)
-                    .size(theme::font_size::LABEL),
-            ),
-        );
+        slider_label(ui, label);
 
         let slider_width = (ui.available_width() - VALUE_WIDTH - theme::spacing::SMALL).max(80.0);
         let response = ui.add_sized([slider_width, 0.0], slider.show_value(false));
@@ -157,74 +143,14 @@ fn slider_row_with_value(
     .inner
 }
 
-/// Configuration for the reusable curve-selector helpers.
-pub struct CurveSelectorConfig<'a> {
-    /// Stable DevMCP id for the combo box.
-    pub widget_id: &'a str,
-    /// Unique egui id salt for popup state.
-    pub id_salt: &'a str,
-    /// Whether the info popup is currently open.
-    pub info_open: &'a mut bool,
-    /// Dimensionality of the selected curve.
-    pub dim: u32,
-    /// Current curve size used for info rendering.
-    pub size: u32,
-}
-
-/// Curve selector combo box only (without label).
-/// Use this when you want to style the label separately.
-pub fn curve_selector_combo(
+/// Toggle information about the current curve and dimension.
+pub fn curve_info_button(
     ui: &mut egui::Ui,
-    curve_name: &mut String,
-    available_curves: &[&str],
-    config: CurveSelectorConfig<'_>,
+    curve_name: &str,
+    info_open: &mut bool,
+    dim: u32,
+    size: u32,
 ) {
-    let CurveSelectorConfig {
-        widget_id,
-        id_salt,
-        info_open,
-        dim,
-        size,
-    } = config;
-
-    if let Some(updated) = combo_override_index(ui, widget_id, available_curves.len()) {
-        *curve_name = available_curves[updated].to_string();
-    }
-
-    // Track if any curve was selected
-    let mut curve_was_selected = false;
-
-    let combo_response = egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(&*curve_name)
-        .show_ui(ui, |ui| {
-            for &name in available_curves {
-                if ui
-                    .selectable_value(curve_name, name.to_string(), name)
-                    .clicked()
-                {
-                    curve_was_selected = true;
-                }
-            }
-        });
-
-    let selected_index = available_curves
-        .iter()
-        .position(|name| *name == curve_name.as_str())
-        .unwrap_or(0);
-    track_widget(
-        ui,
-        widget_id,
-        &combo_response.response,
-        WidgetMeta {
-            role: WidgetRoleMeta::ComboBox {
-                options: available_curves.iter().map(ToString::to_string).collect(),
-            },
-            label: Some("Curve".to_string()),
-            value: Some(WidgetValue::Int(selected_index as i64)),
-            ..Default::default()
-        },
-    );
-
     // Info button with better styling
     let info_button = ui.add(
         egui::Button::new("ℹ")
@@ -237,7 +163,7 @@ pub fn curve_selector_combo(
     );
     track_widget(
         ui,
-        format!("{widget_id}.info_toggle"),
+        "curve.info_toggle",
         &info_button,
         WidgetMeta {
             role: WidgetRoleMeta::Button {
@@ -252,65 +178,26 @@ pub fn curve_selector_combo(
     }
 
     if *info_open {
-        draw_curve_info_pane(
-            ui.ctx(),
-            InfoPaneArgs {
-                id_salt,
-                widget_id,
-                info_open,
-                curve_name,
-                dim,
-                size,
-                curve_was_selected,
-                combo_response: &combo_response.response,
-                info_button: &info_button,
-            },
-        );
+        draw_curve_info_pane(ui.ctx(), curve_name, dim, size, info_open, &info_button);
     }
 }
 
-/// Arguments for the curve info pane helper.
-struct InfoPaneArgs<'a> {
-    /// Unique salt used for UI ids tied to this selector.
-    id_salt: &'a str,
-    /// Base widget id used for DevMCP instrumentation.
-    widget_id: &'a str,
-    /// Mutable flag controlling whether the pane is open.
-    info_open: &'a mut bool,
-    /// Currently selected curve name.
-    curve_name: &'a str,
-    /// Dimensionality of the curve (2 or 3).
-    dim: u32,
-    /// Grid size used when querying pattern info.
-    size: u32,
-    /// Whether a selection just occurred in the combo box.
-    curve_was_selected: bool,
-    /// Response for the combo box area (used for outside‑click detection).
-    combo_response: &'a egui::Response,
-    /// Response for the info button (used for positioning and outside‑click detection).
-    info_button: &'a egui::Response,
-}
-
 /// Render the floating curve info pane and handle its interactions.
-fn draw_curve_info_pane(ctx: &egui::Context, args: InfoPaneArgs<'_>) {
-    let InfoPaneArgs {
-        id_salt,
-        widget_id,
-        info_open,
-        curve_name,
-        dim,
-        size,
-        curve_was_selected,
-        combo_response,
-        info_button,
-    } = args;
+fn draw_curve_info_pane(
+    ctx: &egui::Context,
+    curve_name: &str,
+    dim: u32,
+    size: u32,
+    info_open: &mut bool,
+    info_button: &egui::Response,
+) {
     let button_rect = info_button.rect;
     let anchor_pos = egui::pos2(
         button_rect.max.x + theme::popup::ANCHOR_OFFSET,
         button_rect.max.y + theme::popup::ANCHOR_OFFSET,
     );
 
-    let area = egui::Area::new(egui::Id::new(format!("{}_info_pane", id_salt)))
+    let area = egui::Area::new(egui::Id::unique("curve_info_pane"))
         .movable(false)
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::LEFT_TOP)
@@ -332,7 +219,7 @@ fn draw_curve_info_pane(ctx: &egui::Context, args: InfoPaneArgs<'_>) {
                 });
         });
     eguidev::track_response(
-        format!("{widget_id}.info_pane"),
+        "curve.info_pane",
         &area.response,
         WidgetMeta {
             role: WidgetRoleMeta::Plain(WidgetRole::Window),
@@ -342,20 +229,12 @@ fn draw_curve_info_pane(ctx: &egui::Context, args: InfoPaneArgs<'_>) {
         },
     );
 
-    if !curve_was_selected {
-        let pointer_pos = ctx.input(|i| i.pointer.interact_pos());
-        let combo_dropdown_open = egui::Popup::is_id_open(ctx, egui::Id::new(id_salt));
-        if ctx.input(|i| i.pointer.primary_clicked())
-            && !combo_dropdown_open
-            && let Some(pos) = pointer_pos
-        {
-            let inside_button = info_button.rect.contains(pos);
-            let inside_pane = area.response.rect.contains(pos);
-            let inside_combo = combo_response.rect.contains(pos);
-            if !inside_button && !inside_pane && !inside_combo {
-                *info_open = false;
-            }
-        }
+    if ctx.input(|i| i.pointer.primary_clicked())
+        && let Some(pos) = ctx.input(|i| i.pointer.interact_pos())
+        && !info_button.rect.contains(pos)
+        && !area.response.rect.contains(pos)
+    {
+        *info_open = false;
     }
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         *info_open = false;
@@ -370,84 +249,100 @@ fn render_info_popup_contents(
     size: u32,
     info_open: &mut bool,
 ) {
-    if let Ok(curve) = curve_from_name(curve_name, dim, size) {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(curve.name()).heading().strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(egui::RichText::new("×").size(theme::font_size::LABEL))
-                            .fill(egui::Color32::TRANSPARENT)
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    *info_open = false;
-                }
-            });
+    let curve = curve_from_name(curve_name, dim, size).ok();
+    let title = curve.as_ref().map_or("Curve Info", |curve| curve.name());
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new(title).heading().strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui
+                .add(
+                    egui::Button::new(egui::RichText::new("×").size(theme::font_size::LABEL))
+                        .fill(egui::Color32::TRANSPARENT)
+                        .frame(false),
+                )
+                .clicked()
+            {
+                *info_open = false;
+            }
         });
-        ui.add_space(theme::spacing::SMALL);
-        ui.add(egui::Separator::default().spacing(theme::spacing::MEDIUM));
-        ui.add_space(theme::spacing::SMALL + 2.0);
-        let processed_text = curve
-            .info()
-            .lines()
-            .map(|line| line.trim())
-            .collect::<Vec<_>>()
-            .join(" ");
-        egui::Frame::new()
-            .inner_margin(egui::Margin::symmetric(4, 2))
-            .show(ui, |ui| {
-                ui.label(
-                    egui::RichText::new(processed_text)
-                        .size(theme::font_size::INFO)
-                        .color(ui.visuals().text_color().gamma_multiply(0.9)),
-                );
-            });
-    } else {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Curve Info").heading().strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(egui::RichText::new("×").size(theme::font_size::LABEL))
-                            .fill(egui::Color32::TRANSPARENT)
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    *info_open = false;
-                }
-            });
-        });
-        ui.add_space(theme::spacing::SMALL);
-        ui.add(egui::Separator::default().spacing(theme::spacing::MEDIUM));
-        ui.add_space(theme::spacing::SMALL + 2.0);
+    });
+    ui.add_space(theme::spacing::SMALL);
+    ui.add(egui::Separator::default().spacing(theme::spacing::MEDIUM));
+    ui.add_space(theme::spacing::SMALL + 2.0);
+
+    let Some(curve) = curve else {
         ui.label(
             egui::RichText::new("Unable to construct curve for info.")
                 .italics()
                 .color(ui.visuals().warn_fg_color),
         );
+        return;
+    };
+    let processed_text = curve
+        .info()
+        .lines()
+        .map(|line| line.trim())
+        .collect::<Vec<_>>()
+        .join(" ");
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(4, 2))
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(processed_text)
+                    .size(theme::font_size::INFO)
+                    .color(ui.visuals().text_color().gamma_multiply(0.9)),
+            );
+        });
+}
+
+/// Supported display sizes, bounded to keep the interactive canvases
+/// responsive.
+fn size_options(curve_name: &str, dimension: u32) -> &'static [u32] {
+    let ternary = registry::find::<DefaultCoord, DefaultIndex>(curve_name)
+        .is_some_and(|entry| entry.size_base == Some(3));
+    match (ternary, dimension) {
+        (true, 2) => &[3, 9, 27, 81],
+        (true, _) => &[3, 9, 27],
+        (false, 2) => &[4, 8, 16, 32, 64, 128],
+        (false, _) => &[4, 8, 16, 32],
     }
 }
 
-/// Common size selector widget for 2D curves
-pub fn size_selector_2d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget_id: &str) {
-    const OPTIONS: [u32; 6] = [4, 8, 16, 32, 64, 128];
+/// Keep a curve switch on a supported size, rounding up within the display cap.
+fn fit_size(size: &mut u32, options: &[u32]) {
+    *size = options
+        .iter()
+        .copied()
+        .find(|option| option >= size)
+        .unwrap_or(options[options.len() - 1]);
+}
 
-    if let Some(updated) = combo_override_index(ui, widget_id, OPTIONS.len()) {
-        *size = OPTIONS[updated];
+/// Size selector for a curve of `dimension` axes, labelled like `8×8`.
+pub fn size_selector(
+    ui: &mut egui::Ui,
+    size: &mut u32,
+    curve_name: &str,
+    dimension: u32,
+    id_salt: &str,
+    widget_id: &str,
+) {
+    let options = size_options(curve_name, dimension);
+    fit_size(size, options);
+
+    if let Some(updated) = combo_override_index(ui, widget_id, options.len()) {
+        *size = options[updated];
     }
 
+    let label = |s: u32| vec![s.to_string(); dimension as usize].join("×");
     let response = egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(format!("{size}×{size}"))
+        .selected_text(label(*size))
         .show_ui(ui, |ui| {
-            for &s in &OPTIONS {
-                ui.selectable_value(size, s, format!("{s}×{s}"));
+            for &s in options {
+                ui.selectable_value(size, s, label(s));
             }
         });
 
-    let selected_index = OPTIONS
+    let selected_index = options
         .iter()
         .position(|option| option == size)
         .unwrap_or(0);
@@ -457,10 +352,7 @@ pub fn size_selector_2d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget
         &response.response,
         WidgetMeta {
             role: WidgetRoleMeta::ComboBox {
-                options: OPTIONS
-                    .iter()
-                    .map(|option| format!("{option}×{option}"))
-                    .collect(),
+                options: options.iter().map(|&option| label(option)).collect(),
             },
             label: Some("Size".to_string()),
             value: Some(WidgetValue::Int(selected_index as i64)),
@@ -469,47 +361,8 @@ pub fn size_selector_2d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget
     );
 }
 
-/// Common size selector widget for 3D curves
-pub fn size_selector_3d(ui: &mut egui::Ui, size: &mut u32, id_salt: &str, widget_id: &str) {
-    const OPTIONS: [u32; 4] = [4, 8, 16, 32];
-
-    if let Some(updated) = combo_override_index(ui, widget_id, OPTIONS.len()) {
-        *size = OPTIONS[updated];
-    }
-
-    let response = egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(format!("{size}×{size}×{size}"))
-        .show_ui(ui, |ui| {
-            for &s in &OPTIONS {
-                // Smaller max size for 3D due to cubic growth
-                ui.selectable_value(size, s, format!("{s}×{s}×{s}"));
-            }
-        });
-
-    let selected_index = OPTIONS
-        .iter()
-        .position(|option| option == size)
-        .unwrap_or(0);
-    track_widget(
-        ui,
-        widget_id,
-        &response.response,
-        WidgetMeta {
-            role: WidgetRoleMeta::ComboBox {
-                options: OPTIONS
-                    .iter()
-                    .map(|option| format!("{option}×{option}×{option}"))
-                    .collect(),
-            },
-            label: Some("Size".to_string()),
-            value: Some(WidgetValue::Int(selected_index as i64)),
-            ..Default::default()
-        },
-    );
-}
-
-/// Common pause/play button widget
-pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) -> bool {
+/// Pause/play button that toggles `paused` when clicked.
+pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) {
     let (fill, border, glyph) = if *paused {
         (theme::BUTTON_PLAY, theme::TEXT_LINK, "▶")
     } else {
@@ -527,9 +380,7 @@ pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) 
         .stroke(Stroke::new(1.5, border)),
     );
 
-    let clicked = response.clicked();
-
-    if clicked {
+    if response.clicked() {
         *paused = !*paused;
     }
 
@@ -545,8 +396,27 @@ pub fn pause_play_button(ui: &mut egui::Ui, paused: &mut bool, widget_id: &str) 
             ..Default::default()
         },
     );
+}
 
-    clicked
+/// Natural log of the lowest nonzero curve opacity (0.01) on the slider.
+const LOG_OPACITY_MIN: f32 = -4.605;
+
+/// Position from 0 to 100 on the logarithmic opacity slider for `opacity`.
+fn opacity_to_slider(opacity: f32) -> f32 {
+    if opacity <= 0.0 {
+        0.0
+    } else {
+        (opacity.ln() - LOG_OPACITY_MIN) / -LOG_OPACITY_MIN * 100.0
+    }
+}
+
+/// Curve opacity for a position from 0 to 100 on the logarithmic slider.
+fn slider_to_opacity(position: f32) -> f32 {
+    if position <= 0.0 {
+        0.0
+    } else {
+        (LOG_OPACITY_MIN - position / 100.0 * LOG_OPACITY_MIN).exp()
+    }
 }
 
 /// Render the settings panel content (called from within the dropdown frame).
@@ -555,18 +425,11 @@ fn settings_panel_content(
     shared: &mut crate::SharedSettings,
     show_spin_speed: bool,
 ) {
-    // Logarithmic opacity slider constant - maps opacity (0.01 to 1.0) to log scale (0 to 100)
-    const LOG_MIN: f32 = -4.605;
-
     ui.spacing_mut().item_spacing.y = theme::spacing::MEDIUM - 2.0;
 
     // Curve controls (no top-level heading per request)
 
-    let mut log_value = if shared.curve_opacity <= 0.0 {
-        0.0
-    } else {
-        ((shared.curve_opacity.ln() - LOG_MIN) / (0.0 - LOG_MIN)) * 100.0
-    };
+    let mut log_value = opacity_to_slider(shared.curve_opacity);
     let curve_opacity_overridden = apply_f32_override(ui, "settings.curve_opacity", &mut log_value);
 
     let response = slider_row(
@@ -575,14 +438,7 @@ fn settings_panel_content(
         egui::Slider::new(&mut log_value, 0.0..=100.0)
             .step_by(1.0)
             .suffix("%")
-            .custom_formatter(|n, _| {
-                if n <= 0.0 {
-                    "0".to_string()
-                } else {
-                    let opacity = (LOG_MIN + (n as f32 / 100.0) * (0.0 - LOG_MIN)).exp();
-                    format!("{:.0}", opacity * 100.0)
-                }
-            }),
+            .custom_formatter(|n, _| format!("{:.0}", slider_to_opacity(n as f32) * 100.0)),
     );
     track_widget(
         ui,
@@ -602,160 +458,130 @@ fn settings_panel_content(
     );
 
     if response.changed() || curve_opacity_overridden {
-        shared.curve_opacity = if log_value <= 0.0 {
-            0.0
-        } else {
-            (LOG_MIN + (log_value / 100.0) * (0.0 - LOG_MIN)).exp()
-        };
+        shared.curve_opacity = slider_to_opacity(log_value);
     }
 
     ui.add_space(theme::spacing::MEDIUM - 2.0);
     ui.add(egui::Separator::default().spacing(theme::spacing::SMALL));
 
     section_header(ui, "Long Jumps");
-    _ = apply_bool_override(
+    tracked_checkbox(
         ui,
         "settings.curve_long_jumps",
+        "Show on curve",
         &mut shared.curve_long_jumps,
     );
-    let curve_long_jumps = neon_checkbox(ui, &mut shared.curve_long_jumps, "Show on curve");
-    track_widget(
-        ui,
-        "settings.curve_long_jumps",
-        &curve_long_jumps,
-        WidgetMeta {
-            role: WidgetRoleMeta::Checkbox {
-                indeterminate: Some(false),
-            },
-            label: Some("Show on curve".to_string()),
-            value: Some(WidgetValue::Bool(shared.curve_long_jumps)),
-            ..Default::default()
-        },
-    );
-    _ = apply_bool_override(
+    tracked_checkbox(
         ui,
         "settings.snake_long_jumps",
+        "Show on snake",
         &mut shared.snake_long_jumps,
-    );
-    let snake_long_jumps = neon_checkbox(ui, &mut shared.snake_long_jumps, "Show on snake");
-    track_widget(
-        ui,
-        "settings.snake_long_jumps",
-        &snake_long_jumps,
-        WidgetMeta {
-            role: WidgetRoleMeta::Checkbox {
-                indeterminate: Some(false),
-            },
-            label: Some("Show on snake".to_string()),
-            value: Some(WidgetValue::Bool(shared.snake_long_jumps)),
-            ..Default::default()
-        },
     );
 
     ui.add_space(theme::spacing::MEDIUM - 2.0);
     ui.add(egui::Separator::default().spacing(theme::spacing::SMALL));
 
     section_header(ui, "Snake");
-
-    _ = apply_bool_override(ui, "settings.snake_enabled", &mut shared.snake_enabled);
-    let snake_enabled = neon_checkbox(ui, &mut shared.snake_enabled, "Enable snake overlay");
-    track_widget(
+    tracked_checkbox(
         ui,
         "settings.snake_enabled",
-        &snake_enabled,
-        WidgetMeta {
-            role: WidgetRoleMeta::Checkbox {
-                indeterminate: Some(false),
-            },
-            label: Some("Enable snake overlay".to_string()),
-            value: Some(WidgetValue::Bool(shared.snake_enabled)),
-            ..Default::default()
-        },
+        "Enable snake overlay",
+        &mut shared.snake_enabled,
     );
-
-    _ = apply_f32_override(ui, "settings.snake_length", &mut shared.snake_length);
-    let snake_length_value = shared.snake_length;
-    let snake_length = slider_row_with_value(
-        ui,
-        "Length",
-        egui::Slider::new(&mut shared.snake_length, 0.0..=50.0).step_by(0.5),
-        format!("{:>6.1}%", snake_length_value),
-    );
-    track_widget(
+    tracked_slider(
         ui,
         "settings.snake_length",
-        &snake_length,
-        WidgetMeta {
-            role: WidgetRoleMeta::Slider {
-                range: WidgetRange {
-                    min: 0.0,
-                    max: 50.0,
-                },
-            },
-            label: Some("Length".to_string()),
-            value: Some(WidgetValue::Float(f64::from(shared.snake_length))),
-            ..Default::default()
-        },
+        "Length",
+        &mut shared.snake_length,
+        0.0..=50.0,
+        0.5,
+        |value| format!("{value:>6.1}%"),
     );
-    _ = apply_f32_override(ui, "settings.snake_speed", &mut shared.snake_speed);
-    let snake_value = shared.snake_speed;
-    let snake_speed = slider_row_with_value(
-        ui,
-        "Speed",
-        egui::Slider::new(&mut shared.snake_speed, 1.0..=200.0).step_by(1.0),
-        format!("{:>6.0} seg/s", snake_value.round()),
-    );
-    track_widget(
+    tracked_slider(
         ui,
         "settings.snake_speed",
-        &snake_speed,
-        WidgetMeta {
-            role: WidgetRoleMeta::Slider {
-                range: WidgetRange {
-                    min: 1.0,
-                    max: 200.0,
-                },
-            },
-            label: Some("Speed".to_string()),
-            value: Some(WidgetValue::Float(f64::from(shared.snake_speed))),
-            ..Default::default()
-        },
+        "Speed",
+        &mut shared.snake_speed,
+        1.0..=200.0,
+        1.0,
+        |value| format!("{:>6.0} seg/s", value.round()),
     );
 
     if show_spin_speed {
         ui.add_space(theme::spacing::MEDIUM - 2.0);
         ui.add(egui::Separator::default().spacing(theme::spacing::SMALL));
         section_header(ui, "3D rotation");
-        _ = apply_f32_override(ui, "settings.spin_speed", &mut shared.spin_speed);
-        let spin_value = shared.spin_speed;
-        let spin_speed = slider_row_with_value(
-            ui,
-            "Speed",
-            egui::Slider::new(&mut shared.spin_speed, 0.0..=100.0).step_by(1.0),
-            format!("{:>5.0}%", spin_value.round()),
-        );
-        track_widget(
+        tracked_slider(
             ui,
             "settings.spin_speed",
-            &spin_speed,
-            WidgetMeta {
-                role: WidgetRoleMeta::Slider {
-                    range: WidgetRange {
-                        min: 0.0,
-                        max: 100.0,
-                    },
-                },
-                label: Some("Speed".to_string()),
-                value: Some(WidgetValue::Float(f64::from(shared.spin_speed))),
-                ..Default::default()
-            },
+            "Speed",
+            &mut shared.spin_speed,
+            0.0..=100.0,
+            1.0,
+            |value| format!("{:>5.0}%", value.round()),
         );
     }
 }
 
+/// Draw a neon checkbox for a tracked setting, after applying any queued
+/// override.
+fn tracked_checkbox(ui: &mut egui::Ui, id: &str, label: &str, value: &mut bool) {
+    if let Some(WidgetValue::Bool(updated)) = take_widget_value_override(ui, id) {
+        *value = updated;
+    }
+    let response = neon_checkbox(ui, value, label);
+    track_widget(
+        ui,
+        id,
+        &response,
+        WidgetMeta {
+            role: WidgetRoleMeta::Checkbox {
+                indeterminate: Some(false),
+            },
+            label: Some(label.to_string()),
+            value: Some(WidgetValue::Bool(*value)),
+            ..Default::default()
+        },
+    );
+}
+
+/// Draw a slider row for a tracked setting, after applying any queued
+/// override. `format` renders the value shown beside the slider.
+fn tracked_slider(
+    ui: &mut egui::Ui,
+    id: &str,
+    label: &str,
+    value: &mut f32,
+    range: RangeInclusive<f32>,
+    step: f64,
+    format: impl FnOnce(f32) -> String,
+) {
+    _ = apply_f32_override(ui, id, value);
+    let text = format(*value);
+    let widget_range = WidgetRange {
+        min: f64::from(*range.start()),
+        max: f64::from(*range.end()),
+    };
+    let response = slider_row_with_value(ui, label, Slider::new(value, range).step_by(step), text);
+    track_widget(
+        ui,
+        id,
+        &response,
+        WidgetMeta {
+            role: WidgetRoleMeta::Slider {
+                range: widget_range,
+            },
+            label: Some(label.to_string()),
+            value: Some(WidgetValue::Float(f64::from(*value))),
+            ..Default::default()
+        },
+    );
+}
+
 /// Settings dropdown widget that appears as an overlay.
 ///
-/// When `show_spin_speed` is true (3D view), the rotation speed slider is displayed.
+/// When `show_spin_speed` is true (3D view), the rotation speed slider is
+/// displayed.
 pub fn settings_dropdown(
     ui: &mut egui::Ui,
     settings_open: &mut bool,
@@ -798,7 +624,7 @@ pub fn settings_dropdown(
         )
     });
 
-    let area_response = egui::Area::new(egui::Id::new("settings_dropdown"))
+    let area_response = egui::Area::new(egui::Id::unique("settings_dropdown"))
         .movable(false)
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::RIGHT_TOP)
@@ -847,5 +673,57 @@ pub fn settings_dropdown(
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         *settings_open = false;
         *settings_pos = None;
+    }
+}
+
+#[cfg(test)]
+mod size_tests {
+    use super::*;
+
+    #[test]
+    fn switching_radices_keeps_both_viewers_on_supported_grids() {
+        for dimension in [2, 3] {
+            let mut size = if dimension == 2 { 64 } else { 8 };
+            for curve in [
+                "loom",
+                "hilbert",
+                "meurthe",
+                "harmonious-hilbert",
+                "peano",
+                "coil",
+                "half-coil",
+                "scan",
+            ] {
+                let options = size_options(curve, dimension);
+                fit_size(&mut size, options);
+                assert!(options.contains(&size));
+                assert!(
+                    registry::validate::<DefaultCoord, DefaultIndex>(curve, dimension, size)
+                        .is_ok()
+                );
+                for &option in options {
+                    assert!(
+                        registry::validate::<DefaultCoord, DefaultIndex>(curve, dimension, option)
+                            .is_ok()
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{opacity_to_slider, slider_to_opacity};
+
+    #[test]
+    fn opacity_slider_is_logarithmic_and_invertible() {
+        assert_eq!(opacity_to_slider(0.0), 0.0);
+        assert_eq!(slider_to_opacity(0.0), 0.0);
+        assert!((opacity_to_slider(1.0) - 100.0).abs() < 1e-3);
+        assert!((opacity_to_slider(0.1) - 50.0).abs() < 0.01);
+        for opacity in [0.02, 0.2, 0.35, 1.0] {
+            assert!((slider_to_opacity(opacity_to_slider(opacity)) - opacity).abs() < 1e-4);
+        }
     }
 }

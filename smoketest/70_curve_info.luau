@@ -1,56 +1,38 @@
-fixture("spacecurve.default")
-local vp = root()
-expect("pane.2d.curve.info_toggle", { visible = true })
+eguidev.fixture("spacecurve.default")
+local vp = eguidev.root
+eguidev.widget("curve.info_toggle"):expect({ visible = true })
 
--- Open the curve info panel
-vp:widget_get("pane.2d.curve.info_toggle"):click()
-expect("pane.2d.curve.info_pane", { visible = true })
+-- The shared info panel closes with its toggle and Escape.
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ visible = true })
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ present = false })
 
-local info = vp:widget_get("pane.2d.curve.info_pane"):state()
-assert(info.visible, "info pane should be visible after toggle click")
-
--- Close by clicking the toggle again
-vp:widget_get("pane.2d.curve.info_toggle"):click()
-expect_absent("pane.2d.curve.info_pane")
-
--- Open again, close with Escape
-vp:widget_get("pane.2d.curve.info_toggle"):click()
-expect("pane.2d.curve.info_pane", { visible = true })
-
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ visible = true })
 vp:key("Escape")
-expect_absent("pane.2d.curve.info_pane")
+eguidev.widget("curve.info_pane"):expect({ present = false })
 
--- Verify info pane updates when curve changes
-vp:widget_get("pane.2d.curve.info_toggle"):click()
-expect("pane.2d.curve.info_pane", { visible = true })
+-- Changing dimensions closes the panel; it can reopen in the new view.
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ visible = true })
+eguidev.widget("curve.tab.3d"):click()
+eguidev.widget("curve.info_pane"):expect({ present = false })
+eguidev.widget("app.curve.name"):expect({ label = "Hilbert" })
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ visible = true })
 
-local curve = vp:widget_get("pane.2d.curve")
-local options = curve:state().options :: { string }
-assert(#options >= 2, "need at least 2 curves for info switch test")
+-- Returning to the atlas closes curve-specific UI.
+eguidev.widget("app.tab.atlas"):click()
+eguidev.widget("curve.info_pane"):expect({ present = false })
+eguidev.widget("curve.info_toggle"):expect({ present = false })
 
-curve:set_value(1)
-vp:wait_for_widget("pane.2d.curve", function(w)
-    return w.value == 1
-end)
-
--- Info pane should still be visible after curve change
-assert(
-    vp:widget_get("pane.2d.curve.info_pane"):state().visible,
-    "info pane should remain visible after switching curves"
-)
-
--- Test 3D info panel
-fixture("spacecurve.3d")
-vp = root()
-expect("pane.3d.curve.info_toggle", { visible = true })
-
-vp:widget_get("pane.3d.curve.info_toggle"):click()
-expect("pane.3d.curve.info_pane", { visible = true })
-
-assert(
-    vp:widget_get("pane.3d.curve.info_pane"):state().visible,
-    "3D info pane should be visible"
-)
-
-vp:widget_get("pane.3d.curve.info_toggle"):click()
-expect_absent("pane.3d.curve.info_pane")
+local meurthe = eguidev.widget("pane.atlas.curve.meurthe")
+meurthe:scroll_into_view()
+meurthe:click()
+eguidev.widget("app.curve.name"):expect({ label = "Meurthe" })
+eguidev.widget("curve.info_pane"):expect({ present = false })
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ visible = true })
+eguidev.widget("curve.info_toggle"):click()
+eguidev.widget("curve.info_pane"):expect({ present = false })

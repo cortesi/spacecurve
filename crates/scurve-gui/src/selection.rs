@@ -1,3 +1,5 @@
+use std::array;
+
 use spacecurve::{DefaultIndex, curve_from_name, registry};
 
 /// Shared cache and selection state for 2D/3D curve panes.
@@ -17,7 +19,8 @@ pub struct CurveSelection<const D: usize> {
     cached_size: u32,
     /// Cached integer points for the currently selected curve and size.
     cached_points: Vec<[u32; D]>,
-    /// Cached curve length for the currently selected curve and size.
+    /// Cached curve length for the currently selected curve and size. Every
+    /// write of `cached_points` also sets it.
     cached_length: Option<DefaultIndex>,
 }
 
@@ -26,7 +29,7 @@ impl<const D: usize> Default for CurveSelection<D> {
         let default_name = registry::curve_names(false)
             .first()
             .copied()
-            .unwrap_or(registry::CURVE_NAMES[0]);
+            .expect("the registry has stable curves");
 
         Self::with_name(default_name)
     }
@@ -61,11 +64,6 @@ impl<const D: usize> CurveSelection<D> {
         if let Some(len) = self.cached_length {
             return Some(len);
         }
-        if !self.cached_points.is_empty() {
-            let len = self.cached_points.len() as DefaultIndex;
-            self.cached_length = Some(len);
-            return Some(len);
-        }
         match curve_from_name(&self.name, D as u32, self.size) {
             Ok(pattern) => {
                 let len = pattern.length();
@@ -82,29 +80,18 @@ impl<const D: usize> CurveSelection<D> {
     /// Returns a slice of cached points if successful.
     pub fn ensure_cached_points(&mut self) -> Option<&[[u32; D]]> {
         self.invalidate_if_changed();
-        if self.cached_name != self.name
-            || self.cached_size != self.size
-            || self.cached_points.is_empty()
-        {
-            if let Ok(pattern) = curve_from_name(&self.name, D as u32, self.size) {
-                let length = pattern.length();
-                let length_usize = usize::try_from(length).ok()?;
-                let mut pts = Vec::with_capacity(length_usize);
-                for i in 0..length {
-                    let p = pattern.point(i);
-                    let mut arr = [0u32; D];
-                    for d in 0..D {
-                        arr[d] = p[d];
-                    }
-                    pts.push(arr);
-                }
-                self.cached_points = pts;
-                self.cached_name = self.name.clone();
-                self.cached_size = self.size;
-                self.cached_length = Some(length);
-            } else {
-                return None;
+        if self.cached_points.is_empty() {
+            let pattern = curve_from_name(&self.name, D as u32, self.size).ok()?;
+            let length = pattern.length();
+            let mut pts = Vec::with_capacity(usize::try_from(length).ok()?);
+            for i in 0..length {
+                let p = pattern.point(i);
+                pts.push(array::from_fn(|d| p[d]));
             }
+            self.cached_points = pts;
+            self.cached_name = self.name.clone();
+            self.cached_size = self.size;
+            self.cached_length = Some(length);
         }
         Some(&self.cached_points)
     }

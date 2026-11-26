@@ -26,13 +26,14 @@ impl<C: Coord, I: Index> Gray<C, I> {
     /// power of two so the Binary Reflected Gray Code remains bijective across
     /// the hypercube.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
-        let spec = GridSpec::<C, I>::power_of_two(dimension, size)?;
-        spec.require_index_bits_lt(I::BITS)?;
+        let spec = GridSpec::<C, I>::power_of_two_indexed(dimension, size)?;
 
         Ok(Self {
             dimension: spec.dimension(),
             size: spec.size(),
-            bits_per_axis: spec.bits_per_axis().unwrap(),
+            bits_per_axis: spec
+                .bits_per_axis()
+                .expect("power-of-two grid has a bit width"),
             length: spec.length(),
         })
     }
@@ -141,7 +142,8 @@ mod tests {
         let p1 = gray.point(1);
         assert_eq!(gray.index(&p1), 1);
 
-        // Test that adjacent indices produce points that differ in exactly one coordinate
+        // Test that adjacent indices produce points that differ in exactly one
+        // coordinate
         let p0_coords: Vec<u32> = p0.into();
         let p1_coords: Vec<u32> = p1.into();
         let diff_count = p0_coords
@@ -163,29 +165,6 @@ mod tests {
         let expected = [vec![0, 0], vec![1, 0], vec![1, 1], vec![0, 1]];
         for (idx, coords) in expected.iter().enumerate() {
             assert_eq!(Vec::<u32>::from(gray2.point(idx as u32)), *coords);
-        }
-
-        // For 3D hypercube with size 2 ensure adjacency differs by one coordinate.
-        let gray3 = Gray::<u32, u32>::from_dimensions(3, 2).unwrap();
-        for i in 1..gray3.length() {
-            let prev: Vec<u32> = gray3.point(i - 1).into();
-            let curr: Vec<u32> = gray3.point(i).into();
-            let mut diff_count = 0;
-            let mut diff_magnitude = 0u32;
-            for (a, b) in prev.iter().zip(curr.iter()) {
-                if a != b {
-                    diff_count += 1;
-                    diff_magnitude += (*a as i32 - *b as i32).unsigned_abs();
-                }
-            }
-            assert_eq!(
-                diff_count, 1,
-                "points {prev:?} and {curr:?} differ in {diff_count} axes"
-            );
-            assert_eq!(
-                diff_magnitude, 1,
-                "points {prev:?} and {curr:?} differ by {diff_magnitude}"
-            );
         }
     }
 

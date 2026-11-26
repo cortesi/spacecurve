@@ -2,7 +2,10 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    error,
+    fmt::Display,
     io::{self, IsTerminal},
+    str::FromStr,
 };
 
 use anyhow::{Context, Result, bail};
@@ -10,8 +13,8 @@ use serde::Serialize;
 use spacecurve::{
     DefaultCoord, DefaultIndex,
     evals::{
-        EvalParams, EvalResult, Evaluation, MetricDef, MetricValue, QUANTILE_METHOD_R7,
-        effective_sample_count, evaluations, wl,
+        EvalParams, EvalResult, Evaluation, MetricDef, MetricValue, effective_sample_count,
+        evaluations, nns, wl,
     },
     registry,
     spec::GridSpec,
@@ -59,7 +62,6 @@ pub fn handle_all(options: &EvalsCommonOptions) -> Result<()> {
     let nns_dims = [2_u32, 3, 4, 6];
     let wl_size = 64;
     let wl_dims = [2_u32, 3, 6];
-    let wl_segments = "8,16,32".to_string();
     let wl_mode = crate::WlScanModeArg::Sample;
     let wl_windows_per_len = 512;
 
@@ -80,7 +82,7 @@ pub fn handle_all(options: &EvalsCommonOptions) -> Result<()> {
             options,
             wl_size,
             dim,
-            Some(&wl_segments),
+            Some("8,16,32"),
             wl_mode,
             wl_windows_per_len,
         )?;
@@ -93,7 +95,7 @@ pub fn handle_all(options: &EvalsCommonOptions) -> Result<()> {
 /// Run `scurve evals list`.
 pub fn handle_list(options: &EvalsCommonOptions) -> Result<()> {
     if options.json {
-        let mut definitions: Vec<JsonEvalDefinition> = evaluations()
+        let definitions: Vec<JsonEvalDefinition> = evaluations()
             .iter()
             .map(|evaluation| JsonEvalDefinition {
                 evaluation: evaluation.key(),
@@ -105,11 +107,6 @@ pub fn handle_list(options: &EvalsCommonOptions) -> Result<()> {
                     .collect(),
             })
             .collect();
-        definitions.push(JsonEvalDefinition {
-            evaluation: wl::EVAL_KEY,
-            title: wl::EVAL_TITLE,
-            metrics: wl::METRIC_DEFS.iter().map(JsonMetricDef::from).collect(),
-        });
         let output = JsonEvalList {
             evaluations: definitions,
         };
@@ -129,15 +126,6 @@ pub fn handle_list(options: &EvalsCommonOptions) -> Result<()> {
                 metric.description,
             ]);
         }
-    }
-
-    for metric in wl::METRIC_DEFS {
-        builder.push_record([
-            wl::EVAL_KEY,
-            metric.name,
-            metric.direction.as_str(),
-            metric.description,
-        ]);
     }
 
     let mut table = builder.build();
@@ -161,26 +149,16 @@ pub fn handle_nns(
     let spec = GridSpec::<Coord, Index>::new(dimension, size)?;
     let eval = Evaluation::Nns;
 
-    let curve_list = parse_csv_list(&options.curves, "curve")?;
-    let metric_list = parse_csv_list(&options.metrics, "metric")?;
+    let curve_list = parse_csv::<String>(options.curves.as_deref(), "curve")?;
+    let metric_list = parse_csv::<String>(options.metrics.as_deref(), "metric")?;
 
     let selected_metrics = resolve_metric_defs(eval.metric_defs(), metric_list.as_deref())?;
-    let (mut curves, skipped, used_default) = select_curves(
+    let (curves, skipped) = select_curves(
         dimension,
         size,
         curve_list.as_deref(),
         options.include_experimental,
     )?;
-
-    if curves.is_empty() {
-        bail!("no curves available for dimension {dimension}, size {size}");
-    }
-
-    curves.sort_by(|left, right| left.entry.key.cmp(right.entry.key));
-
-    if used_default {
-        emit_skipped_warnings(&skipped);
-    }
 
     let params = EvalParams {
         spec,
@@ -192,8 +170,7 @@ pub fn handle_nns(
     for selection in curves {
         let curve = (selection.entry.ctor)(&selection.spec)
             .with_context(|| format!("failed to construct curve '{}'", selection.entry.key))?;
-        let metrics = eval
-            .run(&*curve, &params)
+        let metrics = nns::run(&*curve, &params)
             .with_context(|| format!("evaluation failed for '{}'", selection.entry.key))?;
         let filtered = filter_metric_values(&metrics, &selected_metrics);
         results.push(EvalResult {
@@ -203,13 +180,7 @@ pub fn handle_nns(
     }
 
     if options.json {
-        let output = JsonEvalOutput::new(
-            eval,
-            &params,
-            &selected_metrics,
-            results,
-            if used_default { skipped } else { Vec::new() },
-        )?;
+        let output = JsonEvalOutput::new(eval, &params, &selected_metrics, results, skipped)?;
         println!("{}", serde_json::to_string_pretty(&output)?);
         return Ok(());
     }
@@ -223,36 +194,26 @@ pub fn handle_wl(
     options: &EvalsCommonOptions,
     size: u32,
     dimension: u32,
-    segments: Option<&String>,
+    segments: Option<&str>,
     mode: crate::WlScanModeArg,
     windows_per_len: u32,
 ) -> Result<()> {
-    let curve_list = parse_csv_list(&options.curves, "curve")?;
-    let metric_list = parse_csv_list(&options.metrics, "metric")?;
+    let curve_list = parse_csv::<String>(options.curves.as_deref(), "curve")?;
+    let metric_list = parse_csv::<String>(options.metrics.as_deref(), "metric")?;
 
-    let selected_metrics = resolve_metric_defs(wl::METRIC_DEFS, metric_list.as_deref())?;
-    let _metric_selection = WlMetricSelection::from_defs(&selected_metrics);
+    let selected_metrics =
+        resolve_metric_defs(Evaluation::Wl.metric_defs(), metric_list.as_deref())?;
 
-    let (mut curves, skipped, used_default) = select_curves(
+    let (curves, skipped) = select_curves(
         dimension,
         size,
         curve_list.as_deref(),
         options.include_experimental,
     )?;
 
-    if curves.is_empty() {
-        bail!("no curves available for dimension {dimension}, size {size}");
-    }
-
-    curves.sort_by(|left, right| left.entry.key.cmp(right.entry.key));
-
-    if used_default {
-        emit_skipped_warnings(&skipped);
-    }
-
-    let segment_lengths = match parse_csv_u32_list(segments, "segment length")? {
+    let segment_lengths = match parse_csv(segments, "segment length")? {
         Some(values) => values,
-        None => default_segment_lengths(curves[0].spec.length())?,
+        None => default_segment_lengths(curves[0].spec.length()),
     };
 
     let scan_mode = match mode {
@@ -264,7 +225,6 @@ pub fn handle_wl(
     };
 
     let mut results = Vec::new();
-    let mut segment_lengths_used = None;
     for selection in curves {
         let curve = (selection.entry.ctor)(&selection.spec)
             .with_context(|| format!("failed to construct curve '{}'", selection.entry.key))?;
@@ -277,22 +237,11 @@ pub fn handle_wl(
                 selection.spec.length()
             );
         }
-        if segment_lengths_used.is_none() {
-            segment_lengths_used = Some(
-                profile
-                    .rows
-                    .iter()
-                    .map(|row| row.segment_len)
-                    .collect::<Vec<_>>(),
-            );
-        }
         results.push(WlEvalResult {
             curve: selection.entry.key,
             profile,
         });
     }
-
-    let segment_lengths_used = segment_lengths_used.unwrap_or_else(|| segment_lengths.clone());
 
     if options.json {
         let output = JsonWlOutput::new(
@@ -301,11 +250,11 @@ pub fn handle_wl(
                 dimension,
                 seed: options.seed,
                 mode: scan_mode,
-                segment_lengths: segment_lengths_used,
+                segment_lengths: wl_segment_lengths(&results),
             },
             &selected_metrics,
             results,
-            if used_default { skipped } else { Vec::new() },
+            skipped,
         );
         println!("{}", serde_json::to_string_pretty(&output)?);
         return Ok(());
@@ -315,74 +264,43 @@ pub fn handle_wl(
     Ok(())
 }
 
-/// Parse a comma-separated list, rejecting duplicates and empty values.
-fn parse_csv_list(input: &Option<String>, label: &str) -> Result<Option<Vec<String>>> {
-    let Some(raw) = input.as_ref() else {
-        return Ok(None);
-    };
-
-    let items: Vec<String> = raw
-        .split(',')
-        .map(|item| item.trim())
-        .filter(|item| !item.is_empty())
-        .map(|item| item.to_string())
-        .collect();
-
-    if items.is_empty() {
-        bail!("{label} list is empty");
-    }
-
-    let mut seen = BTreeSet::new();
-    let mut unique = Vec::new();
-    for item in items {
-        if !seen.insert(item.clone()) {
-            bail!("duplicate {label} '{item}'");
-        }
-        unique.push(item);
-    }
-
-    Ok(Some(unique))
-}
-
-/// Parse a comma-separated list of u32 values, rejecting duplicates and empty values.
-fn parse_csv_u32_list(input: Option<&String>, label: &str) -> Result<Option<Vec<u32>>> {
+/// Parse a comma-separated list, rejecting invalid, duplicate, and empty
+/// values.
+fn parse_csv<T>(input: Option<&str>, label: &str) -> Result<Option<Vec<T>>>
+where
+    T: FromStr + PartialEq + Display,
+    T::Err: error::Error + Send + Sync + 'static,
+{
     let Some(raw) = input else {
         return Ok(None);
     };
 
     let mut items = Vec::new();
-    for item in raw.split(',') {
-        let trimmed = item.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let value: u32 = trimmed
+    for item in raw
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+    {
+        let value: T = item
             .parse()
-            .with_context(|| format!("invalid {label} '{trimmed}'"))?;
+            .with_context(|| format!("invalid {label} '{item}'"))?;
+        if items.contains(&value) {
+            bail!("duplicate {label} '{value}'");
+        }
         items.push(value);
     }
 
     if items.is_empty() {
         bail!("{label} list is empty");
     }
-
-    let mut seen = BTreeSet::new();
-    let mut unique = Vec::new();
-    for value in items {
-        if !seen.insert(value) {
-            bail!("duplicate {label} '{value}'");
-        }
-        unique.push(value);
-    }
-
-    Ok(Some(unique))
+    Ok(Some(items))
 }
 
 /// Compute default segment lengths as powers of two up to the curve length.
-fn default_segment_lengths(length: Index) -> Result<Vec<u32>> {
+fn default_segment_lengths(length: Index) -> Vec<u32> {
     let length_u128 = u128::from(length);
     if length_u128 == 0 {
-        return Ok(Vec::new());
+        return Vec::new();
     }
 
     let mut lengths = Vec::new();
@@ -401,50 +319,7 @@ fn default_segment_lengths(length: Index) -> Result<Vec<u32>> {
         lengths.push(max_len);
     }
 
-    Ok(lengths)
-}
-
-#[derive(Clone, Copy, Debug)]
-/// Selection flags for WL metric columns.
-struct WlMetricSelection {
-    /// Include WL∞ max values (and argmax column).
-    wl_inf_max: bool,
-    /// Include WL∞ mean values.
-    wl_inf_mean: bool,
-    /// Include WL∞ p95 values.
-    wl_inf_p95: bool,
-    /// Include WL2 max values (and argmax column).
-    wl2_max: bool,
-    /// Include WL2 mean values.
-    wl2_mean: bool,
-    /// Include WL2 p95 values.
-    wl2_p95: bool,
-}
-
-impl WlMetricSelection {
-    /// Build a selection from a metric definition list.
-    fn from_defs(defs: &[&MetricDef]) -> Self {
-        let mut selection = Self {
-            wl_inf_max: false,
-            wl_inf_mean: false,
-            wl_inf_p95: false,
-            wl2_max: false,
-            wl2_mean: false,
-            wl2_p95: false,
-        };
-        for def in defs {
-            match def.name {
-                "wl-inf-max" => selection.wl_inf_max = true,
-                "wl-inf-mean" => selection.wl_inf_mean = true,
-                "wl-inf-p95" => selection.wl_inf_p95 = true,
-                "wl2-max" => selection.wl2_max = true,
-                "wl2-mean" => selection.wl2_mean = true,
-                "wl2-p95" => selection.wl2_p95 = true,
-                _ => {}
-            }
-        }
-        selection
-    }
+    lengths
 }
 
 #[derive(Clone, Debug)]
@@ -529,15 +404,17 @@ struct SkippedCurve {
     reason: String,
 }
 
-/// Select curves to evaluate and collect any skipped entries.
+/// Select the curves to evaluate, sorted by key. Without an explicit list,
+/// default curves that do not support the grid are skipped with a warning.
 fn select_curves(
     dimension: u32,
     size: u32,
     curves: Option<&[String]>,
     include_experimental: bool,
-) -> Result<(Vec<SelectedCurve>, Vec<SkippedCurve>, bool)> {
+) -> Result<(Vec<SelectedCurve>, Vec<SkippedCurve>)> {
+    let mut selected = Vec::new();
+    let mut skipped = Vec::new();
     if let Some(curves) = curves {
-        let mut selected = Vec::with_capacity(curves.len());
         for curve in curves {
             let entry = registry::find::<Coord, Index>(curve)
                 .with_context(|| format!("unknown curve '{curve}'"))?;
@@ -545,31 +422,28 @@ fn select_curves(
                 .with_context(|| format!("curve '{curve}' does not support the grid"))?;
             selected.push(SelectedCurve { entry, spec });
         }
-        return Ok((selected, Vec::new(), false));
-    }
-
-    let mut selected = Vec::new();
-    let mut skipped = Vec::new();
-    for key in registry::curve_names(include_experimental) {
-        let entry = registry::find::<Coord, Index>(key)
-            .with_context(|| format!("unknown curve '{key}'"))?;
-        match (entry.build_spec)(dimension, size) {
-            Ok(spec) => selected.push(SelectedCurve { entry, spec }),
-            Err(err) => skipped.push(SkippedCurve {
-                curve: entry.key,
-                reason: err.to_string(),
-            }),
+    } else {
+        for key in registry::curve_names(include_experimental) {
+            let entry = registry::find::<Coord, Index>(key)
+                .with_context(|| format!("unknown curve '{key}'"))?;
+            match (entry.build_spec)(dimension, size) {
+                Ok(spec) => selected.push(SelectedCurve { entry, spec }),
+                Err(err) => skipped.push(SkippedCurve {
+                    curve: entry.key,
+                    reason: err.to_string(),
+                }),
+            }
         }
     }
 
-    Ok((selected, skipped, true))
-}
-
-/// Print warnings for curves skipped during default selection.
-fn emit_skipped_warnings(skipped: &[SkippedCurve]) {
-    for entry in skipped {
+    if selected.is_empty() {
+        bail!("no curves available for dimension {dimension}, size {size}");
+    }
+    selected.sort_by(|left, right| left.entry.key.cmp(right.entry.key));
+    for entry in &skipped {
         eprintln!("Skipping curve '{}': {}", entry.curve, entry.reason);
     }
+    Ok((selected, skipped))
 }
 
 /// Render evaluation results as a comparison table.
@@ -596,35 +470,17 @@ fn render_table(
 
     let mut rows = Vec::with_capacity(results.len());
     for result in results {
-        let mut record = Vec::with_capacity(metrics.len() + 1);
-        record.push(result.curve.to_string());
-        let values = metrics
+        // filter_metric_values already ordered the values like `metrics`.
+        let values = result
+            .metrics
             .iter()
-            .map(|def| {
-                let value = result
-                    .metrics
-                    .iter()
-                    .find(|metric| metric.name == def.name)
-                    .expect("metric present")
-                    .value;
-                format_metric(value)
-            })
+            .map(|metric| metric.value)
             .collect::<Vec<_>>();
-        record.extend(values);
+        let mut record = Vec::with_capacity(values.len() + 1);
+        record.push(result.curve.to_string());
+        record.extend(values.iter().copied().map(format_metric));
         builder.push_record(record);
-        rows.push(RowValues {
-            metrics: metrics
-                .iter()
-                .map(|def| {
-                    result
-                        .metrics
-                        .iter()
-                        .find(|metric| metric.name == def.name)
-                        .expect("metric present")
-                        .value
-                })
-                .collect(),
-        });
+        rows.push(values);
     }
 
     let mut table = builder.build();
@@ -659,7 +515,7 @@ fn render_wl_table(
     for (idx, segment_len) in segment_lengths.iter().enumerate() {
         println!(
             "{} (size={}, dim={}, mode={}, L={})",
-            wl::EVAL_TITLE,
+            Evaluation::Wl.title(),
             size,
             dimension,
             mode_label,
@@ -691,9 +547,7 @@ fn render_wl_table(
                     row_metrics.push(value.unwrap_or(f64::NAN));
                 }
                 builder.push_record(record);
-                rows.push(RowValues {
-                    metrics: row_metrics,
-                });
+                rows.push(row_metrics);
             }
         }
 
@@ -747,22 +601,16 @@ fn wl_metric_value(row: &wl::WlRow<Index>, name: &str) -> Option<f64> {
     }
 }
 
-#[derive(Clone, Debug)]
-/// Numerical row values used to compute highlights.
-struct RowValues {
-    /// Metric values in column order.
-    metrics: Vec<f64>,
-}
-
-/// Apply highlight styling to best metric values in the table.
-fn highlight_best_values(table: &mut Table, metrics: &[&MetricDef], rows: &[RowValues]) {
+/// Apply highlight styling to best metric values in the table. Each row holds
+/// one value per metric, in column order.
+fn highlight_best_values(table: &mut Table, metrics: &[&MetricDef], rows: &[Vec<f64>]) {
     let highlight = Color::new("\u{1b}[1;32m", "\u{1b}[0m");
 
     let mut best_values = Vec::with_capacity(metrics.len());
     for (col_idx, def) in metrics.iter().enumerate() {
         let mut best: Option<f64> = None;
         for row in rows {
-            let value = row.metrics[col_idx];
+            let value = row[col_idx];
             if value.is_nan() {
                 continue;
             }
@@ -783,7 +631,7 @@ fn highlight_best_values(table: &mut Table, metrics: &[&MetricDef], rows: &[RowV
             continue;
         };
         for (row_idx, row) in rows.iter().enumerate() {
-            if (row.metrics[col_idx] - best).abs() < 1e-9 {
+            if (row[col_idx] - best).abs() < 1e-9 {
                 table.modify(Cell::new(row_idx + 1, col_idx + 1), highlight.clone());
             }
         }
@@ -861,9 +709,8 @@ struct JsonEvalOutput {
     title: &'static str,
     /// Evaluation parameters.
     parameters: JsonParams,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    /// Quantile method label for percentile-producing evaluations.
-    quantile_method: Option<&'static str>,
+    /// Quantile method label for the percentile metrics.
+    quantile_method: &'static str,
     /// Metric definitions included in the output.
     metric_definitions: Vec<JsonMetricDef>,
     /// Evaluation results.
@@ -1021,12 +868,10 @@ impl JsonWlOutput {
             .map(|def| JsonMetricDef::from(*def))
             .collect::<Vec<_>>();
 
-        let metric_selection = WlMetricSelection::from_defs(metrics);
-        let quantile_method = if metric_selection.wl_inf_p95 || metric_selection.wl2_p95 {
-            Some(QUANTILE_METHOD_R7)
-        } else {
-            None
-        };
+        let quantile_method = metrics
+            .iter()
+            .any(|def| matches!(def.name, "wl-inf-p95" | "wl2-p95"))
+            .then_some(Evaluation::Wl.quantile_method());
 
         let results = results
             .into_iter()
@@ -1045,8 +890,8 @@ impl JsonWlOutput {
             .collect();
 
         Self {
-            evaluation: wl::EVAL_KEY,
-            title: wl::EVAL_TITLE,
+            evaluation: Evaluation::Wl.key(),
+            title: Evaluation::Wl.title(),
             parameters,
             quantile_method,
             metric_definitions,
@@ -1058,18 +903,33 @@ impl JsonWlOutput {
 
 /// Build a metrics map for a WL row using the selected definitions.
 fn wl_metrics_map(row: &wl::WlRow<Index>, metrics: &[&MetricDef]) -> BTreeMap<String, f64> {
-    let mut map = BTreeMap::new();
-    for def in metrics {
-        let value = match def.name {
-            "wl-inf-max" => Some(row.wl_inf_max),
-            "wl-inf-mean" => row.wl_inf_mean,
-            "wl-inf-p95" => row.wl_inf_p95,
-            "wl2-max" => Some(row.wl2_max),
-            "wl2-mean" => row.wl2_mean,
-            "wl2-p95" => row.wl2_p95,
-            _ => None,
-        };
-        map.insert(def.name.to_string(), value.unwrap_or(f64::NAN));
+    metrics
+        .iter()
+        .map(|def| {
+            let value = wl_metric_value(row, def.name).unwrap_or(f64::NAN);
+            (def.name.to_string(), value)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_csv;
+
+    #[test]
+    fn parse_csv_trims_items_and_rejects_bad_lists() {
+        assert_eq!(parse_csv::<u32>(None, "length").unwrap(), None);
+        assert_eq!(
+            parse_csv::<u32>(Some(" 4, 8,,16 "), "length").unwrap(),
+            Some(vec![4, 8, 16])
+        );
+        assert_eq!(
+            parse_csv::<String>(Some("hilbert,scan"), "curve").unwrap(),
+            Some(vec!["hilbert".to_string(), "scan".to_string()])
+        );
+        let message = |input| format!("{:#}", parse_csv::<u32>(Some(input), "length").unwrap_err());
+        assert_eq!(message(" , "), "length list is empty");
+        assert_eq!(message("4,04"), "duplicate length '4'");
+        assert!(message("4,x").starts_with("invalid length 'x'"));
     }
-    map
 }

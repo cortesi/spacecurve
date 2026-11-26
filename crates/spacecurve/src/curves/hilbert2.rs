@@ -80,7 +80,6 @@ pub fn hilbert_point<C: Coord, I: Index>(order: u32, index: I) -> SmallVec<[C; 8
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::curves::hilbert_common::{gray2, rot2};
 
     #[test]
     fn test_rot() {

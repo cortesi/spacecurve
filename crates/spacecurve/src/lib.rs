@@ -1,5 +1,3 @@
-#![warn(missing_docs)]
-
 //! Core library for working with space-filling curves.
 //!
 //! Exposes curve implementations and the [`SpaceCurve`] trait used by the CLI
@@ -8,6 +6,11 @@
 //! # Supported Curves
 //!
 //! - Hilbert
+//! - Harmonious Hilbert (compatible origin-face orderings in N-D)
+//! - Moore (closed N-dimensional Hilbert-family curve, dimension >= 2)
+//! - Peano, Coil, and Half-coil (ternary N-D curves)
+//! - Loom (ternary, balanced axis roles)
+//! - Meurthe (ternary Peano-family curve)
 //! - Z-order (Morton)
 //! - Gray Code
 //! - H-curve
@@ -22,6 +25,8 @@
 //! `curve_from_name_typed` or construct curve types directly. There are no
 //! runtime width switches.
 
+/// Complete RGB images, sampled per pixel or rendered whole.
+pub mod allrgb;
 /// Implementations of specific space‑filling curves.
 pub mod curves;
 /// Error types used across the crate.

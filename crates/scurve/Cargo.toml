@@ -5,7 +5,6 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-homepage.workspace = true
 description.workspace = true
 readme.workspace = true
 keywords.workspace = true
@@ -16,8 +15,6 @@ workspace = true
 
 [features]
 default = []
-# Enable screenshot mode for the GUI
-screenshot = ["scurve-gui/__screenshot"]
 devtools = ["scurve-gui/devtools"]
 
 # CLI binary

@@ -26,9 +26,10 @@ impl<C: Coord, I: Index> ZOrder<C, I> {
     /// number of dimensions, and a set size in each dimension. The size must be
     /// a number 2**n, where n is an integer, or the result is an error.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
-        let spec = GridSpec::<C, I>::power_of_two(dimension, size)?;
-        spec.require_index_bits_lt(I::BITS)?;
-        let bitwidth = spec.bits_per_axis().unwrap();
+        let spec = GridSpec::<C, I>::power_of_two_indexed(dimension, size)?;
+        let bitwidth = spec
+            .bits_per_axis()
+            .expect("power-of-two grid has a bit width");
         Ok(Self {
             dimension: spec.dimension(),
             bitwidth,
@@ -66,11 +67,7 @@ impl<C: Coord, I: Index> SpaceCurve for ZOrder<C, I> {
     }
     fn index(&self, p: &point::Point<C>) -> I {
         debug_assert_eq!(p.len(), self.dimension as usize, "point dimension mismatch");
-        let side = if self.bitwidth == 0 {
-            C::one()
-        } else {
-            C::one() << self.bitwidth
-        };
+        let side = C::one() << self.bitwidth;
         debug_assert!(
             p.iter().all(|&coord| coord < side),
             "point coordinate out of bounds"

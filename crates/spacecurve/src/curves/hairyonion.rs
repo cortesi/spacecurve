@@ -1,5 +1,5 @@
 use crate::{
-    curves::onion::{onion_index_2d, onion_point_2d},
+    curves::onion::{onion_index_2d, onion_point_2d, to_coord, to_index},
     error,
     point::Point,
     spacecurve::SpaceCurve,
@@ -8,8 +8,8 @@ use crate::{
 };
 
 /// A continuous N-dimensional generalization of the Onion Curve.
-/// It relaxes strict layering constraints (impossible for N>=3) by tiling the space
-/// with continuous 2D Onion spirals connected via snake ordering.
+/// It relaxes strict layering constraints (impossible for N>=3) by tiling the
+/// space with continuous 2D Onion spirals connected via snake ordering.
 #[derive(Debug)]
 pub struct HairyOnionCurve<C: Coord, I: Index> {
     /// Number of dimensions in the grid.
@@ -100,7 +100,8 @@ fn hairy_onion_index_recursive<C: Coord, I: Index>(n: u32, l: C, p: &[C]) -> I {
     let p_2d = &p[0..2];
     let p_rest = &p[2..];
 
-    // 2. Calculate recursive index for the remaining dimensions (The Tile Index)
+    // 2. Calculate recursive index for the remaining dimensions (The Tile
+    //    Index)
     let index_rest = hairy_onion_index_recursive::<C, I>(n - 2, l, p_rest);
 
     // 3. Calculate the 2D index (Index within the tile)
@@ -108,7 +109,8 @@ fn hairy_onion_index_recursive<C: Coord, I: Index>(n: u32, l: C, p: &[C]) -> I {
     let l_i = to_index::<C, I>(l);
     let volume_2d = l_i.checked_mul(&l_i).expect("validated 2D volume");
 
-    // 4. Apply Snake ordering (reversal) for continuity based on the Tile Index parity
+    // 4. Apply Snake ordering (reversal) for continuity based on the Tile Index
+    //    parity
     let index_2d_effective = if (index_rest & I::one()) == I::one() {
         (volume_2d - I::one()) - index_2d
     } else {
@@ -119,7 +121,8 @@ fn hairy_onion_index_recursive<C: Coord, I: Index>(n: u32, l: C, p: &[C]) -> I {
     index_rest * volume_2d + index_2d_effective
 }
 
-// Helper function to calculate the point from the index recursively (Inverse mapping).
+// Helper function to calculate the point from the index recursively (Inverse
+// mapping).
 /// Inverse of `hairy_onion_index_recursive`: recover coordinates from index.
 fn hairy_onion_point_recursive<C: Coord, I: Index>(n: u32, l: C, index: I) -> Vec<C> {
     if n == 0 {
@@ -168,16 +171,6 @@ fn hairy_onion_point_recursive<C: Coord, I: Index>(n: u32, l: C, index: I) -> Ve
     let mut p = p_2d;
     p.extend(p_rest);
     p
-}
-
-/// Convert a coordinate value into an index type for arithmetic.
-fn to_index<C: Coord, I: Index>(value: C) -> I {
-    I::from(value).expect("value fits index type")
-}
-
-/// Convert an index back into a coordinate value.
-fn to_coord<C: Coord, I: Index>(value: I) -> C {
-    C::from(value).expect("value fits coordinate type")
 }
 
 #[cfg(test)]

@@ -3,8 +3,20 @@
 //! Provides subcommands to render curve maps, visualize files, and launch the
 //! GUI.
 
+/// Center-out 3D research lab, sparse data visualizations, and measurements.
+mod accretion;
+/// Offline interactive atlas and reproducible measurements for Loom.
+mod atlas;
+/// Commands for generating images from inputs and patterns.
+mod cmd;
+/// Evaluation command handlers.
+mod evals;
+/// Helpers to render maps and drawing primitives.
+mod map;
+/// Writers for offline HTML reports and their companion files.
+mod report;
+
 use std::{
-    fmt::Display,
     ops::Range,
     path::{Path, PathBuf},
     process,
@@ -15,16 +27,8 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colornames::Color;
 use image::{Rgba, RgbaImage};
+use map::MapPalette;
 use spacecurve::registry;
-
-/// CLI command implementations.
-mod cmd;
-/// Evaluation command handlers.
-mod evals;
-/// Rendering helpers shared by the CLI.
-mod map;
-
-use crate::map::MapPalette;
 
 /// Half-open range of curve offsets parsed from `--chunk`.
 #[derive(Clone, Copy, Debug)]
@@ -71,15 +75,19 @@ impl FromStr for ChunkOffsets {
 
 /// Validate a curve name against the known set.
 fn parse_curve_name(s: &str) -> Result<String, String> {
-    if registry::CURVE_NAMES.contains(&s) {
+    if registry::curve_names(true).contains(&s) {
         Ok(s.to_string())
     } else {
         Err(format!(
-            "Invalid curve name '{}'. Valid options: {}",
-            s,
-            registry::CURVE_NAMES.join(", ")
+            "Invalid curve name '{s}'. Valid options: {}",
+            curve_list()
         ))
     }
+}
+
+/// Comma-separated keys of every registered curve, for help text.
+fn curve_list() -> String {
+    registry::curve_names(true).join(", ")
 }
 
 /// Parse a named or hex color into an `Rgba` value (alpha defaults to 0xff).
@@ -161,6 +169,8 @@ struct Cli {
 /// Screenshot target for the GUI.
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 enum ScreenshotPane {
+    /// The static curve gallery.
+    Atlas,
     /// The 2D curve visualization pane.
     #[value(name = "2d")]
     TwoD,
@@ -179,6 +189,22 @@ enum ScreenshotPane {
 #[derive(Subcommand)]
 /// Subcommands supported by the `scurve` tool.
 enum Commands {
+    /// Generate the offline Accretion lab and its JSON/CSV measurements.
+    AccretionLab {
+        /// HTML output path; also writes metrics.json and metrics.csv beside
+        /// it.
+        output: PathBuf,
+    },
+    /// Generate the offline Loom research atlas and its measurement JSON.
+    LoomAtlas {
+        /// HTML output path; also writes a metrics.json companion.
+        output: PathBuf,
+    },
+    /// Compare Loom, Hilbert, and Meurthe on shapes and connected regions.
+    ShapeComparison {
+        /// Offline HTML output path; also writes a data.json companion.
+        output: PathBuf,
+    },
     #[command(about = "Generate a map of a pattern")]
     /// Generate a map of a pattern.
     Map {
@@ -241,10 +267,11 @@ enum Commands {
             value_name = "START:END",
             help = "Draw only the curve segment from START (inclusive) to END (exclusive)"
         )]
-        /// Optional start/end offsets (START:END) for the rendered curve segment.
+        /// Optional start/end offsets (START:END) for the rendered curve
+        /// segment.
         chunk: Option<ChunkOffsets>,
 
-        #[arg(help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Pattern name.
         pattern: String,
 
@@ -337,7 +364,7 @@ enum Commands {
         /// Frames per second for the animation (1-120).
         fps: u16,
 
-        #[arg(help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Pattern name.
         pattern: String,
 
@@ -351,11 +378,11 @@ enum Commands {
     )]
     /// Generate a dense map that contains one pixel for each RGB colour.
     Allrgb {
-        #[arg(short = 'c', help = &format!("Pattern name for color map (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(short = 'c', long = "colormap", help = &format!("Pattern name for color map (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Optional pattern name for the color map (defaults to `pattern`).
         colormap: Option<String>,
 
-        #[arg(help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Pattern name for pixel layout.
         pattern: String,
 
@@ -367,11 +394,15 @@ enum Commands {
     #[command(about = "visualise a file")]
     /// Visualise a file using a space‑filling curve.
     Vis {
-        #[arg(short = 'p', help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(short = 'p', long = "pattern", help = &format!("Pattern name (options: {})", curve_list()), value_parser = parse_curve_name)]
         /// Optional pattern name (defaults to `hilbert`).
         pattern: Option<String>,
 
-        #[arg(short = 'w', help = "Image width")]
+        #[arg(
+            short = 'w',
+            long = "width",
+            help = "Image width; rounds up to a side the pattern supports"
+        )]
         /// Output image width/height in pixels.
         width: Option<u32>,
 
@@ -402,7 +433,7 @@ enum Commands {
         dev_mcp: bool,
     },
 
-    #[command(about = "Take a screenshot of the GUI (requires --features screenshot)")]
+    #[command(about = "Take a screenshot of the GUI")]
     /// Capture a screenshot of a specific GUI pane.
     Screenshot {
         #[arg(
@@ -573,15 +604,30 @@ enum WlScanModeArg {
     Sample,
 }
 
-/// Print a success message or exit with an error.
-fn report_ok<E: Display>(result: Result<(), E>, ok_msg: &str) {
+/// Print a success message, or exit after printing the error and its causes.
+fn report_ok(result: Result<()>, ok_msg: &str) {
     match result {
         Ok(()) => println!("{ok_msg}"),
         Err(e) => {
-            eprintln!("{e}");
+            eprintln!("{e:#}");
             process::exit(1);
         }
     }
+}
+
+/// List the files a report wrote, or exit after printing the error.
+fn report_written(result: Result<Vec<PathBuf>>) {
+    let message = result.as_ref().map_or_else(
+        |_| String::new(),
+        |paths| {
+            let names: Vec<_> = paths
+                .iter()
+                .map(|path| path.display().to_string())
+                .collect();
+            format!("Wrote {}", names.join(", "))
+        },
+    );
+    report_ok(result.map(drop), &message);
 }
 
 /// Save an image to disk or show it in an egui viewer when no path is given.
@@ -606,7 +652,23 @@ fn handle_vis(
     let width = width.unwrap_or(256);
     let pattern_name = pattern.unwrap_or("hilbert");
     let image = cmd::vis(input, width, pattern_name)?;
+    warn_if_adjusted(width, pattern_name, image.width());
     deliver_image(image, output, &format!("vis: {pattern_name}"))
+}
+
+/// Output image size in pixels when `map` or `snake` gets no `--size`.
+const DEFAULT_IMAGE_SIZE: u32 = 512;
+/// Requested curve side length when `map` or `snake` gets no dimension.
+const DEFAULT_CURVE_DIMENSION: u32 = 16;
+
+/// Tell the user when a requested side length was rounded to one that
+/// `pattern` supports.
+fn warn_if_adjusted(requested: u32, pattern: &str, side: u32) {
+    if side != requested {
+        eprintln!(
+            "Requested side length {requested} is not valid for pattern '{pattern}'; using {side} instead."
+        );
+    }
 }
 
 /// Handle the `map` subcommand.
@@ -618,31 +680,24 @@ fn handle_map(
     chunk: Option<ChunkOffsets>,
     stroke: map::StrokeOptions,
 ) -> Result<()> {
-    let size = size.unwrap_or(512);
-    // Default keeps behaviour similar to the previous 16×16 grid (256 points).
-    let requested_dimension = curve_dimension.unwrap_or(16);
+    let requested_dimension = curve_dimension.unwrap_or(DEFAULT_CURVE_DIMENSION);
     let render = cmd::map(
-        size,
+        size.unwrap_or(DEFAULT_IMAGE_SIZE),
         requested_dimension,
         pattern,
         chunk.map(ChunkOffsets::into_range),
         stroke,
     )?;
-    if render.adjusted {
-        eprintln!(
-            "Requested curve dimension {} is not valid for pattern '{}'; using {} instead.",
-            requested_dimension, pattern, render.side
-        );
-    }
+    warn_if_adjusted(requested_dimension, pattern, render.side);
     deliver_image(render.image, output, &format!("map: {pattern}"))
 }
 
 /// Parameters supplied by the CLI for the `snake` subcommand.
 #[derive(Clone, Copy)]
 struct SnakeInput<'a> {
-    /// Requested output size in pixels (defaults to 512 when `None`).
+    /// Requested output size in pixels (`DEFAULT_IMAGE_SIZE` when `None`).
     size: Option<u32>,
-    /// Requested curve dimension (defaults to 16 when `None`).
+    /// Requested curve dimension (`DEFAULT_CURVE_DIMENSION` when `None`).
     curve_dimension: Option<u32>,
     /// Curve pattern name.
     pattern: &'a str,
@@ -671,10 +726,9 @@ fn handle_snake(input: SnakeInput<'_>) -> Result<()> {
         full_curve,
     } = input;
 
-    let size = size.unwrap_or(512);
-    let requested_dimension = curve_dimension.unwrap_or(16);
-    let render = cmd::snake(cmd::SnakeOptions {
-        size,
+    let requested_dimension = curve_dimension.unwrap_or(DEFAULT_CURVE_DIMENSION);
+    let side = cmd::snake(cmd::SnakeOptions {
+        size: size.unwrap_or(DEFAULT_IMAGE_SIZE),
         curve_dimension: requested_dimension,
         pattern_name: pattern,
         chunk: chunk.into_range(),
@@ -683,13 +737,7 @@ fn handle_snake(input: SnakeInput<'_>) -> Result<()> {
         output,
         full_curve,
     })?;
-
-    if render.adjusted {
-        eprintln!(
-            "Requested curve dimension {} is not valid for pattern '{}'; using {} instead.",
-            requested_dimension, pattern, render.side
-        );
-    }
+    warn_if_adjusted(requested_dimension, pattern, side);
     Ok(())
 }
 
@@ -713,12 +761,12 @@ fn handle_gui(dev: bool, dev_mcp: bool) {
     );
 }
 
-#[cfg(feature = "screenshot")]
-/// Handle the `screenshot` subcommand when the feature is enabled.
+/// Handle the `screenshot` subcommand.
 fn handle_screenshot(pane: ScreenshotPane, output: PathBuf) {
     use scurve_gui::{ScreenshotConfig, ScreenshotTarget};
 
     let target = match pane {
+        ScreenshotPane::Atlas => ScreenshotTarget::Atlas,
         ScreenshotPane::TwoD => ScreenshotTarget::TwoD,
         ScreenshotPane::ThreeD => ScreenshotTarget::ThreeD,
         ScreenshotPane::About => ScreenshotTarget::About,
@@ -735,13 +783,6 @@ fn handle_screenshot(pane: ScreenshotPane, output: PathBuf) {
         scurve_gui::gui_with_screenshot(Some(config)),
         "Screenshot saved!",
     );
-}
-
-#[cfg(not(feature = "screenshot"))]
-/// Handle the `screenshot` subcommand when the feature is disabled.
-fn handle_screenshot(_pane: ScreenshotPane, _output: PathBuf) {
-    eprintln!("Screenshot feature not enabled. Rebuild with: cargo build --features screenshot",);
-    process::exit(1);
 }
 
 /// Handle the `list-curves` subcommand.
@@ -761,6 +802,9 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::AccretionLab { output } => report_written(accretion::write(&output)),
+        Commands::LoomAtlas { output } => report_written(atlas::write(&output)),
+        Commands::ShapeComparison { output } => report_written(atlas::shapes::write(&output)),
         Commands::Vis {
             input,
             output,
@@ -870,7 +914,7 @@ fn main() {
                     &options,
                     size,
                     dim,
-                    segments.as_ref(),
+                    segments.as_deref(),
                     mode,
                     windows_per_len,
                 ),
@@ -878,7 +922,7 @@ fn main() {
                 EvalsCommand::List => evals::handle_list(&options),
             };
             if let Err(err) = result {
-                eprintln!("{err}");
+                eprintln!("{err:#}");
                 process::exit(1);
             }
         }

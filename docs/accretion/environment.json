@@ -1,0 +1,11 @@
+{
+  "os": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "rustc": "rustc 1.100.0-beta.7 (fd8e211ae 2026-10-17)",
+  "baseline_git_commit": "2f835f7de66ef4f193460bbec188ad58aab8d1e9",
+  "timing_qualification": "Sequential release-mode warm single-process probe, 100000 queries per sample, 3 samples, no CPU pinning or frequency control. Not a statistical performance guarantee.",
+  "search": "12 seeded trials of 1000000 proposals each; floating-point exp/powf can vary by platform. Frozen paths are the normative construction.",
+  "search_source_sha256": "7722230535dfb7bc80bb584e40b21f00f008020464ee7047c4ca6b044238e7cb",
+  "frozen_tables_sha256": "2618585684214ba4fff983e08b69c7e369fe91af076e9d8ff069f6faccd5a04f",
+  "reproduction_check": "All 12 million-proposal searches repeated with final source; every output path, objective CSV row, and selected table matched exactly on this environment."
+}

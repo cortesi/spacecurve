@@ -1,8 +1,8 @@
 //! Evaluation metrics for space-filling curves.
 //!
 //! Evaluations compute metrics over curves for a shared grid specification and
-//! return comparable results. The CLI consumes these metrics to render tables or
-//! JSON output.
+//! return comparable results. The CLI consumes these metrics to render tables
+//! or JSON output.
 
 use std::fmt;
 
@@ -19,7 +19,7 @@ use crate::{
 /// Distribution helpers shared across evaluations.
 mod metrics;
 /// Nearest-neighbor stretch evaluation.
-mod nns;
+pub mod nns;
 /// WL∞/WL2 locality profiles.
 pub mod wl;
 
@@ -99,10 +99,16 @@ pub struct EvalResult {
 }
 
 /// Registry of available evaluations.
+///
+/// Each evaluation module runs its own measurement: [`nns::run`] returns one
+/// metric row per curve, and [`wl::wl_profile`] returns a row per segment
+/// length.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Evaluation {
     /// Nearest-neighbor stretch.
     Nns,
+    /// Windowed locality profiles.
+    Wl,
 }
 
 impl Evaluation {
@@ -110,6 +116,7 @@ impl Evaluation {
     pub fn key(self) -> &'static str {
         match self {
             Self::Nns => "nns",
+            Self::Wl => "wl",
         }
     }
 
@@ -117,6 +124,7 @@ impl Evaluation {
     pub fn title(self) -> &'static str {
         match self {
             Self::Nns => "Nearest-Neighbor Stretch",
+            Self::Wl => "Windowed Locality Profile",
         }
     }
 
@@ -124,25 +132,14 @@ impl Evaluation {
     pub fn metric_defs(self) -> &'static [MetricDef] {
         match self {
             Self::Nns => nns::METRIC_DEFS,
+            Self::Wl => wl::METRIC_DEFS,
         }
     }
 
-    /// Optional quantile method label for evaluations that compute percentiles.
-    pub fn quantile_method(self) -> Option<&'static str> {
+    /// Quantile method that this evaluation's percentile metrics use.
+    pub fn quantile_method(self) -> &'static str {
         match self {
-            Self::Nns => Some(QUANTILE_METHOD_R7),
-        }
-    }
-
-    /// Run the evaluation on a single curve, returning metric values.
-    pub fn run<C: Coord, I: Index>(
-        self,
-        curve: &dyn SpaceCurve<Coord = C, Index = I>,
-        params: &EvalParams<C, I>,
-    ) -> error::Result<Vec<MetricValue>> {
-        validate_eval_params(curve, params)?;
-        match self {
-            Self::Nns => nns::run(curve, params),
+            Self::Nns | Self::Wl => QUANTILE_METHOD_R7,
         }
     }
 }
@@ -171,7 +168,7 @@ fn validate_eval_params<C: Coord, I: Index>(
 }
 
 /// All supported evaluations in stable ordering.
-const EVALUATIONS: [Evaluation; 1] = [Evaluation::Nns];
+const EVALUATIONS: [Evaluation; 2] = [Evaluation::Nns, Evaluation::Wl];
 
 /// Return all supported evaluations.
 pub fn evaluations() -> &'static [Evaluation] {
@@ -189,7 +186,6 @@ pub fn effective_sample_count<I: Index>(length: I, samples: Option<usize>) -> er
     match samples {
         Some(0) => Err(error::Error::Size("sample count must be >= 1".to_string())),
         Some(count) => Ok(count.min(length)),
-        None if length <= DEFAULT_SAMPLE_LIMIT => Ok(length),
         None => Ok(DEFAULT_SAMPLE_LIMIT.min(length)),
     }
 }
@@ -302,7 +298,7 @@ mod tests {
             samples: None,
             seed: 0,
         };
-        let err = Evaluation::Nns.run(&curve, &params).unwrap_err();
+        let err = nns::run(&curve, &params).unwrap_err();
         assert!(matches!(err, Error::Shape(_)));
     }
 
@@ -315,7 +311,7 @@ mod tests {
             samples: None,
             seed: 0,
         };
-        let err = Evaluation::Nns.run(&curve, &params).unwrap_err();
+        let err = nns::run(&curve, &params).unwrap_err();
         assert!(matches!(err, Error::Size(_)));
     }
 }

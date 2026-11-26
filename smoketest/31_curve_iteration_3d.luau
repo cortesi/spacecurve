@@ -1,41 +1,45 @@
-fixture("spacecurve.3d")
-local vp = root()
-expect("pane.3d.curve", { visible = true })
+eguidev.fixture("spacecurve.atlas")
+local vp = eguidev.root
 
 local function expect_3d_canvas_painted()
-    expect("pane.3d.canvas", { visible = true })
-    expect_painted("pane.3d.canvas", 3)
+    eguidev.widget("pane.3d.canvas"):expect({ visible = true })
+    eguidev.widget("pane.3d.canvas"):expect({ painted = { min_colors = 3 } })
 end
 
-local curve = vp:widget_get("pane.3d.curve")
-local state = curve:state()
-local options = state.options :: { string }
-assert(#options >= 6, "expected at least 6 curve options in 3D, got " .. #options)
-expect_3d_canvas_painted()
+local cards = vp:widgets({ id_prefix = "pane.atlas.curve." })
+assert(#cards >= 13, "expected all 13 standard curves in the atlas")
+local rendered = 0
 
-for i = 2, #options do
-    local name = options[i]
-    curve:set_value(i - 1)
-    vp:wait_for_widget("pane.3d.curve", function(w)
-        return w.value == i - 1
+for _, card in ipairs(cards) do
+    local name = assert(assert(card:state()).label, "atlas cards should name their curves")
+    local key = string.sub(card.id, #"pane.atlas.curve." + 1)
+    card:scroll_into_view()
+    card:click()
+    eguidev.widget("curve.tab.3d"):click()
+    eguidev.widget("app.curve.name"):expect({ label = name })
+    eguidev.wait(function()
+        local render = eguidev.diagnostic("render")
+        return render.pane == "3d" and render.three_d.curve == key
     end)
     expect_3d_canvas_painted()
+    rendered += 1
+    eguidev.widget("app.tab.atlas"):click()
 end
+assert(rendered >= 13, "expected every standard 3D curve to render")
 
 -- Verify all 3D sizes render for the default curve
-fixture("spacecurve.3d")
-vp = root()
-expect("pane.3d.size", { visible = true })
+eguidev.fixture("spacecurve.3d")
+eguidev.widget("pane.3d.size"):expect({ visible = true })
 
-local size = vp:widget_get("pane.3d.size")
-local size_state = size:state()
+local size = eguidev.widget("pane.3d.size")
+local size_state = assert(size:state())
 local size_options = size_state.options :: { string }
 assert(#size_options >= 4, "expected at least 4 3D size options")
 
 for i in ipairs(size_options) do
     size:set_value(i - 1)
-    vp:wait_for_widget("pane.3d.size", function(w)
-        return w.value == i - 1
+    eguidev.widget("pane.3d.size"):wait(function(w)
+        return w ~= nil and w.value == i - 1
     end)
     expect_3d_canvas_painted()
 end

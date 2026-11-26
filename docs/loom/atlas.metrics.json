@@ -1,0 +1,972 @@
+{
+  "curves": [
+    {
+      "dimension": 2,
+      "family": "loom",
+      "key": "loom-2-1",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          6,
+          2
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 5,
+        "mean_neighbor_gap": 2.0,
+        "p95_neighbor_gap": 5.0
+      },
+      "order": 1,
+      "side": 3
+    },
+    {
+      "dimension": 2,
+      "family": "loom",
+      "key": "loom-2-2",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          24,
+          56
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 49,
+        "mean_neighbor_gap": 5.222222222222222,
+        "p95_neighbor_gap": 33.49999999999994
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 2,
+      "family": "loom",
+      "key": "loom-2-3",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          294,
+          434
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 441,
+        "mean_neighbor_gap": 15.356125356125355,
+        "p95_neighbor_gap": 43.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "loom",
+      "key": "loom-2-4",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          3696,
+          2864
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3969,
+        "mean_neighbor_gap": 45.49629629629629,
+        "p95_neighbor_gap": 109.0
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "loom",
+      "key": "loom-3-1",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          18,
+          6,
+          2
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 17,
+        "mean_neighbor_gap": 4.333333333333333,
+        "p95_neighbor_gap": 15.0
+      },
+      "order": 1,
+      "side": 3
+    },
+    {
+      "dimension": 3,
+      "family": "loom",
+      "key": "loom-3-2",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          72,
+          384,
+          272
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 477,
+        "mean_neighbor_gap": 30.967078189300413,
+        "p95_neighbor_gap": 186.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "loom",
+      "key": "loom-3-3",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          2502,
+          7026,
+          10154
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12897,
+        "mean_neighbor_gap": 259.5111322148359,
+        "p95_neighbor_gap": 455.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 4,
+      "family": "loom",
+      "key": "loom-4-2",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          216,
+          2808,
+          2040,
+          1496
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 4353,
+        "mean_neighbor_gap": 206.58230452674897,
+        "p95_neighbor_gap": 1306.2999999999956
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 6,
+      "family": "loom",
+      "key": "loom-6-1",
+      "label": "Loom",
+      "metrics": {
+        "axis_steps": [
+          486,
+          162,
+          54,
+          18,
+          6,
+          2
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 485,
+        "mean_neighbor_gap": 60.666666666666664,
+        "p95_neighbor_gap": 339.5
+      },
+      "order": 1,
+      "side": 3
+    },
+    {
+      "dimension": 2,
+      "family": "peano",
+      "key": "peano-2-3",
+      "label": "Peano",
+      "metrics": {
+        "axis_steps": [
+          546,
+          182
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 365,
+        "mean_neighbor_gap": 16.735042735042736,
+        "p95_neighbor_gap": 95.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "peano",
+      "key": "peano-2-4",
+      "label": "Peano",
+      "metrics": {
+        "axis_steps": [
+          4920,
+          1640
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3281,
+        "mean_neighbor_gap": 49.96296296296296,
+        "p95_neighbor_gap": 119.0
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "peano",
+      "key": "peano-3-2",
+      "label": "Peano",
+      "metrics": {
+        "axis_steps": [
+          504,
+          168,
+          56
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 449,
+        "mean_neighbor_gap": 32.25925925925926,
+        "p95_neighbor_gap": 208.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "peano",
+      "key": "peano-3-3",
+      "label": "Peano",
+      "metrics": {
+        "axis_steps": [
+          13626,
+          4542,
+          1514
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12113,
+        "mean_neighbor_gap": 270.7695473251029,
+        "p95_neighbor_gap": 994.4999999999709
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "coil",
+      "key": "coil-2-3",
+      "label": "Coil",
+      "metrics": {
+        "axis_steps": [
+          510,
+          218
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 437,
+        "mean_neighbor_gap": 15.094017094017094,
+        "p95_neighbor_gap": 49.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "coil",
+      "key": "coil-2-4",
+      "label": "Coil",
+      "metrics": {
+        "axis_steps": [
+          1968,
+          4592
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3937,
+        "mean_neighbor_gap": 44.758024691358024,
+        "p95_neighbor_gap": 107.09999999999854
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "coil",
+      "key": "coil-3-2",
+      "label": "Coil",
+      "metrics": {
+        "axis_steps": [
+          72,
+          168,
+          488
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 481,
+        "mean_neighbor_gap": 30.94238683127572,
+        "p95_neighbor_gap": 192.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "coil",
+      "key": "coil-3-3",
+      "label": "Coil",
+      "metrics": {
+        "axis_steps": [
+          13194,
+          4542,
+          1946
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12977,
+        "mean_neighbor_gap": 258.61380183602404,
+        "p95_neighbor_gap": 478.4999999999709
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "half-coil",
+      "key": "half-coil-2-3",
+      "label": "Half-coil",
+      "metrics": {
+        "axis_steps": [
+          366,
+          362
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 405,
+        "mean_neighbor_gap": 15.891737891737892,
+        "p95_neighbor_gap": 65.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "half-coil",
+      "key": "half-coil-2-4",
+      "label": "Half-coil",
+      "metrics": {
+        "axis_steps": [
+          3280,
+          3280
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3645,
+        "mean_neighbor_gap": 47.27160493827161,
+        "p95_neighbor_gap": 81.0
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "half-coil",
+      "key": "half-coil-3-2",
+      "label": "Half-coil",
+      "metrics": {
+        "axis_steps": [
+          280,
+          168,
+          280
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 465,
+        "mean_neighbor_gap": 31.60082304526749,
+        "p95_neighbor_gap": 198.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "half-coil",
+      "key": "half-coil-3-3",
+      "label": "Half-coil",
+      "metrics": {
+        "axis_steps": [
+          7578,
+          4542,
+          7562
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12561,
+        "mean_neighbor_gap": 264.6691639407689,
+        "p95_neighbor_gap": 715.8999999995867
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "meurthe",
+      "key": "meurthe-2-3",
+      "label": "Meurthe",
+      "metrics": {
+        "axis_steps": [
+          378,
+          350
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 405,
+        "mean_neighbor_gap": 14.803418803418804,
+        "p95_neighbor_gap": 45.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "meurthe",
+      "key": "meurthe-2-4",
+      "label": "Meurthe",
+      "metrics": {
+        "axis_steps": [
+          3240,
+          3320
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3645,
+        "mean_neighbor_gap": 43.77407407407407,
+        "p95_neighbor_gap": 79.0
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "meurthe",
+      "key": "meurthe-3-2",
+      "label": "Meurthe",
+      "metrics": {
+        "axis_steps": [
+          216,
+          216,
+          296
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 465,
+        "mean_neighbor_gap": 30.814814814814813,
+        "p95_neighbor_gap": 192.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "meurthe",
+      "key": "meurthe-3-3",
+      "label": "Meurthe",
+      "metrics": {
+        "axis_steps": [
+          7290,
+          6318,
+          6074
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12561,
+        "mean_neighbor_gap": 257.28933206710985,
+        "p95_neighbor_gap": 549.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "jaffer",
+      "key": "jaffer-2-3",
+      "label": "Jaffer precessing",
+      "metrics": {
+        "axis_steps": [
+          366,
+          362
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 405,
+        "mean_neighbor_gap": 15.891737891737892,
+        "p95_neighbor_gap": 65.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "jaffer",
+      "key": "jaffer-2-4",
+      "label": "Jaffer precessing",
+      "metrics": {
+        "axis_steps": [
+          3280,
+          3280
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3645,
+        "mean_neighbor_gap": 47.27160493827161,
+        "p95_neighbor_gap": 81.0
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "jaffer",
+      "key": "jaffer-3-2",
+      "label": "Jaffer precessing",
+      "metrics": {
+        "axis_steps": [
+          252,
+          240,
+          236
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 465,
+        "mean_neighbor_gap": 31.004115226337447,
+        "p95_neighbor_gap": 200.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "jaffer",
+      "key": "jaffer-3-3",
+      "label": "Jaffer precessing",
+      "metrics": {
+        "axis_steps": [
+          6570,
+          6558,
+          6554
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12561,
+        "mean_neighbor_gap": 259.11578910344343,
+        "p95_neighbor_gap": 625.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "jaffer-near",
+      "key": "jaffer-near-2-3",
+      "label": "Jaffer near-isotropic",
+      "metrics": {
+        "axis_steps": [
+          370,
+          358
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 405,
+        "mean_neighbor_gap": 15.891737891737892,
+        "p95_neighbor_gap": 65.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "jaffer-near",
+      "key": "jaffer-near-2-4",
+      "label": "Jaffer near-isotropic",
+      "metrics": {
+        "axis_steps": [
+          3288,
+          3272
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 3645,
+        "mean_neighbor_gap": 47.27160493827161,
+        "p95_neighbor_gap": 81.0
+      },
+      "order": 4,
+      "side": 81
+    },
+    {
+      "dimension": 3,
+      "family": "jaffer-near",
+      "key": "jaffer-near-3-2",
+      "label": "Jaffer near-isotropic",
+      "metrics": {
+        "axis_steps": [
+          252,
+          240,
+          236
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 461,
+        "mean_neighbor_gap": 32.29218106995885,
+        "p95_neighbor_gap": 196.69999999999982
+      },
+      "order": 2,
+      "side": 9
+    },
+    {
+      "dimension": 3,
+      "family": "jaffer-near",
+      "key": "jaffer-near-3-3",
+      "label": "Jaffer near-isotropic",
+      "metrics": {
+        "axis_steps": [
+          6570,
+          6558,
+          6554
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 12453,
+        "mean_neighbor_gap": 271.0533220780134,
+        "p95_neighbor_gap": 761.0
+      },
+      "order": 3,
+      "side": 27
+    },
+    {
+      "dimension": 2,
+      "family": "hilbert",
+      "key": "hilbert-2-5",
+      "label": "Hilbert",
+      "metrics": {
+        "axis_steps": [
+          512,
+          511
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 853,
+        "mean_neighbor_gap": 19.625,
+        "p95_neighbor_gap": 79.0
+      },
+      "order": 5,
+      "side": 32
+    },
+    {
+      "dimension": 3,
+      "family": "hilbert",
+      "key": "hilbert-3-3",
+      "label": "Hilbert",
+      "metrics": {
+        "axis_steps": [
+          174,
+          166,
+          171
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 471,
+        "mean_neighbor_gap": 26.047619047619047,
+        "p95_neighbor_gap": 171.0
+      },
+      "order": 3,
+      "side": 8
+    },
+    {
+      "dimension": 3,
+      "family": "hilbert",
+      "key": "hilbert-3-5",
+      "label": "Hilbert",
+      "metrics": {
+        "axis_steps": [
+          10902,
+          10926,
+          10939
+        ],
+        "jumps": 0,
+        "max_neighbor_gap": 30135,
+        "mean_neighbor_gap": 380.4885752688172,
+        "p95_neighbor_gap": 1365.0
+      },
+      "order": 5,
+      "side": 32
+    },
+    {
+      "dimension": 2,
+      "family": "zorder",
+      "key": "zorder-2-5",
+      "label": "Z-order (Morton)",
+      "metrics": {
+        "axis_steps": [
+          512,
+          0
+        ],
+        "jumps": 511,
+        "max_neighbor_gap": 342,
+        "mean_neighbor_gap": 16.5,
+        "p95_neighbor_gap": 86.0
+      },
+      "order": 5,
+      "side": 32
+    },
+    {
+      "dimension": 3,
+      "family": "zorder",
+      "key": "zorder-3-3",
+      "label": "Z-order (Morton)",
+      "metrics": {
+        "axis_steps": [
+          256,
+          0,
+          0
+        ],
+        "jumps": 255,
+        "max_neighbor_gap": 220,
+        "mean_neighbor_gap": 24.333333333333332,
+        "p95_neighbor_gap": 110.0
+      },
+      "order": 3,
+      "side": 8
+    },
+    {
+      "dimension": 3,
+      "family": "zorder",
+      "key": "zorder-3-5",
+      "label": "Z-order (Morton)",
+      "metrics": {
+        "axis_steps": [
+          16384,
+          0,
+          0
+        ],
+        "jumps": 16383,
+        "max_neighbor_gap": 14044,
+        "mean_neighbor_gap": 352.3333333333333,
+        "p95_neighbor_gap": 1756.0
+      },
+      "order": 5,
+      "side": 32
+    }
+  ],
+  "method": {
+    "axis_steps": "consecutive ranks with Manhattan distance one, grouped by physical axis",
+    "neighbors": "all undirected face-neighbor edges; absolute rank gap",
+    "percentile": "R7 linear interpolation",
+    "sampling": "none; exhaustive at each listed grid size"
+  },
+  "transfer_metrics": [
+    {
+      "face_neighbor_fraction": 0.5977366255144033,
+      "family": "loom",
+      "max_target_distance": 17.0,
+      "mean_target_distance": 2.9981946325038034,
+      "neighbors": 1944,
+      "p95_target_distance": 13.0,
+      "source": "loom-3-2",
+      "target": "loom-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.8276353276353277,
+      "family": "loom",
+      "max_target_distance": 5.744562646538029,
+      "mean_target_distance": 1.4208881659492778,
+      "neighbors": 1404,
+      "p95_target_distance": 4.123105625617661,
+      "source": "loom-2-3",
+      "target": "loom-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.5150891632373114,
+      "family": "loom",
+      "max_target_distance": 53.150729063673246,
+      "mean_target_distance": 5.892990994810133,
+      "neighbors": 23328,
+      "p95_target_distance": 33.0,
+      "source": "loom-4-2",
+      "target": "loom-2-4"
+    },
+    {
+      "face_neighbor_fraction": 0.9271604938271605,
+      "family": "loom",
+      "max_target_distance": 5.744562646538029,
+      "mean_target_distance": 1.1671466462439444,
+      "neighbors": 12960,
+      "p95_target_distance": 3.0,
+      "source": "loom-2-4",
+      "target": "loom-4-2"
+    },
+    {
+      "face_neighbor_fraction": 0.4279835390946502,
+      "family": "loom",
+      "max_target_distance": 17.0,
+      "mean_target_distance": 4.393690008592949,
+      "neighbors": 2916,
+      "p95_target_distance": 15.132745950421556,
+      "source": "loom-6-1",
+      "target": "loom-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.8888888888888888,
+      "family": "loom",
+      "max_target_distance": 3.0,
+      "mean_target_distance": 1.1517806004204911,
+      "neighbors": 1404,
+      "p95_target_distance": 3.0,
+      "source": "loom-2-3",
+      "target": "loom-6-1"
+    },
+    {
+      "face_neighbor_fraction": 0.6296296296296297,
+      "family": "loom",
+      "max_target_distance": 5.0,
+      "mean_target_distance": 2.035730551058569,
+      "neighbors": 2916,
+      "p95_target_distance": 5.0,
+      "source": "loom-6-1",
+      "target": "loom-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.9444444444444444,
+      "family": "loom",
+      "max_target_distance": 3.0,
+      "mean_target_distance": 1.0758903002102456,
+      "neighbors": 1944,
+      "p95_target_distance": 1.7320508075688772,
+      "source": "loom-3-2",
+      "target": "loom-6-1"
+    },
+    {
+      "face_neighbor_fraction": 0.6296296296296297,
+      "family": "peano",
+      "max_target_distance": 17.0,
+      "mean_target_distance": 3.0,
+      "neighbors": 1944,
+      "p95_target_distance": 13.0,
+      "source": "peano-3-2",
+      "target": "peano-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.8717948717948718,
+      "family": "peano",
+      "max_target_distance": 5.0,
+      "mean_target_distance": 1.3846153846153846,
+      "neighbors": 1404,
+      "p95_target_distance": 5.0,
+      "source": "peano-2-3",
+      "target": "peano-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.6296296296296297,
+      "family": "coil",
+      "max_target_distance": 17.0,
+      "mean_target_distance": 3.0,
+      "neighbors": 1944,
+      "p95_target_distance": 13.0,
+      "source": "coil-3-2",
+      "target": "coil-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.8717948717948718,
+      "family": "coil",
+      "max_target_distance": 5.0,
+      "mean_target_distance": 1.3846153846153846,
+      "neighbors": 1404,
+      "p95_target_distance": 5.0,
+      "source": "coil-2-3",
+      "target": "coil-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.5432098765432098,
+      "family": "half-coil",
+      "max_target_distance": 17.46424919657298,
+      "mean_target_distance": 3.1925877781217946,
+      "neighbors": 1944,
+      "p95_target_distance": 11.0,
+      "source": "half-coil-3-2",
+      "target": "half-coil-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.7521367521367521,
+      "family": "half-coil",
+      "max_target_distance": 8.06225774829855,
+      "mean_target_distance": 1.6068001602074606,
+      "neighbors": 1404,
+      "p95_target_distance": 4.58257569495584,
+      "source": "half-coil-2-3",
+      "target": "half-coil-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.5823045267489712,
+      "family": "meurthe",
+      "max_target_distance": 17.46424919657298,
+      "mean_target_distance": 3.123878133327886,
+      "neighbors": 1944,
+      "p95_target_distance": 11.991060378581365,
+      "source": "meurthe-3-2",
+      "target": "meurthe-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.8062678062678063,
+      "family": "meurthe",
+      "max_target_distance": 8.774964387392123,
+      "mean_target_distance": 1.5126450123493018,
+      "neighbors": 1404,
+      "p95_target_distance": 5.0,
+      "source": "meurthe-2-3",
+      "target": "meurthe-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.558641975308642,
+      "family": "jaffer",
+      "max_target_distance": 17.46424919657298,
+      "mean_target_distance": 3.0999450834255105,
+      "neighbors": 1944,
+      "p95_target_distance": 10.44030650891055,
+      "source": "jaffer-3-2",
+      "target": "jaffer-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.7735042735042735,
+      "family": "jaffer",
+      "max_target_distance": 8.774964387392123,
+      "mean_target_distance": 1.5792474693025416,
+      "neighbors": 1404,
+      "p95_target_distance": 5.0,
+      "source": "jaffer-2-3",
+      "target": "jaffer-3-2"
+    },
+    {
+      "face_neighbor_fraction": 0.5509259259259259,
+      "family": "jaffer-near",
+      "max_target_distance": 17.46424919657298,
+      "mean_target_distance": 3.11108580413075,
+      "neighbors": 1944,
+      "p95_target_distance": 10.04987562112089,
+      "source": "jaffer-near-3-2",
+      "target": "jaffer-near-2-3"
+    },
+    {
+      "face_neighbor_fraction": 0.7628205128205128,
+      "family": "jaffer-near",
+      "max_target_distance": 6.708203932499369,
+      "mean_target_distance": 1.572025041160508,
+      "neighbors": 1404,
+      "p95_target_distance": 5.0,
+      "source": "jaffer-near-2-3",
+      "target": "jaffer-near-3-2"
+    }
+  ],
+  "transfers": [
+    {
+      "label": "3D → 2D · 729 cells",
+      "source": "loom-3-2",
+      "target": "loom-2-3"
+    },
+    {
+      "label": "2D → 3D · 729 cells",
+      "source": "loom-2-3",
+      "target": "loom-3-2"
+    },
+    {
+      "label": "4D → 2D · 6,561 cells",
+      "source": "loom-4-2",
+      "target": "loom-2-4"
+    },
+    {
+      "label": "6D → 2D · 729 cells",
+      "source": "loom-6-1",
+      "target": "loom-2-3"
+    },
+    {
+      "label": "6D → 3D · 729 cells",
+      "source": "loom-6-1",
+      "target": "loom-3-2"
+    },
+    {
+      "label": "3D → 6D · 729 cells",
+      "source": "loom-3-2",
+      "target": "loom-6-1"
+    }
+  ],
+  "version": 1
+}

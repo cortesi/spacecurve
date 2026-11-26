@@ -1,9 +1,9 @@
 //! Windowed locality (WL∞/WL2) profiles over segment lengths.
 //!
-//! For each segment length `L`, this evaluation considers contiguous index windows
-//! `[i, i + L - 1]` and measures the distance between the endpoints in space. The
-//! per-window distance is normalized by `L` and scaled by `d` (the curve
-//! dimensionality) to make values comparable across dimensions:
+//! For each segment length `L`, this evaluation considers contiguous index
+//! windows `[i, i + L - 1]` and measures the distance between the endpoints in
+//! space. The per-window distance is normalized by `L` and scaled by `d` (the
+//! curve dimensionality) to make values comparable across dimensions:
 //!
 //! - `WL∞(L) = max_i dist∞(p_i, p_{i+L-1})^d / L`
 //! - `WL2(L) = max_i dist2(p_i, p_{i+L-1})^d / L`
@@ -22,11 +22,6 @@ use crate::{
     point::Point,
     types::{Coord, Index},
 };
-
-/// Evaluation key for WL profiles.
-pub const EVAL_KEY: &str = "wl";
-/// Human-readable title for WL profiles.
-pub const EVAL_TITLE: &str = "Windowed Locality Profile";
 
 /// Metric definitions for WL profiles.
 pub const METRIC_DEFS: &[MetricDef] = &[
@@ -138,11 +133,8 @@ pub fn wl_profile<C: Coord, I: Index>(
 
     let mut rows = Vec::with_capacity(segment_lengths.len());
     for segment_len in segment_lengths {
+        // prepare_segment_lengths keeps only lengths in 1..=n.
         let segment_len_usize = segment_len as usize;
-        if segment_len_usize == 0 || segment_len_usize > n_usize {
-            continue;
-        }
-
         let window_count = n_usize - segment_len_usize + 1;
         let (window_starts, total_windows, collect_distribution) = match mode {
             ScanMode::Exact => {
@@ -166,32 +158,21 @@ pub fn wl_profile<C: Coord, I: Index>(
         let mut accumulator =
             WindowAccumulator::new(segment_len, dimension, total_windows, collect_distribution);
 
+        let visit = |start| {
+            update_window(
+                curve,
+                points.as_deref(),
+                &mut accumulator,
+                start,
+                segment_len_usize,
+            )
+        };
         match window_starts {
-            Some(starts) => {
-                for start in starts {
-                    update_window(
-                        curve,
-                        points.as_deref(),
-                        &mut accumulator,
-                        start,
-                        segment_len_usize,
-                    )?;
-                }
-            }
-            None => {
-                for start in 0..window_count {
-                    update_window(
-                        curve,
-                        points.as_deref(),
-                        &mut accumulator,
-                        start,
-                        segment_len_usize,
-                    )?;
-                }
-            }
+            Some(starts) => starts.into_iter().try_for_each(visit)?,
+            None => (0..window_count).try_for_each(visit)?,
         }
 
-        rows.push(accumulator.into_row()?);
+        rows.push(accumulator.into_row());
     }
 
     Ok(WlProfile {
@@ -309,16 +290,7 @@ impl<I: Index> WindowAccumulator<I> {
         total_windows: usize,
         collect_distribution: bool,
     ) -> Self {
-        let wl_inf_values = if collect_distribution {
-            Some(Vec::with_capacity(total_windows))
-        } else {
-            None
-        };
-        let wl2_values = if collect_distribution {
-            Some(Vec::with_capacity(total_windows))
-        } else {
-            None
-        };
+        let values = || collect_distribution.then(|| Vec::with_capacity(total_windows));
         Self {
             segment_len,
             dimension,
@@ -329,8 +301,8 @@ impl<I: Index> WindowAccumulator<I> {
             wl2_argmax: None,
             wl_inf_sum: 0.0,
             wl2_sum: 0.0,
-            wl_inf_values,
-            wl2_values,
+            wl_inf_values: values(),
+            wl2_values: values(),
         }
     }
 
@@ -371,7 +343,7 @@ impl<I: Index> WindowAccumulator<I> {
     }
 
     /// Finalize the accumulator into a WL profile row.
-    fn into_row(self) -> error::Result<WlRow<I>> {
+    fn into_row(self) -> WlRow<I> {
         let wl_inf_mean = mean_from_sum(self.wl_inf_sum, self.total_windows);
         let wl2_mean = mean_from_sum(self.wl2_sum, self.total_windows);
 
@@ -384,21 +356,21 @@ impl<I: Index> WindowAccumulator<I> {
             .as_ref()
             .map(|values| metrics::quantile_r7(&metrics::sorted_f64_values(values), 0.95));
 
-        Ok(WlRow {
+        WlRow {
             segment_len: self.segment_len,
             wl_inf_max: self.wl_inf_max,
             wl_inf_argmax_start: self
                 .wl_inf_argmax
-                .ok_or_else(|| error::Error::Other("missing WL∞ argmax".to_string()))?,
+                .expect("every row scans at least one window"),
             wl2_max: self.wl2_max,
             wl2_argmax_start: self
                 .wl2_argmax
-                .ok_or_else(|| error::Error::Other("missing WL2 argmax".to_string()))?,
+                .expect("every row scans at least one window"),
             wl_inf_mean,
             wl2_mean,
             wl_inf_p95,
             wl2_p95,
-        })
+        }
     }
 }
 
@@ -567,5 +539,31 @@ mod tests {
                 assert!(row.wl2_max >= 0.0);
             }
         }
+    }
+
+    #[test]
+    fn sampled_scan_covers_every_window_when_samples_suffice() {
+        let curve = Scan::<u32, u32>::from_dimensions(2, 4).expect("scan curve");
+        let exact = wl_profile(&curve, &[2, 5], ScanMode::Exact).expect("exact profile");
+        let mode = ScanMode::Sample {
+            windows_per_len: 64,
+            seed: 7,
+        };
+        let sampled = wl_profile(&curve, &[2, 5], mode).expect("sampled profile");
+        for (exact, sampled) in exact.rows.iter().zip(&sampled.rows) {
+            assert_eq!(sampled.wl_inf_max, exact.wl_inf_max);
+            assert_eq!(sampled.wl_inf_argmax_start, exact.wl_inf_argmax_start);
+            assert_eq!(sampled.wl2_mean, exact.wl2_mean);
+            assert_eq!(sampled.wl2_p95, exact.wl2_p95);
+        }
+
+        let mode = ScanMode::Sample {
+            windows_per_len: 3,
+            seed: 7,
+        };
+        let sparse = wl_profile(&curve, &[5], mode).expect("sparse profile");
+        let row = sparse.rows.first().expect("row");
+        assert!(row.wl_inf_max <= exact.rows[1].wl_inf_max);
+        assert!(row.wl_inf_mean.is_some());
     }
 }

@@ -1,19 +1,11 @@
-#![warn(missing_docs)]
-
 //! Tiny helper to show an RGBA image inside an egui window.
 
-use std::{
-    fs::File,
-    io::BufWriter,
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow};
 use eframe::{NativeOptions, egui};
 use egui::{Vec2, load::SizedTexture};
-use image::RgbaImage;
-use png::{BitDepth, ColorType, Encoder};
+use image::{ExtendedColorType, ImageFormat, RgbaImage};
 
 /// Simple egui app that shows a single texture with a zoom slider.
 struct ImageViewer {
@@ -51,7 +43,8 @@ struct ScreenshotState {
     output_path: PathBuf,
 }
 
-/// Compute initial zoom and window size that keep a gap around the image while respecting caps.
+/// Compute initial zoom and window size that keep a gap around the image while
+/// respecting caps.
 fn initial_view(image_size: [usize; 2]) -> (f32, Vec2) {
     let img = Vec2::new(image_size[0] as f32, image_size[1] as f32);
     let usable_max = Vec2::new(
@@ -72,7 +65,8 @@ fn initial_view(image_size: [usize; 2]) -> (f32, Vec2) {
 }
 
 impl ImageViewer {
-    /// Create an `ImageViewer` by uploading the provided `ColorImage` to a texture.
+    /// Create an `ImageViewer` by uploading the provided `ColorImage` to a
+    /// texture.
     fn new(
         cc: &eframe::CreationContext<'_>,
         title: String,
@@ -117,39 +111,24 @@ impl ImageViewer {
         );
     }
 
-    /// Kick off and save a screenshot if configured. Returns true when capture completes.
-    fn handle_screenshot(&mut self, ctx: &egui::Context) -> bool {
+    /// Request one capture of the rendered frame when configured. The
+    /// callback saves the PNG and closes the window.
+    fn handle_screenshot(&mut self, ctx: &egui::Context) {
         let Some(state) = self.screenshot.as_mut() else {
-            return false;
+            return;
         };
-
-        if !state.requested {
-            state.requested = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
-            ctx.request_repaint();
-            return false;
+        if state.requested {
+            return;
         }
-
-        let mut captured: Option<Arc<egui::ColorImage>> = None;
-        ctx.input(|input| {
-            for event in &input.events {
-                if let egui::Event::Screenshot { image, .. } = event {
-                    captured = Some(image.clone());
-                    break;
-                }
-            }
-        });
-
-        if let Some(image) = captured {
-            if let Err(err) = save_color_image(&state.output_path, &image) {
+        state.requested = true;
+        let output_path = state.output_path.clone();
+        let close_ctx = ctx.clone();
+        ctx.request_screenshot(move |image| {
+            if let Err(err) = save_color_image(&output_path, &image) {
                 eprintln!("Failed to save screenshot: {err}");
             }
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            return true;
-        }
-
-        ctx.request_repaint();
-        false
+            close_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        });
     }
 
     /// Render the image viewer controls and image surface.
@@ -227,7 +206,7 @@ impl ImageViewer {
 
 impl eframe::App for ImageViewer {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        let _ = self.handle_screenshot(ctx);
+        self.handle_screenshot(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -235,94 +214,58 @@ impl eframe::App for ImageViewer {
     }
 }
 
-/// Suggest a window size that stays within a comfortable range for most screens.
-fn initial_window_size(image_size: [usize; 2]) -> Vec2 {
-    let (_, window) = initial_view(image_size);
-    window
-}
-
 /// Show an RGBA image in a lightweight egui window.
 ///
 /// This function blocks until the window is closed by the user.
 /// The image is uploaded with nearest‑neighbour sampling to keep pixels crisp.
 pub fn view_image(title: &str, image: RgbaImage) -> Result<()> {
-    let size = [image.width() as usize, image.height() as usize];
-    let mut color_image = Some(egui::ColorImage::from_rgba_unmultiplied(
-        size,
-        image.as_raw(),
-    ));
-    drop(image);
-    let window_title = title.to_string();
-    let app_title = window_title.clone();
-
-    let native_options = NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size(initial_window_size(size))
-            .with_title(window_title.clone()),
-        ..Default::default()
-    };
-
-    eframe::run_native(
-        &app_title,
-        native_options,
-        Box::new(move |cc| {
-            let color_image = color_image
-                .take()
-                .expect("image should only be consumed once");
-
-            Ok(Box::new(ImageViewer::new(
-                cc,
-                window_title.clone(),
-                color_image,
-                None,
-            )))
-        }),
-    )
-    .map_err(|err| anyhow!(err.to_string()))
+    run_viewer(title, image, None)
 }
 
-/// View an image and emit a screenshot to `output` once the first frame is rendered.
+/// View an image and emit a screenshot to `output` once the first frame is
+/// rendered.
 ///
-/// This is intended for debugging layout/centering issues. The window closes after capture.
+/// This is intended for debugging layout/centering issues. The window closes
+/// after capture.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn view_image_with_screenshot(title: &str, image: RgbaImage, output: &Path) -> Result<()> {
-    let size = [image.width() as usize, image.height() as usize];
-    let mut color_image = Some(egui::ColorImage::from_rgba_unmultiplied(
-        size,
-        image.as_raw(),
-    ));
-    let output_path = output.to_path_buf();
+    let (base_zoom, window) = initial_view(image_size(&image));
+    println!(
+        "[egui-img debug] screenshot to {output:?}, window {window:?}, base_zoom {base_zoom:.3}"
+    );
+    run_viewer(title, image, Some(output.to_path_buf()))
+}
+
+/// Pixel dimensions of `image` as egui expects them.
+fn image_size(image: &RgbaImage) -> [usize; 2] {
+    [image.width() as usize, image.height() as usize]
+}
+
+/// Open the viewer window and block until it closes. With `screenshot`, the
+/// viewer captures its first frame to that path and then closes.
+fn run_viewer(title: &str, image: RgbaImage, screenshot: Option<PathBuf>) -> Result<()> {
+    let size = image_size(&image);
+    let color_image = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
     drop(image);
+    let (_, window) = initial_view(size);
     let window_title = title.to_string();
-    let app_title = window_title.clone();
 
     let native_options = NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size(initial_window_size(size))
-            .with_title(window_title.clone()),
+            .with_inner_size(window)
+            .with_title(title),
         ..Default::default()
     };
 
-    println!(
-        "[egui-img debug] screenshot to {:?}, window {:?}, base_zoom {:.3}",
-        output_path,
-        initial_window_size(size),
-        initial_view(size).0
-    );
-
     eframe::run_native(
-        &app_title,
+        title,
         native_options,
         Box::new(move |cc| {
-            let color_image = color_image
-                .take()
-                .expect("image should only be consumed once");
-
             Ok(Box::new(ImageViewer::new(
                 cc,
-                window_title.clone(),
+                window_title,
                 color_image,
-                Some(output_path.clone()),
+                screenshot,
             )))
         }),
     )
@@ -331,19 +274,18 @@ pub fn view_image_with_screenshot(title: &str, image: RgbaImage, output: &Path) 
 
 /// Persist an egui `ColorImage` to disk as a PNG file.
 fn save_color_image(path: &Path, image: &egui::ColorImage) -> Result<()> {
-    let file = File::create(path)?;
-    let buffered_file = BufWriter::new(file);
-    let mut encoder = Encoder::new(buffered_file, image.size[0] as u32, image.size[1] as u32);
-    encoder.set_color(ColorType::Rgba);
-    encoder.set_depth(BitDepth::Eight);
-    let mut writer = encoder.write_header()?;
-
-    let mut data = Vec::with_capacity(image.pixels.len() * 4);
-    for color in &image.pixels {
-        let [red, green, blue, alpha] = color.to_srgba_unmultiplied();
-        data.extend_from_slice(&[red, green, blue, alpha]);
-    }
-
-    writer.write_image_data(&data)?;
+    let data: Vec<u8> = image
+        .pixels
+        .iter()
+        .flat_map(|color| color.to_srgba_unmultiplied())
+        .collect();
+    image::save_buffer_with_format(
+        path,
+        &data,
+        image.size[0] as u32,
+        image.size[1] as u32,
+        ExtendedColorType::Rgba8,
+        ImageFormat::Png,
+    )?;
     Ok(())
 }

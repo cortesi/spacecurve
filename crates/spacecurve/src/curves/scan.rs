@@ -83,8 +83,8 @@ impl<C: Coord, I: Index> SpaceCurve for Scan<C, I> {
             };
 
             // Determine if the next lower dimension needs to be reversed.
-            // If the current coordinate is odd, the next dimension (nested inside)
-            // will be scanned backwards.
+            // If the current coordinate is odd, the next dimension (nested
+            // inside) will be scanned backwards.
             if (coordinates[dim_idx as usize] & C::one()) == C::one() {
                 should_reverse_direction = !should_reverse_direction;
             }

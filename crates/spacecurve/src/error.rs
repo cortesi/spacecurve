@@ -16,9 +16,9 @@ pub enum Error {
     /// Unknown pattern or identifier error.
     #[error("Unknown: {0}")]
     Unknown(String),
-    /// Other miscellaneous error.
-    #[error("{0}")]
-    Other(String),
+    /// A valid request that the operation does not implement.
+    #[error("Unsupported: {0}")]
+    Unsupported(String),
 }
 
 /// Convenient result type used throughout the crate.

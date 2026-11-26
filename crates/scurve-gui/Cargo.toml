@@ -5,7 +5,6 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-homepage.workspace = true
 description.workspace = true
 readme.workspace = true
 keywords.workspace = true
@@ -14,34 +13,30 @@ categories.workspace = true
 [lints]
 workspace = true
 
-# Enable building as both executable and library for web compilation
 [lib]
-crate-type = ["cdylib", "rlib"]
+doctest = false
 
-# Web binary target only
+# Web entry point; the native build compiles it to an empty main.
 [[bin]]
 name = "scurve-web"
 path = "src/web.rs"
 
 [features]
 default = []
-# Enable screenshot mode - app will save a screenshot and exit
-__screenshot = ["eframe/__screenshot"]
 devtools = ["dep:eguidev_runtime"]
 
 [dependencies]
 spacecurve.workspace = true
 anyhow = "1.0"
-egui = "0.36"
-eframe = { version = "0.36", features = ["glow"] }
-egui_commonmark = "0.25"
+egui = "0.37"
+eframe = { version = "0.37", features = ["glow"] }
+egui_commonmark = "0.26"
 webbrowser = "1.0"
 png = "0.18"
 eguidev_runtime = { path = "../../../eguidev/crates/eguidev_runtime", optional = true }
 eguidev = { path = "../../../eguidev/crates/eguidev" }
 serde_json = "1.0"
-
-# (Bevy removed; using egui/eframe)
+web-time = "1.1"
 
 # Web-specific dependencies
 [target.'cfg(target_arch = "wasm32")'.dependencies]

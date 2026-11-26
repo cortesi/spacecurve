@@ -41,7 +41,7 @@
     <!-- Development loader: served by wasm-server-runner via `cargo xtask web serve` -->
     <script type="module">
         import init from '/api/wasm.js';
-        init('/api/wasm.wasm').then(() => {
+        init({ module_or_path: '/api/wasm.wasm' }).then(() => {
             const loading = document.getElementById('loading');
             if (loading) loading.style.display = 'none';
         }).catch(console.error);

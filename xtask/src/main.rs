@@ -3,7 +3,7 @@
 //! Run via `cargo xtask <command>`.
 
 use std::{
-    fs,
+    env, fs,
     fs::File,
     io::{Cursor, ErrorKind},
     net::{Ipv4Addr, SocketAddrV4},
@@ -33,10 +33,6 @@ struct Cli {
 /// Supported automation commands.
 #[derive(Debug, Subcommand)]
 enum CommandName {
-    /// Format the workspace and run the linter.
-    Tidy,
-    /// Run tests using cargo nextest.
-    Test,
     /// Web build and serve tasks.
     #[command(subcommand)]
     Web(WebCommand),
@@ -45,8 +41,10 @@ enum CommandName {
 /// Web build and serve commands.
 #[derive(Debug, Subcommand)]
 enum WebCommand {
-    /// Install toolchain requirements for building and serving `scurve-web`.
+    /// Update web dependencies and install the latest build and serve tools.
     Setup,
+    /// Check that `scurve-web` compiles for wasm, without a release build.
+    Check,
     /// Launch the wasm development server for `scurve-web`.
     Serve,
     /// Build the production web bundle into `dist/`.
@@ -111,55 +109,14 @@ fn run() -> Result<()> {
     let paths = RepoPaths::discover()?;
 
     match cli.command {
-        CommandName::Tidy => tidy(&paths),
-        CommandName::Test => test(&paths),
         CommandName::Web(cmd) => match cmd {
             WebCommand::Setup => web_setup(&paths),
+            WebCommand::Check => web_check(&paths),
             WebCommand::Serve => web_serve(&paths),
             WebCommand::Build => web_build(&paths),
             WebCommand::ServeDist { port } => web_serve_dist(&paths, port),
         },
     }
-}
-
-/// Run `cargo fmt` and the workspace linter.
-fn tidy(paths: &RepoPaths) -> Result<()> {
-    format_workspace(paths)?;
-    lint_workspace(paths)?;
-    format_workspace(paths)?;
-    Ok(())
-}
-
-/// Run tests using cargo nextest.
-fn test(paths: &RepoPaths) -> Result<()> {
-    let sh = repo_shell(paths)?;
-    cmd!(sh, "cargo nextest run --all").run()?;
-    Ok(())
-}
-
-/// Format the Rust workspace using rustfmt.
-fn format_workspace(paths: &RepoPaths) -> Result<()> {
-    let sh = repo_shell(paths)?;
-
-    let config = paths.root.join("rustfmt-nightly.toml");
-    if config.is_file() {
-        cmd!(sh, "cargo +nightly fmt --all -- --config-path {config}").run()?;
-        return Ok(());
-    }
-
-    cmd!(sh, "cargo +nightly fmt --all").run()?;
-    Ok(())
-}
-
-/// Run clippy across the workspace, applying safe fixes.
-fn lint_workspace(paths: &RepoPaths) -> Result<()> {
-    let sh = repo_shell(paths)?;
-    cmd!(
-        sh,
-        "cargo clippy -q --fix --all --all-targets --all-features --allow-dirty --tests --examples"
-    )
-    .run()?;
-    Ok(())
 }
 
 /// Create a verbose shell rooted at the repository root.
@@ -169,14 +126,19 @@ fn repo_shell(paths: &RepoPaths) -> Result<Shell> {
     Ok(sh)
 }
 
-/// Install toolchain requirements for building and serving `scurve-web`.
+/// Update web dependencies and install the latest build and serve tools.
 fn web_setup(paths: &RepoPaths) -> Result<()> {
     let sh = repo_shell(paths)?;
 
-    println!("Refreshing web toolchain requirements...");
+    println!("Updating web dependencies and tools...");
+    cargo_command(cmd!(
+        sh,
+        "cargo update -p wasm-bindgen -p wasm-bindgen-futures -p js-sys -p web-sys"
+    ))
+    .run()?;
     cmd!(sh, "rustup target add wasm32-unknown-unknown").run()?;
-    cmd!(sh, "cargo install -f wasm-server-runner").run()?;
-    cmd!(sh, "cargo install -f wasm-bindgen-cli").run()?;
+    install_web_runner(&sh)?;
+    cargo_command(cmd!(sh, "cargo install -f wasm-bindgen-cli")).run()?;
 
     println!();
     println!("Setup complete.");
@@ -191,6 +153,34 @@ fn web_setup(paths: &RepoPaths) -> Result<()> {
     println!("  cargo xtask web serve   # Start development server");
     println!("  cargo xtask web build   # Build optimized bundle into dist/");
 
+    Ok(())
+}
+
+/// Rebuild the current upstream runner with current compatible dependencies.
+fn install_web_runner(sh: &Shell) -> Result<()> {
+    // Cargo installs can retain the published lockfile's old bindgen schema.
+    // Refresh a disposable source checkout before installing the runner.
+    let source = sh.create_temp_dir()?;
+    let runner = source.path().join("wasm-server-runner");
+    cmd!(
+        sh,
+        "git clone --depth 1 https://github.com/jakobhellermann/wasm-server-runner.git {runner}"
+    )
+    .run()?;
+    let manifest = runner.join("Cargo.toml");
+    cargo_command(cmd!(sh, "cargo update --manifest-path {manifest}")).run()?;
+    cargo_command(cmd!(sh, "cargo install -f --path {runner}")).run()?;
+    Ok(())
+}
+
+/// Check the wasm build of `scurve-web` with the workspace lints.
+fn web_check(paths: &RepoPaths) -> Result<()> {
+    let sh = repo_shell(paths)?;
+    cargo_command(cmd!(
+        sh,
+        "cargo clippy --target wasm32-unknown-unknown --bin scurve-web -- -D warnings"
+    ))
+    .run()?;
     Ok(())
 }
 
@@ -209,10 +199,10 @@ fn web_serve(paths: &RepoPaths) -> Result<()> {
         "WASM_SERVER_RUNNER_CUSTOM_INDEX_HTML",
         &paths.dev_index_html,
     );
-    cmd!(
+    cargo_command(cmd!(
         sh,
         "cargo run --target wasm32-unknown-unknown --bin scurve-web"
-    )
+    ))
     .run()?;
 
     Ok(())
@@ -223,10 +213,10 @@ fn web_build(paths: &RepoPaths) -> Result<()> {
     let sh = repo_shell(paths)?;
 
     println!("Building scurve-web (wasm-release)...");
-    cmd!(
+    cargo_command(cmd!(
         sh,
         "cargo build --target wasm32-unknown-unknown --bin scurve-web --profile wasm-release"
-    )
+    ))
     .run()?;
 
     ensure_raw_wasm_exists(paths)?;
@@ -466,15 +456,12 @@ fn describe_file(path: &Path) -> Result<String> {
 fn human_size(bytes: u64) -> String {
     let units = ["B", "KB", "MB", "GB", "TB"];
     let mut amount = bytes as f64;
-
-    for unit in units {
-        if amount < 1024.0 || unit == units[units.len() - 1] {
-            return format!("{amount:.1} {unit}");
-        }
+    let mut unit = 0;
+    while amount >= 1024.0 && unit + 1 < units.len() {
         amount /= 1024.0;
+        unit += 1;
     }
-
-    format!("{amount:.1} PB")
+    format!("{amount:.1} {}", units[unit])
 }
 
 /// HTML used for the production web bundle.
@@ -519,11 +506,29 @@ fn fallback_index_html() -> &'static str {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 </head>
 <body>
-  <p>Fallback build created. To produce a working web bundle, install wasm-bindgen CLI:</p>
-  <pre>cargo install wasm-bindgen-cli</pre>
+  <p>Fallback build created. To produce a working web bundle, update the web stack:</p>
+  <pre>cargo xtask web setup</pre>
   <p>Then re-run <code>cargo xtask web build</code>.</p>
   <p>Raw wasm artifact is at <code>./dist/scurve-web.wasm</code>.</p>
 </body>
 </html>
 "#
+}
+
+/// Remove inherited package metadata before xshell launches Cargo.
+fn cargo_command(mut command: xshell::Cmd<'_>) -> xshell::Cmd<'_> {
+    for (name, _) in env::vars_os() {
+        let Some(key) = name.to_str() else {
+            continue;
+        };
+        if key.starts_with("CARGO_PKG_")
+            || matches!(
+                key,
+                "CARGO_MANIFEST_DIR" | "CARGO_MANIFEST_PATH" | "CARGO_MANIFEST_LINKS"
+            )
+        {
+            command = command.env_remove(name);
+        }
+    }
+    command
 }
