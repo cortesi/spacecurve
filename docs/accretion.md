@@ -181,9 +181,11 @@ actual repository implementations, not independent reimplementations:
 
 - Native Hilbert; center-shifted Moore, after checking its cycle closure.
 - Reversed Onion, retaining and counting its jumps.
-- The repository's H-curve, retaining its native order because it fails the
-  finite face-closure check. It also has internal jumps. These measurements
-  must not be attributed to the published Netay curve or every H-curve.
+- The repository's H-curve, center-shifted after checking its cycle closure,
+  as for Moore. The H-curve rows were regenerated after the repository
+  H-curve was made continuous and closed in odd dimensions. Earlier runs
+  measured its native order, which had internal jumps; all other rows are
+  unchanged.
 - A simple radius-sorted Hilbert order: sort voxels by L∞ radius, using
   Hilbert rank to break ties. It deliberately allows jumps.
 
