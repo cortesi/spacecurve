@@ -19,7 +19,8 @@ pub struct CurveSelection<const D: usize> {
     cached_size: u32,
     /// Cached integer points for the currently selected curve and size.
     cached_points: Vec<[u32; D]>,
-    /// Cached curve length for the currently selected curve and size.
+    /// Cached curve length for the currently selected curve and size. Every
+    /// write of `cached_points` also sets it.
     cached_length: Option<DefaultIndex>,
 }
 
@@ -61,11 +62,6 @@ impl<const D: usize> CurveSelection<D> {
     pub fn ensure_curve_length(&mut self) -> Option<DefaultIndex> {
         self.invalidate_if_changed();
         if let Some(len) = self.cached_length {
-            return Some(len);
-        }
-        if !self.cached_points.is_empty() {
-            let len = self.cached_points.len() as DefaultIndex;
-            self.cached_length = Some(len);
             return Some(len);
         }
         match curve_from_name(&self.name, D as u32, self.size) {
