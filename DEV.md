@@ -26,7 +26,7 @@ through its package manager.
 
 ## Experimental curves
 - Experimental patterns (currently Hairy Onion) are hidden in the GUI by default.
-- Native GUI: run `cargo run -- scurve gui --dev` to expose experimental curves.
+- Native GUI: run `cargo run -p scurve -- gui --dev` to expose experimental curves.
 - Web GUI: append `?dev=1` (or `?experimental=1`) to the served page URL to show them.
 
 ## GUI Screenshots
