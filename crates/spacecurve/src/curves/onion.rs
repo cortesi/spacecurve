@@ -943,12 +943,12 @@ fn two<T: Coord>() -> T {
 }
 
 /// Convert a coordinate value into an index type for arithmetic.
-fn to_index<C: Coord, I: Index>(value: C) -> I {
+pub(crate) fn to_index<C: Coord, I: Index>(value: C) -> I {
     I::from(value).expect("value fits index type")
 }
 
 /// Convert an index back into a coordinate value.
-fn to_coord<C: Coord, I: Index>(value: I) -> C {
+pub(crate) fn to_coord<C: Coord, I: Index>(value: I) -> C {
     C::from(value).expect("value fits coordinate type")
 }
 

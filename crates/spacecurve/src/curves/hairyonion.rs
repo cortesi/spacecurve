@@ -1,5 +1,5 @@
 use crate::{
-    curves::onion::{onion_index_2d, onion_point_2d},
+    curves::onion::{onion_index_2d, onion_point_2d, to_coord, to_index},
     error,
     point::Point,
     spacecurve::SpaceCurve,
@@ -171,16 +171,6 @@ fn hairy_onion_point_recursive<C: Coord, I: Index>(n: u32, l: C, index: I) -> Ve
     let mut p = p_2d;
     p.extend(p_rest);
     p
-}
-
-/// Convert a coordinate value into an index type for arithmetic.
-fn to_index<C: Coord, I: Index>(value: C) -> I {
-    I::from(value).expect("value fits index type")
-}
-
-/// Convert an index back into a coordinate value.
-fn to_coord<C: Coord, I: Index>(value: I) -> C {
-    C::from(value).expect("value fits coordinate type")
 }
 
 #[cfg(test)]
