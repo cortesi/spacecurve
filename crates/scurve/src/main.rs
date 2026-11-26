@@ -364,7 +364,7 @@ enum Commands {
     )]
     /// Generate a dense map that contains one pixel for each RGB colour.
     Allrgb {
-        #[arg(short = 'c', help = &format!("Pattern name for color map (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(short = 'c', long = "colormap", help = &format!("Pattern name for color map (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
         /// Optional pattern name for the color map (defaults to `pattern`).
         colormap: Option<String>,
 
@@ -380,11 +380,11 @@ enum Commands {
     #[command(about = "visualise a file")]
     /// Visualise a file using a space‑filling curve.
     Vis {
-        #[arg(short = 'p', help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
+        #[arg(short = 'p', long = "pattern", help = &format!("Pattern name (options: {})", registry::CURVE_NAMES.join(", ")), value_parser = parse_curve_name)]
         /// Optional pattern name (defaults to `hilbert`).
         pattern: Option<String>,
 
-        #[arg(short = 'w', help = "Image width")]
+        #[arg(short = 'w', long = "width", help = "Image width")]
         /// Output image width/height in pixels.
         width: Option<u32>,
 

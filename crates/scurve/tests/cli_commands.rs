@@ -185,6 +185,23 @@ fn vis_produces_valid_png() {
 }
 
 #[test]
+fn vis_accepts_long_flags() {
+    let td = tempdir().expect("tmp");
+    let input = td.path().join("data.bin");
+    write_bytes(&input, &[0x00, 0x80, 0xff]);
+    let output = td.path().join("long.png");
+
+    Command::new(env!("CARGO_BIN_EXE_scurve"))
+        .args(["vis", "--pattern", "scan", "--width", "8"])
+        .arg(&input)
+        .arg(&output)
+        .assert()
+        .success();
+
+    assert_eq!(read_image(&output).width(), 8);
+}
+
+#[test]
 fn vis_works_with_scan_pattern() {
     let td = tempdir().expect("tmp");
     let input = td.path().join("data.bin");
