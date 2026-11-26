@@ -155,14 +155,43 @@ pub fn curve_from_name_typed<C: Coord, I: Index>(
 
 pub mod allrgb {
     //! Random-access sampling of complete RGB images.
-    //! Exact random-access sampling of complete RGB images.
+    //! Complete RGB images, by random access or in traversal order.
     //!
     //! A pixel's position in the planar traversal selects the same position in
     //! the RGB traversal. Incompatible native grids use uniformly embedded cells,
-    //! ordered by native curve rank, without constructing the complete ordering.
+    //! ordered by native curve rank. [`AllRgbSampler`] answers single pixels
+    //! without constructing the complete ordering. [`AllRgbImage`] sorts each
+    //! ordering once and walks every pixel faster.
 
     /// Side length of a complete 24-bit RGB image.
     pub const ALL_RGB_SIDE: u32 = 4096;
+
+    /// Every pixel of a 4096 × 4096 image containing every RGB color once, in
+    /// traversal order, with the same colors as [`AllRgbSampler`].
+    ///
+    /// Construction sorts the embedded cells of each sampled ordering once, which
+    /// holds up to 16 Mi ranks in memory. Walking every rank then costs one curve
+    /// lookup per pixel for a native grid and none for a sampled one.
+    pub struct AllRgbImage {/* private fields */}
+
+    impl AllRgbImage {
+        /// Construct the pixel and RGB orderings from registry curve names.
+        ///
+        /// Unknown curves and unsupported dimensions remain errors.
+        pub fn new(pattern: &str, colormap: &str) -> crate::error::Result<Self>;
+
+        /// Pixel coordinates and RGB color at a rank below [`Self::pixel_count`].
+        pub fn pixel(&self, rank: u64) -> ([u32; 2], [u8; 3]);
+
+        /// Number of pixels, which equals the number of colors.
+        pub fn pixel_count(&self) -> u64;
+
+        /// Pixel side length of the image.
+        pub fn side(&self) -> u32;
+    }
+
+    impl !Send for AllRgbImage {}
+    impl !Sync for AllRgbImage {}
 
     /// An exact sampler for a 4096 × 4096 image containing every RGB color once.
     ///

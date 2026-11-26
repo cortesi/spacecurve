@@ -1,8 +1,10 @@
-//! Exact random-access sampling of complete RGB images.
+//! Complete RGB images, by random access or in traversal order.
 //!
 //! A pixel's position in the planar traversal selects the same position in
 //! the RGB traversal. Incompatible native grids use uniformly embedded cells,
-//! ordered by native curve rank, without constructing the complete ordering.
+//! ordered by native curve rank. [`AllRgbSampler`] answers single pixels
+//! without constructing the complete ordering. [`AllRgbImage`] sorts each
+//! ordering once and walks every pixel faster.
 
 use crate::{
     DefaultCoord, DefaultCurve, DefaultIndex, DefaultPoint, curve_from_name,
@@ -51,6 +53,85 @@ impl AllRgbSampler {
 
     /// Construct an equal-cardinality pixel square and RGB cube for tests.
     fn at_color_side(pattern: &str, colormap: &str, color_side: u32) -> Result<Self> {
+        let shape = ImageShape::new(pattern, colormap, color_side)?;
+        Ok(Self {
+            pattern: GridOrder::new(pattern, 2, shape.side, shape.pixel_native)?,
+            colormap: GridOrder::new(colormap, 3, color_side, shape.color_native)?,
+        })
+    }
+}
+
+/// Every pixel of a 4096 × 4096 image containing every RGB color once, in
+/// traversal order, with the same colors as [`AllRgbSampler`].
+///
+/// Construction sorts the embedded cells of each sampled ordering once, which
+/// holds up to 16 Mi ranks in memory. Walking every rank then costs one curve
+/// lookup per pixel for a native grid and none for a sampled one.
+pub struct AllRgbImage {
+    /// Pixel cells ordered by the planar curve.
+    pattern: SortedOrder,
+    /// RGB cells ordered by the color curve.
+    colormap: SortedOrder,
+}
+
+impl AllRgbImage {
+    /// Construct the pixel and RGB orderings from registry curve names.
+    ///
+    /// Unknown curves and unsupported dimensions remain errors.
+    pub fn new(pattern: &str, colormap: &str) -> Result<Self> {
+        Self::at_color_side(pattern, colormap, 256)
+    }
+
+    /// Construct an equal-cardinality pixel square and RGB cube for tests.
+    fn at_color_side(pattern: &str, colormap: &str, color_side: u32) -> Result<Self> {
+        let shape = ImageShape::new(pattern, colormap, color_side)?;
+        Ok(Self {
+            pattern: SortedOrder::new(pattern, 2, shape.side, shape.pixel_native)?,
+            colormap: SortedOrder::new(colormap, 3, color_side, shape.color_native)?,
+        })
+    }
+
+    /// Pixel side length of the image.
+    pub fn side(&self) -> u32 {
+        self.pattern.side
+    }
+
+    /// Number of pixels, which equals the number of colors.
+    pub fn pixel_count(&self) -> u64 {
+        u64::from(self.pattern.side).pow(2)
+    }
+
+    /// Pixel coordinates and RGB color at a rank below [`Self::pixel_count`].
+    pub fn pixel(&self, rank: u64) -> ([u32; 2], [u8; 3]) {
+        let side = self.pattern.side;
+        let cell = self.pattern.cell(rank);
+        let channel = self.colormap.side;
+        let color = self.colormap.cell(rank);
+        (
+            [cell % side, cell / side],
+            [
+                (color % channel) as u8,
+                (color / channel % channel) as u8,
+                (color / channel / channel) as u8,
+            ],
+        )
+    }
+}
+
+/// Validated sizes of a pixel square and RGB cube with equal cell counts.
+struct ImageShape {
+    /// Pixel side length of the image.
+    side: u32,
+    /// Side of the planar curve grid that embeds the pixels.
+    pixel_native: u32,
+    /// Side of the color curve grid that embeds the RGB cube.
+    color_native: u32,
+}
+
+impl ImageShape {
+    /// Validate both curves for `color_side` values per channel before either
+    /// ordering is constructed.
+    fn new(pattern: &str, colormap: &str, color_side: u32) -> Result<Self> {
         if !(1..=256).contains(&color_side) {
             return Err(Error::Size("RGB side must be in 1..=256".into()));
         }
@@ -61,15 +142,88 @@ impl AllRgbSampler {
                 "RGB color count must fill a square image".into(),
             ));
         }
-        // Validate both dimensions before constructing either traversal.
-        let pixel_native =
-            registry::next_valid_size::<DefaultCoord, DefaultIndex>(pattern, 2, side)?;
-        let color_native =
-            registry::next_valid_size::<DefaultCoord, DefaultIndex>(colormap, 3, color_side)?;
         Ok(Self {
-            pattern: GridOrder::new(pattern, 2, side, pixel_native)?,
-            colormap: GridOrder::new(colormap, 3, color_side, color_native)?,
+            side,
+            pixel_native: registry::next_valid_size::<DefaultCoord, DefaultIndex>(
+                pattern, 2, side,
+            )?,
+            color_native: registry::next_valid_size::<DefaultCoord, DefaultIndex>(
+                colormap, 3, color_side,
+            )?,
         })
+    }
+}
+
+/// Round a coordinate on a `side`-wide grid to the uniform, endpoint-preserving
+/// sample on a `native_side`-wide grid.
+fn embed(coordinate: u32, side: u32, native_side: u32) -> u32 {
+    let denominator = u64::from(side - 1);
+    ((u64::from(coordinate) * u64::from(native_side - 1) + denominator / 2) / denominator) as u32
+}
+
+/// Bits needed to identify any pixel or color in the full image.
+const CELL_BITS: u32 = 24;
+/// Mask for the requested cell address in a packed rank-and-cell key.
+const CELL_MASK: u64 = (1 << CELL_BITS) - 1;
+
+/// A native traversal, or embedded cells sorted once by native rank.
+struct SortedOrder {
+    /// Curve whose ranks determine the ordering.
+    curve: Box<DefaultCurve>,
+    /// Side length of the requested pixel or color grid.
+    side: u32,
+    /// Native rank in the high bits and requested cell address in the low bits.
+    samples: Option<Vec<u64>>,
+}
+
+impl SortedOrder {
+    /// Construct `name` on its native grid and sort the embedded cells when
+    /// that grid is larger than `side`.
+    fn new(name: &str, dimension: u32, side: u32, native_side: u32) -> Result<Self> {
+        let curve = curve_from_name(name, dimension, native_side)?;
+        if native_side == side {
+            return Ok(Self {
+                curve,
+                side,
+                samples: None,
+            });
+        }
+        let count = u64::from(side).pow(dimension);
+        if count > 1 << CELL_BITS || curve.length() - 1 > u64::MAX >> CELL_BITS {
+            return Err(Error::Size(
+                "sampled RGB grid exceeds packed rank capacity".into(),
+            ));
+        }
+        let mut point = DefaultPoint::new(vec![0; dimension as usize]);
+        let mut samples = Vec::with_capacity(count as usize);
+        for cell in 0..count {
+            let mut remaining = cell;
+            for coordinate in &mut point.0 {
+                let value = (remaining % u64::from(side)) as u32;
+                remaining /= u64::from(side);
+                *coordinate = embed(value, side, native_side);
+            }
+            samples.push((curve.index(&point) << CELL_BITS) | cell);
+        }
+        samples.sort_unstable();
+        Ok(Self {
+            curve,
+            side,
+            samples: Some(samples),
+        })
+    }
+
+    /// Row-major cell address at `rank`, with the first axis varying fastest.
+    fn cell(&self, rank: u64) -> u32 {
+        match &self.samples {
+            Some(samples) => (samples[rank as usize] & CELL_MASK) as u32,
+            None => self
+                .curve
+                .point(rank)
+                .iter()
+                .rev()
+                .fold(0, |cell, &coordinate| cell * self.side + coordinate),
+        }
     }
 }
 
@@ -209,9 +363,7 @@ impl EmbeddedOrder {
 
     /// Round a requested coordinate to the uniform endpoint-preserving sample.
     fn embed(&self, coordinate: u32) -> u32 {
-        let denominator = u64::from(self.side - 1);
-        ((u64::from(coordinate) * u64::from(self.native_side - 1) + denominator / 2) / denominator)
-            as u32
+        embed(coordinate, self.side, self.native_side)
     }
 
     /// Return exact child prefix populations, populating a bounded cache slot.
@@ -310,8 +462,8 @@ mod tests {
     /// Recursive families covered by the sampled traversal implementation.
     const TERNARY: [&str; 5] = ["loom", "meurthe", "peano", "coil", "half-coil"];
 
-    /// Enumerate requested cells and sort native ranks, as the CLI renderer
-    /// does.
+    /// Enumerate requested cells and sort native ranks, independently of
+    /// both engines.
     fn sorted_cells(name: &str, dimension: u32, side: u32, native_side: u32) -> Vec<DefaultPoint> {
         let curve = curve_from_name(name, dimension, native_side).unwrap();
         let mut cells = (0..side.pow(dimension))
@@ -385,13 +537,17 @@ mod tests {
                 let colors = sorted_cells(colormap, 3, color_side, native_colors);
                 let mut sampler =
                     AllRgbSampler::at_color_side(pattern, colormap, color_side).unwrap();
+                let image = AllRgbImage::at_color_side(pattern, colormap, color_side).unwrap();
+                assert_eq!(image.side(), side);
+                assert_eq!(image.pixel_count(), 64);
                 let mut seen = [false; 64];
-                for (point, expected) in pixels.iter().zip(colors) {
+                for (rank, (point, expected)) in pixels.iter().zip(colors).enumerate() {
                     let color = sampler.color_at(point[0], point[1]).unwrap();
                     assert_eq!(
                         color,
                         [expected[0] as u8, expected[1] as u8, expected[2] as u8]
                     );
+                    assert_eq!(image.pixel(rank as u64), ([point[0], point[1]], color));
                     let cell = usize::from(color[0])
                         + 4 * usize::from(color[1])
                         + 16 * usize::from(color[2]);
@@ -412,19 +568,45 @@ mod tests {
             let pixels = curve_from_name(name, 2, side).unwrap();
             let colors = curve_from_name(name, 3, color_side).unwrap();
             let mut sampler = AllRgbSampler::at_color_side(name, name, color_side).unwrap();
+            let image = AllRgbImage::at_color_side(name, name, color_side).unwrap();
             for rank in 0..colors.length() {
                 let point = pixels.point(rank);
                 let expected = colors.point(rank);
+                let rgb = [expected[0] as u8, expected[1] as u8, expected[2] as u8];
                 assert_eq!(
                     sampler.color_at(point[0], point[1]).unwrap(),
-                    [expected[0] as u8, expected[1] as u8, expected[2] as u8],
+                    rgb,
                     "{name} rank {rank}"
                 );
+                assert_eq!(image.pixel(rank), ([point[0], point[1]], rgb), "{name}");
             }
         }
         assert!(AllRgbSampler::new("moore", "hilbert").is_ok());
         assert!(AllRgbSampler::new("moore", "moore").is_ok());
         assert!(AllRgbSampler::new("unknown", "hilbert").is_err());
+        assert!(AllRgbImage::new("unknown", "hilbert").is_err());
+    }
+
+    /// Sorted embedded cells follow increasing native ranks from the first
+    /// native cell to the last.
+    #[test]
+    fn sorted_order_follows_uniform_native_ranks() {
+        let order = SortedOrder::new("loom", 3, 4, 9).unwrap();
+        let native = curve_from_name("loom", 3, 9).unwrap();
+        let coordinates = [0, 3, 5, 8];
+        let ranks: Vec<_> = (0..64)
+            .map(|rank| {
+                let cell = order.cell(rank) as usize;
+                native.index(&DefaultPoint::new(vec![
+                    coordinates[cell % 4],
+                    coordinates[cell / 4 % 4],
+                    coordinates[cell / 16],
+                ]))
+            })
+            .collect();
+        assert_eq!(ranks.first(), Some(&0));
+        assert_eq!(ranks.last(), Some(&(native.length() - 1)));
+        assert!(ranks.windows(2).all(|pair| pair[0] < pair[1]));
     }
 
     /// Report pixels outside the image as errors instead of panicking.
