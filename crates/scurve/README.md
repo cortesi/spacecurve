@@ -134,10 +134,13 @@ This CLI tool uses the `scurve-gui` crate for the interactive GUI functionality 
 
 - spacecurve — core curve-generation algorithms
 - scurve-gui — interactive GUI (built on egui/eframe)
+- egui-img — native preview window for rendered images
+- anyhow — error handling with context
 - clap — command-line argument parsing
 - image — image encoding/decoding
+- gif — animated GIF encoding for `snake`
 - pbr — simple progress bar for long-running ops
 - memmap2 — memory-mapped file I/O used by `vis`
-- eframe, egui, egui_commonmark, webbrowser — GUI stack used via `scurve-gui`
-
-Note: the project no longer uses piston_window.
+- colornames — named colours for `map` and `snake`
+- tabled — evaluation tables
+- serde, serde_json — JSON output for evaluations and reports
