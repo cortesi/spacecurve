@@ -31,145 +31,11 @@ pub struct CurveEntry<C: Coord, I: Index> {
     pub ctor: CurveCtor<C, I>,
 }
 
-// --- Per-curve constructors (boxed trait objects) ----------------------------
-
-/// Construct a boxed Hilbert instance.
-fn c_hilbert<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
+/// Box a newly constructed curve for a registry entry.
+fn boxed<C: Coord, I: Index>(
+    curve: error::Result<impl SpaceCurve<Coord = C, Index = I> + 'static>,
 ) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(hilbert::Hilbert::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed H-curve instance.
-fn c_hcurve<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(hcurve::HCurve::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Z-order instance.
-fn c_zorder<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(zorder::ZOrder::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Onion instance.
-fn c_onion<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(onion::OnionCurve::<C, I>::new(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Hairy Onion instance.
-fn c_hairyonion<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(hairyonion::HairyOnionCurve::<C, I>::new(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Scan instance.
-fn c_scan<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(scan::Scan::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Gray instance.
-fn c_gray<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(gray::Gray::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Loom instance.
-fn c_loom<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(loom::Loom::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Meurthe instance.
-fn c_meurthe<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(meurthe::Meurthe::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Peano instance.
-fn c_peano<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(peano::Peano::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Coil instance.
-fn c_coil<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(coil::Coil::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Half-coil instance.
-fn c_half_coil<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(half_coil::HalfCoil::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
-}
-
-/// Construct a boxed Harmonious Hilbert instance.
-fn c_harmonious<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(
-        harmonious::HarmoniousHilbert::<C, I>::from_dimensions(spec.dimension(), spec.size())?,
-    ))
-}
-
-/// Construct a boxed Moore instance.
-fn c_moore<C: Coord, I: Index>(
-    spec: &GridSpec<C, I>,
-) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I>>> {
-    Ok(Box::new(moore::Moore::<C, I>::from_dimensions(
-        spec.dimension(),
-        spec.size(),
-    )?))
+    Ok(Box::new(curve?))
 }
 
 /// Public list of curve keys accepted by the library and CLI.
@@ -204,7 +70,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             experimental: false,
             build_spec: GridSpec::power_of_two_indexed,
-            ctor: c_hilbert::<C, I>,
+            ctor: |spec| {
+                boxed(hilbert::Hilbert::from_dimensions(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "scan",
@@ -213,7 +84,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             constraints: "any size>=1; any dimension>=1".to_string(),
             experimental: false,
             build_spec: GridSpec::new,
-            ctor: c_scan::<C, I>,
+            ctor: |spec| boxed(scan::Scan::from_dimensions(spec.dimension(), spec.size())),
         },
         CurveEntry {
             key: "zorder",
@@ -225,7 +96,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             experimental: false,
             build_spec: GridSpec::power_of_two_indexed,
-            ctor: c_zorder::<C, I>,
+            ctor: |spec| {
+                boxed(zorder::ZOrder::from_dimensions(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "hcurve",
@@ -237,7 +113,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             experimental: false,
             build_spec: hcurve::grid_spec,
-            ctor: c_hcurve::<C, I>,
+            ctor: |spec| {
+                boxed(hcurve::HCurve::from_dimensions(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "onion",
@@ -249,7 +130,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             experimental: false,
             build_spec: GridSpec::new,
-            ctor: c_onion::<C, I>,
+            ctor: |spec| boxed(onion::OnionCurve::new(spec.dimension(), spec.size())),
         },
         CurveEntry {
             key: "hairyonion",
@@ -261,7 +142,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             experimental: true,
             build_spec: GridSpec::new,
-            ctor: c_hairyonion::<C, I>,
+            ctor: |spec| {
+                boxed(hairyonion::HairyOnionCurve::new(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "gray",
@@ -273,7 +159,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             ),
             experimental: false,
             build_spec: GridSpec::power_of_two_indexed,
-            ctor: c_gray::<C, I>,
+            ctor: |spec| boxed(gray::Gray::from_dimensions(spec.dimension(), spec.size())),
         },
         CurveEntry {
             key: "loom",
@@ -284,7 +170,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(3),
             experimental: false,
             build_spec: loom::grid_spec::<C, I>,
-            ctor: c_loom::<C, I>,
+            ctor: |spec| boxed(loom::Loom::from_dimensions(spec.dimension(), spec.size())),
         },
         CurveEntry {
             key: "meurthe",
@@ -295,7 +181,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(3),
             experimental: false,
             build_spec: meurthe::grid_spec::<C, I>,
-            ctor: c_meurthe::<C, I>,
+            ctor: |spec| {
+                boxed(meurthe::Meurthe::from_dimensions(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "peano",
@@ -306,7 +197,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(3),
             experimental: false,
             build_spec: peano::grid_spec::<C, I>,
-            ctor: c_peano::<C, I>,
+            ctor: |spec| boxed(peano::Peano::from_dimensions(spec.dimension(), spec.size())),
         },
         CurveEntry {
             key: "coil",
@@ -317,7 +208,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(3),
             experimental: false,
             build_spec: coil::grid_spec::<C, I>,
-            ctor: c_coil::<C, I>,
+            ctor: |spec| boxed(coil::Coil::from_dimensions(spec.dimension(), spec.size())),
         },
         CurveEntry {
             key: "half-coil",
@@ -328,7 +219,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(3),
             experimental: false,
             build_spec: half_coil::grid_spec::<C, I>,
-            ctor: c_half_coil::<C, I>,
+            ctor: |spec| {
+                boxed(half_coil::HalfCoil::from_dimensions(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "harmonious-hilbert",
@@ -339,7 +235,12 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(2),
             experimental: false,
             build_spec: GridSpec::power_of_two_indexed,
-            ctor: c_harmonious::<C, I>,
+            ctor: |spec| {
+                boxed(harmonious::HarmoniousHilbert::from_dimensions(
+                    spec.dimension(),
+                    spec.size(),
+                ))
+            },
         },
         CurveEntry {
             key: "moore",
@@ -350,7 +251,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(2),
             experimental: false,
             build_spec: moore::grid_spec::<C, I>,
-            ctor: c_moore::<C, I>,
+            ctor: |spec| boxed(moore::Moore::from_dimensions(spec.dimension(), spec.size())),
         },
     ]
 }
