@@ -263,65 +263,50 @@ fn render_info_popup_contents(
     size: u32,
     info_open: &mut bool,
 ) {
-    if let Ok(curve) = curve_from_name(curve_name, dim, size) {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(curve.name()).heading().strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(egui::RichText::new("×").size(theme::font_size::LABEL))
-                            .fill(egui::Color32::TRANSPARENT)
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    *info_open = false;
-                }
-            });
+    let curve = curve_from_name(curve_name, dim, size).ok();
+    let title = curve.as_ref().map_or("Curve Info", |curve| curve.name());
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new(title).heading().strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui
+                .add(
+                    egui::Button::new(egui::RichText::new("×").size(theme::font_size::LABEL))
+                        .fill(egui::Color32::TRANSPARENT)
+                        .frame(false),
+                )
+                .clicked()
+            {
+                *info_open = false;
+            }
         });
-        ui.add_space(theme::spacing::SMALL);
-        ui.add(egui::Separator::default().spacing(theme::spacing::MEDIUM));
-        ui.add_space(theme::spacing::SMALL + 2.0);
-        let processed_text = curve
-            .info()
-            .lines()
-            .map(|line| line.trim())
-            .collect::<Vec<_>>()
-            .join(" ");
-        egui::Frame::new()
-            .inner_margin(egui::Margin::symmetric(4, 2))
-            .show(ui, |ui| {
-                ui.label(
-                    egui::RichText::new(processed_text)
-                        .size(theme::font_size::INFO)
-                        .color(ui.visuals().text_color().gamma_multiply(0.9)),
-                );
-            });
-    } else {
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Curve Info").heading().strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(egui::RichText::new("×").size(theme::font_size::LABEL))
-                            .fill(egui::Color32::TRANSPARENT)
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    *info_open = false;
-                }
-            });
-        });
-        ui.add_space(theme::spacing::SMALL);
-        ui.add(egui::Separator::default().spacing(theme::spacing::MEDIUM));
-        ui.add_space(theme::spacing::SMALL + 2.0);
+    });
+    ui.add_space(theme::spacing::SMALL);
+    ui.add(egui::Separator::default().spacing(theme::spacing::MEDIUM));
+    ui.add_space(theme::spacing::SMALL + 2.0);
+
+    let Some(curve) = curve else {
         ui.label(
             egui::RichText::new("Unable to construct curve for info.")
                 .italics()
                 .color(ui.visuals().warn_fg_color),
         );
-    }
+        return;
+    };
+    let processed_text = curve
+        .info()
+        .lines()
+        .map(|line| line.trim())
+        .collect::<Vec<_>>()
+        .join(" ");
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(4, 2))
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(processed_text)
+                    .size(theme::font_size::INFO)
+                    .color(ui.visuals().text_color().gamma_multiply(0.9)),
+            );
+        });
 }
 
 /// Supported display sizes, bounded to keep the interactive canvases
