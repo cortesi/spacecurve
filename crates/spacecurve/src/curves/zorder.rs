@@ -67,11 +67,7 @@ impl<C: Coord, I: Index> SpaceCurve for ZOrder<C, I> {
     }
     fn index(&self, p: &point::Point<C>) -> I {
         debug_assert_eq!(p.len(), self.dimension as usize, "point dimension mismatch");
-        let side = if self.bitwidth == 0 {
-            C::one()
-        } else {
-            C::one() << self.bitwidth
-        };
+        let side = C::one() << self.bitwidth;
         debug_assert!(
             p.iter().all(|&coord| coord < side),
             "point coordinate out of bounds"
