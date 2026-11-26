@@ -78,12 +78,12 @@ fn draw_2d_canvas(
         }
 
         if shared_settings.snake_enabled && curve_points.len() > 1 {
-            let curve_len = curve_points.len() as f32;
-            let snake_len = snake_length(shared_settings.snake_length, curve_points.len());
+            let n = curve_points.len();
+            let curve_len = n as f32;
+            let snake_len = snake_length(shared_settings.snake_length, n);
 
             // Each endpoint interpolates along its segment, or sits on the
             // far end of a hidden long jump.
-            let n = curve_points.len();
             let endpoint = |pos: f32| {
                 let (segment, frac) =
                     snake_endpoint(pos, n, shared_settings.snake_long_jumps, |a, b| {
@@ -171,16 +171,13 @@ pub(crate) fn draw_main_curve_segments(
     show_long_jumps: bool,
     run: &mut Vec<egui::Pos2>,
 ) {
+    let stroke = Stroke::new(line_width, line_color);
     if show_long_jumps {
-        painter.add(PathShape::line(
-            screen_points.to_vec(),
-            Stroke::new(line_width, line_color),
-        ));
+        painter.add(PathShape::line(screen_points.to_vec(), stroke));
         return;
     }
 
     run.clear();
-    let stroke = Stroke::new(line_width, line_color);
     for i in 0..curve_points.len() - 1 {
         if is_adjacent_2d(&curve_points[i], &curve_points[i + 1]) {
             if run.is_empty() {
@@ -188,7 +185,8 @@ pub(crate) fn draw_main_curve_segments(
             }
             run.push(screen_points[i + 1]);
         } else if !run.is_empty() {
-            // Runs grow in pairs of points, so a non-empty run is a line.
+            // A run starts with both ends of a segment, so a non-empty run
+            // is a line.
             painter.add(PathShape::line(run.clone(), stroke));
             run.clear();
         }

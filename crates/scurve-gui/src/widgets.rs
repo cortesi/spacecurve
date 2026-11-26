@@ -472,14 +472,14 @@ fn settings_panel_content(
     tracked_checkbox(
         ui,
         "settings.curve_long_jumps",
-        &mut shared.curve_long_jumps,
         "Show on curve",
+        &mut shared.curve_long_jumps,
     );
     tracked_checkbox(
         ui,
         "settings.snake_long_jumps",
-        &mut shared.snake_long_jumps,
         "Show on snake",
+        &mut shared.snake_long_jumps,
     );
 
     ui.add_space(theme::spacing::MEDIUM - 2.0);
@@ -489,8 +489,8 @@ fn settings_panel_content(
     tracked_checkbox(
         ui,
         "settings.snake_enabled",
-        &mut shared.snake_enabled,
         "Enable snake overlay",
+        &mut shared.snake_enabled,
     );
     tracked_slider(
         ui,
@@ -529,7 +529,7 @@ fn settings_panel_content(
 
 /// Draw a neon checkbox for a tracked setting, after applying any queued
 /// override.
-fn tracked_checkbox(ui: &mut egui::Ui, id: &str, value: &mut bool, label: &str) {
+fn tracked_checkbox(ui: &mut egui::Ui, id: &str, label: &str, value: &mut bool) {
     if let Some(WidgetValue::Bool(updated)) = take_widget_value_override(ui, id) {
         *value = updated;
     }

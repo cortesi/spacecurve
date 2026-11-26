@@ -53,15 +53,6 @@ struct Card {
     allrgb_status: Option<allrgb::RenderStatus>,
 }
 
-/// Selection for the planar Atlas preview of `name`: the smallest grid the
-/// curve supports with a side of at least 16.
-pub fn planar_preview(name: &str) -> SelectedCurve {
-    let mut planar = SelectedCurve::with_name(name);
-    planar.size = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 2, 16)
-        .expect("registered curves support a 2D preview");
-    planar
-}
-
 impl Card {
     /// Choose small valid grids while leaving geometry and image work lazy.
     fn new(name: &str) -> Self {
@@ -90,6 +81,15 @@ impl Card {
             mode.pane()
         }
     }
+}
+
+/// Selection for the planar Atlas preview of `name`: the smallest grid the
+/// curve supports with a side of at least 16.
+pub fn planar_preview(name: &str) -> SelectedCurve {
+    let mut planar = SelectedCurve::with_name(name);
+    planar.size = registry::next_valid_size::<DefaultCoord, DefaultIndex>(name, 2, 16)
+        .expect("registered curves support a 2D preview");
+    planar
 }
 
 /// Retain atlas mode and previews outside the fixture lock's Send-only state.

@@ -163,7 +163,7 @@ pub fn wl_profile<C: Coord, I: Index>(
         let mut accumulator =
             WindowAccumulator::new(segment_len, dimension, total_windows, collect_distribution);
 
-        let mut visit = |start| {
+        let visit = |start| {
             update_window(
                 curve,
                 points.as_deref(),
@@ -173,8 +173,8 @@ pub fn wl_profile<C: Coord, I: Index>(
             )
         };
         match window_starts {
-            Some(starts) => starts.into_iter().try_for_each(&mut visit)?,
-            None => (0..window_count).try_for_each(&mut visit)?,
+            Some(starts) => starts.into_iter().try_for_each(visit)?,
+            None => (0..window_count).try_for_each(visit)?,
         }
 
         rows.push(accumulator.into_row()?);

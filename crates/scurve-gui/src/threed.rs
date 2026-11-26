@@ -317,16 +317,14 @@ fn draw_projected_curve(
 
     render_cache.snake_segments_3d.clear();
     if shared_settings.snake_enabled && render_cache.cache_3d_screen.len() > 1 {
-        let curve_len = original_curve_points.len() as f32;
-        let snake_len = snake_length(shared_settings.snake_length, original_curve_points.len());
-        let closing_adjacent = is_adjacent_3d(
-            &original_curve_points[original_curve_points.len() - 1],
-            &original_curve_points[0],
-        );
+        let n = original_curve_points.len();
+        let curve_len = n as f32;
+        let snake_len = snake_length(shared_settings.snake_length, n);
+        let closing_adjacent =
+            is_adjacent_3d(&original_curve_points[n - 1], &original_curve_points[0]);
 
         // Each endpoint interpolates screen position and depth along its
         // segment, or sits on the far end of a hidden long jump.
-        let n = original_curve_points.len();
         let screen = &render_cache.cache_3d_screen;
         let points = &render_cache.cache_3d_points;
         let endpoint = |pos: f32| {
