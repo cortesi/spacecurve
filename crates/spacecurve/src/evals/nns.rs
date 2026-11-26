@@ -8,7 +8,7 @@ use crate::{
 };
 
 /// Metric definitions for nearest-neighbor stretch.
-pub const METRIC_DEFS: &[MetricDef] = &[
+pub const METRIC_DEFS: &[MetricDef; 8] = &[
     MetricDef {
         name: "nns-mean",
         description: "Average stretch across all sampled neighbor pairs",
@@ -57,61 +57,31 @@ pub fn run<C: Coord, I: Index>(
     params: &EvalParams<C, I>,
 ) -> error::Result<Vec<MetricValue>> {
     let stretches = collect_stretches(curve, params)?;
-    if stretches.is_empty() {
-        return Ok(METRIC_DEFS
-            .iter()
-            .map(|metric| MetricValue {
-                name: metric.name,
-                value: f64::NAN,
-            })
-            .collect());
-    }
-
-    let mean = metrics::mean(&stretches);
-    let max = metrics::max(&stretches);
-    let sorted = metrics::sorted_f64(&stretches);
-
-    let p25 = metrics::quantile_r7(&sorted, 0.25);
-    let p50 = metrics::quantile_r7(&sorted, 0.50);
-    let p75 = metrics::quantile_r7(&sorted, 0.75);
-    let p90 = metrics::quantile_r7(&sorted, 0.90);
-    let p95 = metrics::quantile_r7(&sorted, 0.95);
-    let p99 = metrics::quantile_r7(&sorted, 0.99);
-
-    Ok(vec![
-        MetricValue {
-            name: "nns-mean",
-            value: mean,
-        },
-        MetricValue {
-            name: "nns-max",
-            value: max,
-        },
-        MetricValue {
-            name: "nns-p25",
-            value: p25,
-        },
-        MetricValue {
-            name: "nns-p50",
-            value: p50,
-        },
-        MetricValue {
-            name: "nns-p75",
-            value: p75,
-        },
-        MetricValue {
-            name: "nns-p90",
-            value: p90,
-        },
-        MetricValue {
-            name: "nns-p95",
-            value: p95,
-        },
-        MetricValue {
-            name: "nns-p99",
-            value: p99,
-        },
-    ])
+    // One value per entry of METRIC_DEFS, in the same order.
+    let values = if stretches.is_empty() {
+        [f64::NAN; 8]
+    } else {
+        let sorted = metrics::sorted_f64(&stretches);
+        let quantile = |probability| metrics::quantile_r7(&sorted, probability);
+        [
+            metrics::mean(&stretches),
+            metrics::max(&stretches),
+            quantile(0.25),
+            quantile(0.50),
+            quantile(0.75),
+            quantile(0.90),
+            quantile(0.95),
+            quantile(0.99),
+        ]
+    };
+    Ok(METRIC_DEFS
+        .iter()
+        .zip(values)
+        .map(|(metric, value)| MetricValue {
+            name: metric.name,
+            value,
+        })
+        .collect())
 }
 
 /// Collect stretch values for unique neighbor edges.
