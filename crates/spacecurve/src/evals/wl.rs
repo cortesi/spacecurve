@@ -177,7 +177,7 @@ pub fn wl_profile<C: Coord, I: Index>(
             None => (0..window_count).try_for_each(visit)?,
         }
 
-        rows.push(accumulator.into_row()?);
+        rows.push(accumulator.into_row());
     }
 
     Ok(WlProfile {
@@ -348,7 +348,7 @@ impl<I: Index> WindowAccumulator<I> {
     }
 
     /// Finalize the accumulator into a WL profile row.
-    fn into_row(self) -> error::Result<WlRow<I>> {
+    fn into_row(self) -> WlRow<I> {
         let wl_inf_mean = mean_from_sum(self.wl_inf_sum, self.total_windows);
         let wl2_mean = mean_from_sum(self.wl2_sum, self.total_windows);
 
@@ -361,21 +361,21 @@ impl<I: Index> WindowAccumulator<I> {
             .as_ref()
             .map(|values| metrics::quantile_r7(&metrics::sorted_f64_values(values), 0.95));
 
-        Ok(WlRow {
+        WlRow {
             segment_len: self.segment_len,
             wl_inf_max: self.wl_inf_max,
             wl_inf_argmax_start: self
                 .wl_inf_argmax
-                .ok_or_else(|| error::Error::Other("missing WL∞ argmax".to_string()))?,
+                .expect("every row scans at least one window"),
             wl2_max: self.wl2_max,
             wl2_argmax_start: self
                 .wl2_argmax
-                .ok_or_else(|| error::Error::Other("missing WL2 argmax".to_string()))?,
+                .expect("every row scans at least one window"),
             wl_inf_mean,
             wl2_mean,
             wl_inf_p95,
             wl2_p95,
-        })
+        }
     }
 }
 

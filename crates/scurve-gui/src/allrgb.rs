@@ -164,7 +164,8 @@ impl RenderJob {
             };
             let [red, green, blue] = self
                 .sampler
-                .color_at(source_coordinate(x, side), source_coordinate(y, side));
+                .color_at(source_coordinate(x, side), source_coordinate(y, side))
+                .expect("source coordinates of displayed pixels lie inside the image");
             let color = Color32::from_rgb(red, green, blue);
             // A coarse sample temporarily covers the finer pixels that have not
             // been visited yet. Its own final pixel will never be recomputed.
@@ -483,7 +484,8 @@ mod tests {
                 for x in 0..17 {
                     let [red, green, blue] = job
                         .sampler
-                        .color_at(source_coordinate(x, 17), source_coordinate(y, 17));
+                        .color_at(source_coordinate(x, 17), source_coordinate(y, 17))
+                        .unwrap();
                     assert_eq!(job.image[(x, y)], Color32::from_rgb(red, green, blue));
                 }
             }

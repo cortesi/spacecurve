@@ -34,18 +34,19 @@ impl AllRgbSampler {
 
     /// Return the exact RGB color at a full-resolution image coordinate.
     ///
-    /// # Panics
-    /// Panics when either coordinate is outside the image.
-    pub fn color_at(&mut self, x: u32, y: u32) -> [u8; 3] {
-        assert!(
-            x < self.pattern.side && y < self.pattern.side,
-            "pixel out of bounds"
-        );
+    /// Returns a size error when either coordinate is outside the image.
+    pub fn color_at(&mut self, x: u32, y: u32) -> Result<[u8; 3]> {
+        let side = self.pattern.side;
+        if x >= side || y >= side {
+            return Err(Error::Size(format!(
+                "pixel ({x}, {y}) is outside the {side}×{side} image"
+            )));
+        }
         let rank = self
             .pattern
             .rank(&DefaultPoint::new(smallvec::smallvec![x, y]));
         let color = self.colormap.point(rank);
-        [color[0] as u8, color[1] as u8, color[2] as u8]
+        Ok([color[0] as u8, color[1] as u8, color[2] as u8])
     }
 
     /// Construct an equal-cardinality pixel square and RGB cube for tests.
@@ -93,7 +94,7 @@ impl GridOrder {
             // in contiguous rank intervals. A registry size radix alone does
             // not establish that invariant for a future curve implementation.
             if !matches!(name, "loom" | "meurthe" | "peano" | "coil" | "half-coil") {
-                return Err(Error::Other(format!(
+                return Err(Error::Unsupported(format!(
                     "sampled AllRGB ordering is unsupported for {name}"
                 )));
             }
@@ -386,7 +387,7 @@ mod tests {
                     AllRgbSampler::at_color_side(pattern, colormap, color_side).unwrap();
                 let mut seen = [false; 64];
                 for (point, expected) in pixels.iter().zip(colors) {
-                    let color = sampler.color_at(point[0], point[1]);
+                    let color = sampler.color_at(point[0], point[1]).unwrap();
                     assert_eq!(
                         color,
                         [expected[0] as u8, expected[1] as u8, expected[2] as u8]
@@ -415,7 +416,7 @@ mod tests {
                 let point = pixels.point(rank);
                 let expected = colors.point(rank);
                 assert_eq!(
-                    sampler.color_at(point[0], point[1]),
+                    sampler.color_at(point[0], point[1]).unwrap(),
                     [expected[0] as u8, expected[1] as u8, expected[2] as u8],
                     "{name} rank {rank}"
                 );
@@ -424,6 +425,18 @@ mod tests {
         assert!(AllRgbSampler::new("moore", "hilbert").is_ok());
         assert!(AllRgbSampler::new("moore", "moore").is_ok());
         assert!(AllRgbSampler::new("unknown", "hilbert").is_err());
+    }
+
+    /// Report pixels outside the image as errors instead of panicking.
+    #[test]
+    fn out_of_bounds_pixels_are_errors() {
+        let mut sampler = AllRgbSampler::new("hilbert", "hilbert").unwrap();
+        assert!(sampler.color_at(ALL_RGB_SIDE - 1, ALL_RGB_SIDE - 1).is_ok());
+        assert!(matches!(
+            sampler.color_at(ALL_RGB_SIDE, 0),
+            Err(Error::Size(_))
+        ));
+        assert!(sampler.color_at(0, ALL_RGB_SIDE).is_err());
     }
 
     /// Check full-resolution binary queries without sampled-grid machinery.
@@ -442,7 +455,7 @@ mod tests {
         ] {
             let expected = colors.point(pixels.index(&DefaultPoint::new(vec![x, y])));
             assert_eq!(
-                sampler.color_at(x, y),
+                sampler.color_at(x, y).unwrap(),
                 [expected[0] as u8, expected[1] as u8, expected[2] as u8]
             );
         }
@@ -464,7 +477,11 @@ mod tests {
                 pixel[bit % 2] |= digit << (bit / 2);
                 rgb[bit % 3] |= (digit as u8) << (bit / 3);
             }
-            assert_eq!(sampler.color_at(pixel[0], pixel[1]), rgb, "rank {rank}");
+            assert_eq!(
+                sampler.color_at(pixel[0], pixel[1]).unwrap(),
+                rgb,
+                "rank {rank}"
+            );
         }
     }
 
@@ -486,7 +503,7 @@ mod tests {
             ((2184, 2184), [119, 103, 94]),
             ((2730, 1365), [75, 168, 91]),
         ] {
-            assert_eq!(sampler.color_at(x, y), expected, "pixel {x},{y}");
+            assert_eq!(sampler.color_at(x, y).unwrap(), expected, "pixel {x},{y}");
         }
     }
 
@@ -583,7 +600,7 @@ mod tests {
                 assert_eq!(sampler.pattern.rank(&pixel), rank, "{name} {x},{y}");
                 let color = enumerated_point(&sampler.colormap, rank);
                 assert_eq!(
-                    sampler.color_at(x, y),
+                    sampler.color_at(x, y).unwrap(),
                     [color[0] as u8, color[1] as u8, color[2] as u8],
                     "{name} {x},{y}"
                 );

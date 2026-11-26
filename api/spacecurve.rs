@@ -173,9 +173,8 @@ pub mod allrgb {
     impl AllRgbSampler {
         /// Return the exact RGB color at a full-resolution image coordinate.
         ///
-        /// # Panics
-        /// Panics when either coordinate is outside the image.
-        pub fn color_at(&mut self, x: u32, y: u32) -> [u8; 3];
+        /// Returns a size error when either coordinate is outside the image.
+        pub fn color_at(&mut self, x: u32, y: u32) -> crate::error::Result<[u8; 3]>;
 
         /// Construct the pixel and RGB traversals from registry curve names.
         ///
@@ -670,9 +669,9 @@ pub mod error {
         /// Unknown pattern or identifier error.
         #[error("Unknown: {0}")]
         Unknown(String),
-        /// Other miscellaneous error.
-        #[error("{0}")]
-        Other(String),
+        /// A valid request that the operation does not implement.
+        #[error("Unsupported: {0}")]
+        Unsupported(String),
     }
 
     /// Convenient result type used throughout the crate.
