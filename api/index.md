@@ -10,7 +10,7 @@ this workspace are not listed.
 Tiny helper to show an RGBA image inside an egui window.
 
 - Publish: crates.io
-- Declared features: __screenshot, default
+- Declared features: default
 - Workspace dependencies: none
 - Workspace dependents: scurve
 - Items: 2
@@ -31,7 +31,7 @@ Core library for working with space-filling curves.
 GUI application for exploring space‑filling curves using egui/eframe.
 
 - Publish: crates.io
-- Declared features: __screenshot, default, devtools
+- Declared features: default, devtools
 - Binaries: scurve-web
 - Workspace dependencies: spacecurve
 - Workspace dependents: scurve
@@ -43,11 +43,11 @@ GUI application for exploring space‑filling curves using egui/eframe.
 CLI utilities for visualizing space-filling curves.
 
 - Publish: crates.io
-- Declared features: default, devtools, screenshot
+- Declared features: default, devtools
 - Binaries: scurve
 - Workspace dependencies: egui-img, scurve-gui, spacecurve
 - Workspace dependents: none
-- Items: 15
+- Items: 14
 - Exposes: anyhow, image, spacecurve
 
 ## Binary-only packages

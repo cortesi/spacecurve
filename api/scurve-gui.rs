@@ -2,7 +2,7 @@
 //
 // Package: scurve-gui
 // Publish: crates.io
-// Declared features: __screenshot, default, devtools
+// Declared features: default, devtools
 // Binaries: scurve-web
 // Workspace dependencies: spacecurve
 // Workspace dependents: scurve

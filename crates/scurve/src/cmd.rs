@@ -77,20 +77,8 @@ pub fn vis(input: &Path, width: u32, pattern_name: &str) -> Result<image::RgbaIm
 pub struct MapRender {
     /// The rendered image buffer.
     pub image: image::RgbaImage,
-    /// Actual curve dimension (side length) used for the grid.
+    /// Curve side length used for the grid, at least the requested one.
     pub side: u32,
-    /// Whether the requested dimension had to be adjusted upward to satisfy
-    /// curve constraints.
-    pub adjusted: bool,
-}
-
-/// Result of rendering a snake animation.
-pub struct SnakeRender {
-    /// Actual curve dimension (side length) used for the grid.
-    pub side: u32,
-    /// Whether the requested dimension had to be adjusted upward to satisfy
-    /// curve constraints.
-    pub adjusted: bool,
 }
 
 /// Parameters controlling snake animation rendering.
@@ -113,12 +101,14 @@ pub struct SnakeOptions<'a> {
     pub full_curve: Option<image::Rgba<u8>>,
 }
 
-/// Find the smallest curve dimension ≥ `requested_side` that satisfies the
+/// Find the smallest curve side ≥ `requested_side` that satisfies the
 /// pattern constraints.
-fn resolve_curve_dimension(pattern_name: &str, requested_side: u32) -> Result<(u32, bool)> {
-    let side =
-        registry::next_valid_size::<DefaultCoord, DefaultIndex>(pattern_name, 2, requested_side)?;
-    Ok((side, side != requested_side))
+fn resolve_curve_dimension(pattern_name: &str, requested_side: u32) -> Result<u32> {
+    Ok(registry::next_valid_size::<DefaultCoord, DefaultIndex>(
+        pattern_name,
+        2,
+        requested_side,
+    )?)
 }
 
 /// Require `chunk` to be a non-empty range within a curve of `length` points.
@@ -161,7 +151,7 @@ pub fn map(
         bail!("line width must be >= 1");
     }
 
-    let (side, adjusted) = resolve_curve_dimension(pattern_name, curve_dimension)?;
+    let side = resolve_curve_dimension(pattern_name, curve_dimension)?;
     let pattern = curve_from_name(pattern_name, 2, side)?;
     let length = pattern.length();
     let chunk = chunk
@@ -174,13 +164,12 @@ pub fn map(
     Ok(MapRender {
         image: imgbuf,
         side,
-        adjusted,
     })
 }
 
 /// Generate an animated snake GIF where a chunk of the curve marches across all
-/// offsets.
-pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
+/// offsets. Returns the curve side length used for the grid.
+pub fn snake(options: SnakeOptions<'_>) -> Result<u32> {
     let SnakeOptions {
         size,
         curve_dimension,
@@ -200,7 +189,7 @@ pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
         bail!("size {} exceeds GIF limits ({}).", size, u16::MAX);
     }
 
-    let (side, adjusted) = resolve_curve_dimension(pattern_name, curve_dimension)?;
+    let side = resolve_curve_dimension(pattern_name, curve_dimension)?;
     let pattern = curve_from_name(pattern_name, 2, side)?;
     let length = pattern.length();
     let chunk = DefaultIndex::from(chunk.start)..DefaultIndex::from(chunk.end);
@@ -250,7 +239,7 @@ pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
         encoder.write_frame(&frame)?;
     }
 
-    Ok(SnakeRender { side, adjusted })
+    Ok(side)
 }
 
 /// Convert frames-per-second into a GIF frame delay (hundredths of a second).

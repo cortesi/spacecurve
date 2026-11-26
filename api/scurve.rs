@@ -2,7 +2,7 @@
 //
 // Package: scurve
 // Publish: crates.io
-// Declared features: default, devtools, screenshot
+// Declared features: default, devtools
 // Binaries: scurve
 // Workspace dependencies: egui-img, scurve-gui, spacecurve
 // Workspace dependents: none
@@ -21,11 +21,8 @@ use spacecurve::{DefaultCurve, DefaultIndex};
 pub struct MapRender {
     /// The rendered image buffer.
     pub image: RgbaImage,
-    /// Actual curve dimension (side length) used for the grid.
+    /// Curve side length used for the grid, at least the requested one.
     pub side: u32,
-    /// Whether the requested dimension had to be adjusted upward to satisfy
-    /// curve constraints.
-    pub adjusted: bool,
 }
 
 /// Parameters controlling snake animation rendering.
@@ -46,15 +43,6 @@ pub struct SnakeOptions<'a> {
     pub output: &'a Path,
     /// Optional color for rendering the full curve beneath the snake overlay.
     pub full_curve: Option<Rgba<u8>>,
-}
-
-/// Result of rendering a snake animation.
-pub struct SnakeRender {
-    /// Actual curve dimension (side length) used for the grid.
-    pub side: u32,
-    /// Whether the requested dimension had to be adjusted upward to satisfy
-    /// curve constraints.
-    pub adjusted: bool,
 }
 
 /// Generate a 4096×4096 image containing every RGB color exactly once.
@@ -83,8 +71,8 @@ pub fn map(
 ) -> anyhow::Result<MapRender>;
 
 /// Generate an animated snake GIF where a chunk of the curve marches across all
-/// offsets.
-pub fn snake(options: SnakeOptions<'_>) -> anyhow::Result<SnakeRender>;
+/// offsets. Returns the curve side length used for the grid.
+pub fn snake(options: SnakeOptions<'_>) -> anyhow::Result<u32>;
 
 /// Visualize a file by mapping each byte through a space‑filling curve.
 ///
@@ -138,7 +126,7 @@ pub mod cmd {
     //! These functions implement the top‑level subcommands and write the resulting
     //! images to disk.
 
-    pub use crate::{MapRender, SnakeOptions, SnakeRender, allrgb, map, snake, vis};
+    pub use crate::{MapRender, SnakeOptions, allrgb, map, snake, vis};
 }
 
 pub mod map {

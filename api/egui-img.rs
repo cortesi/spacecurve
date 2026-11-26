@@ -2,7 +2,7 @@
 //
 // Package: egui-img
 // Publish: crates.io
-// Declared features: __screenshot, default
+// Declared features: default
 // Workspace dependencies: none
 // Workspace dependents: scurve
 

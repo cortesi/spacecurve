@@ -629,8 +629,8 @@ const DEFAULT_CURVE_DIMENSION: u32 = 16;
 
 /// Tell the user when a requested side length was rounded to one that
 /// `pattern` supports.
-fn warn_if_adjusted(requested: u32, pattern: &str, side: u32, adjusted: bool) {
-    if adjusted {
+fn warn_if_adjusted(requested: u32, pattern: &str, side: u32) {
+    if side != requested {
         eprintln!(
             "Requested curve dimension {requested} is not valid for pattern '{pattern}'; using {side} instead."
         );
@@ -654,7 +654,7 @@ fn handle_map(
         chunk.map(ChunkOffsets::into_range),
         stroke,
     )?;
-    warn_if_adjusted(requested_dimension, pattern, render.side, render.adjusted);
+    warn_if_adjusted(requested_dimension, pattern, render.side);
     deliver_image(render.image, output, &format!("map: {pattern}"))
 }
 
@@ -693,7 +693,7 @@ fn handle_snake(input: SnakeInput<'_>) -> Result<()> {
     } = input;
 
     let requested_dimension = curve_dimension.unwrap_or(DEFAULT_CURVE_DIMENSION);
-    let render = cmd::snake(cmd::SnakeOptions {
+    let side = cmd::snake(cmd::SnakeOptions {
         size: size.unwrap_or(DEFAULT_IMAGE_SIZE),
         curve_dimension: requested_dimension,
         pattern_name: pattern,
@@ -703,7 +703,7 @@ fn handle_snake(input: SnakeInput<'_>) -> Result<()> {
         output,
         full_curve,
     })?;
-    warn_if_adjusted(requested_dimension, pattern, render.side, render.adjusted);
+    warn_if_adjusted(requested_dimension, pattern, side);
     Ok(())
 }
 
