@@ -442,15 +442,12 @@ fn describe_file(path: &Path) -> Result<String> {
 fn human_size(bytes: u64) -> String {
     let units = ["B", "KB", "MB", "GB", "TB"];
     let mut amount = bytes as f64;
-
-    for unit in units {
-        if amount < 1024.0 || unit == units[units.len() - 1] {
-            return format!("{amount:.1} {unit}");
-        }
+    let mut unit = 0;
+    while amount >= 1024.0 && unit + 1 < units.len() {
         amount /= 1024.0;
+        unit += 1;
     }
-
-    format!("{amount:.1} PB")
+    format!("{amount:.1} {}", units[unit])
 }
 
 /// HTML used for the production web bundle.
