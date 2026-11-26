@@ -103,7 +103,7 @@ fn corner_indexes<I: Index>(d: u32, n: u32) -> Vec<Vec<I>> {
 }
 
 // encode_h in C. (Point to Index)
-// Uses u64 for internal calculations (r) to prevent overflow during
+// Uses u128 for internal calculations (r) to prevent overflow during
 // intermediate steps.
 /// Compute H-curve index from alpha vectors.
 fn h_index_alphas<I: Index>(d: u32, n: u32, alphas: &[I], corners: &[Vec<I>]) -> I {
@@ -181,7 +181,7 @@ fn h_point<C: Coord, I: Index>(d: u32, n: u32, idx: I, corners: &[Vec<I>]) -> Sm
     let two_power_d = I::one().checked_shl(d).unwrap_or_else(I::zero);
     let two_power_d_128 = 1u128 << d;
 
-    // r must be u64 as intermediate values during decoding can exceed 2^(D*N).
+    // r is u128 because intermediate values during decoding can exceed 2^(D*N).
     let mut r: u128 = to_u128(idx);
 
     // Iterate from most significant alpha (i=0) to least significant (i=n-1).
