@@ -43,6 +43,8 @@ enum CommandName {
 enum WebCommand {
     /// Update web dependencies and install the latest build and serve tools.
     Setup,
+    /// Check that `scurve-web` compiles for wasm, without a release build.
+    Check,
     /// Launch the wasm development server for `scurve-web`.
     Serve,
     /// Build the production web bundle into `dist/`.
@@ -109,6 +111,7 @@ fn run() -> Result<()> {
     match cli.command {
         CommandName::Web(cmd) => match cmd {
             WebCommand::Setup => web_setup(&paths),
+            WebCommand::Check => web_check(&paths),
             WebCommand::Serve => web_serve(&paths),
             WebCommand::Build => web_build(&paths),
             WebCommand::ServeDist { port } => web_serve_dist(&paths, port),
@@ -167,6 +170,17 @@ fn install_web_runner(sh: &Shell) -> Result<()> {
     let manifest = runner.join("Cargo.toml");
     cargo_command(cmd!(sh, "cargo update --manifest-path {manifest}")).run()?;
     cargo_command(cmd!(sh, "cargo install -f --path {runner}")).run()?;
+    Ok(())
+}
+
+/// Check the wasm build of `scurve-web` with the workspace lints.
+fn web_check(paths: &RepoPaths) -> Result<()> {
+    let sh = repo_shell(paths)?;
+    cargo_command(cmd!(
+        sh,
+        "cargo clippy --target wasm32-unknown-unknown --bin scurve-web -- -D warnings"
+    ))
+    .run()?;
     Ok(())
 }
 

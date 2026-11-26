@@ -104,8 +104,6 @@ crates/scurve-gui/
 ├── assets/              # Web assets
 │   └── index.html       # Web page template
 ├── index.html           # Symlink to assets/index.html
-├── tests/               # Integration tests (including wasm build coverage)
-│   └── web_build.rs
 ├── README.md            # This file
 ```
 

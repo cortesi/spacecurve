@@ -5,6 +5,9 @@
   wasm-bindgen family of dependencies in `Cargo.lock` to the latest compatible
   releases, installs the latest `wasm-bindgen-cli`, and rebuilds
   `wasm-server-runner` from current upstream source with updated dependencies.
+- Check the wasm build: `cargo xtask web check`. It lints `scurve-web` for
+  `wasm32-unknown-unknown`, which host tests do not compile. Run it after
+  changes to the GUI or its dependencies.
 - Live dev server: `cargo xtask web serve` (uses `wasm-server-runner`, not the standalone
   `wasm-bindgen` binary).
 - Build prod bundle: `cargo xtask web build`.
