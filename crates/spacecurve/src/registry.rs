@@ -270,15 +270,15 @@ pub fn find<C: Coord, I: Index>(key: &str) -> Option<CurveEntry<C, I>> {
     registry::<C, I>().into_iter().find(|e| e.key == key)
 }
 
+/// Look up a registry entry by key, reporting an unknown key as an error.
+fn lookup<C: Coord, I: Index>(key: &str) -> error::Result<CurveEntry<C, I>> {
+    find(key).ok_or_else(|| error::Error::Unknown(format!("unknown pattern: \"{key}\"")))
+}
+
 /// Validate a curve specification using the registry without constructing it.
 pub fn validate<C: Coord, I: Index>(key: &str, dimension: u32, size: C) -> error::Result<()> {
-    match find::<C, I>(key) {
-        Some(entry) => {
-            (entry.build_spec)(dimension, size)?;
-            Ok(())
-        }
-        None => Err(error::Error::Unknown(format!("unknown pattern: \"{key}\""))),
-    }
+    (lookup::<C, I>(key)?.build_spec)(dimension, size)?;
+    Ok(())
 }
 
 /// Return the smallest supported side length at least as large as `requested`.
@@ -290,8 +290,7 @@ pub fn next_valid_size<C: Coord, I: Index>(
     dimension: u32,
     requested: C,
 ) -> error::Result<C> {
-    let entry = find::<C, I>(key)
-        .ok_or_else(|| error::Error::Unknown(format!("unknown pattern: \"{key}\"")))?;
+    let entry = lookup::<C, I>(key)?;
     if requested.is_zero() {
         return Err(error::Error::Size("size must be >= 1".to_string()));
     }
@@ -317,13 +316,9 @@ pub fn construct<C: Coord, I: Index>(
     dimension: u32,
     size: C,
 ) -> error::Result<Box<dyn SpaceCurve<Coord = C, Index = I> + 'static>> {
-    match find::<C, I>(key) {
-        Some(entry) => {
-            let spec = (entry.build_spec)(dimension, size)?;
-            (entry.ctor)(&spec)
-        }
-        None => Err(error::Error::Unknown(format!("unknown pattern: \"{key}\""))),
-    }
+    let entry = lookup::<C, I>(key)?;
+    let spec = (entry.build_spec)(dimension, size)?;
+    (entry.ctor)(&spec)
 }
 
 #[cfg(test)]
