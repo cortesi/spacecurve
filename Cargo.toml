@@ -70,7 +70,7 @@ opt-level = 2
 schema-version = 1
 requires-nanocode = ">=0.1, <0.2"
 features = "default"
-cargo-release = "spacecurve"
+cargo-release = ["spacecurve", "egui-img", "scurve-gui", "scurve"]
 
 [profile.dev]
 debug = "line-tables-only"
