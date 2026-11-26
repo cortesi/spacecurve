@@ -754,9 +754,10 @@ fn measure(
         source_edges: distances.len(),
         retained_edges: retained,
         retained_edges_fraction: (!distances.is_empty())
-            .then(|| retained as f64 / distances.len() as f64),
+            .then_some(retained as f64 / distances.len() as f64),
         target_edges: edge_count,
-        new_neighbor_fraction: (edge_count != 0).then(|| new_neighbors as f64 / edge_count as f64),
+        new_neighbor_fraction: (edge_count != 0)
+            .then_some(new_neighbors as f64 / edge_count as f64),
         merged_pairs: contacts.len(),
         merged_contact_edges: contact_edges,
         p95_edge_distance: percentile,
