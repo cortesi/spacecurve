@@ -160,13 +160,17 @@ fn signals() -> Vec<Signal> {
 
 /// Materialize a registry curve at its exact native side length.
 fn native_points(name: &str, side: u32) -> Result<Vec<[u32; 3]>> {
-    let curve = curve_from_name(name, 3, side)?;
-    Ok((0..curve.length())
+    Ok(points_3d(&*curve_from_name(name, 3, side)?))
+}
+
+/// Every cell of a 3D curve, in rank order.
+fn points_3d(curve: &(impl SpaceCurve<Coord = u32, Index = u64> + ?Sized)) -> Vec<[u32; 3]> {
+    (0..curve.length())
         .map(|rank| {
             let point = curve.point(rank);
             [point[0], point[1], point[2]]
         })
-        .collect())
+        .collect()
 }
 
 /// Finite traversal construction returned by the study's baseline registry.
@@ -180,13 +184,7 @@ fn study_orders(side: u32) -> Result<Vec<StudyOrder>> {
         ("accretion-radial", "Accretion Radial", Profile::Radial),
         ("accretion-compact", "Accretion Compact", Profile::Compact),
     ] {
-        let curve = Accretion::<u32, u64>::with_profile(side, profile)?;
-        let points = (0..curve.length())
-            .map(|rank| {
-                let point = curve.point(rank);
-                [point[0], point[1], point[2]]
-            })
-            .collect();
+        let points = points_3d(&Accretion::<u32, u64>::with_profile(side, profile)?);
         orders.push((family.into(), label.into(), format!("Direct 3D Accretion profile constructor ({family}), outside the standard 2D/3D registry. Finite-grid measurements do not establish novelty or asymptotic locality."), points));
     }
     let hilbert = native_points("hilbert", side)?;
