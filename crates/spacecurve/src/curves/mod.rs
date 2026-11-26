@@ -12,7 +12,7 @@ pub mod hairyonion;
 pub mod half_coil;
 /// Harmonious Hilbert: compatible traversals of origin-anchored faces.
 pub mod harmonious;
-/// H-curve: a Hilbert-like family using BRGC and orientation transforms.
+/// H-curve: a cyclic Hilbert-like curve over subcubes in Gray-code order.
 pub mod hcurve;
 /// Classic Hilbert curves and utilities.
 pub mod hilbert;

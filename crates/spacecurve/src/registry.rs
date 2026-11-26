@@ -90,7 +90,7 @@ fn registry<C: Coord, I: Index>() -> Vec<CurveEntry<C, I>> {
             size_base: Some(2),
             display: "H-curve",
             constraints: format!(
-                "dimension>=2; dimension<32; size=2^order; order*dimension < {}",
+                "dimension>=2; size=2^order; order*dimension < {} (index bits)",
                 index_bits
             ),
             experimental: false,

@@ -421,20 +421,60 @@ pub mod curves {
     }
 
     pub mod hcurve {
-        //! H-curve: a Hilbert-like family using BRGC and orientation transforms.
+        //! H-curve: a cyclic Hilbert-like curve over subcubes in Gray-code order.
+        //! The H-curve of R. Niedermeier, K. Reinhardt and P. Sanders, "Towards Optimal
+        //! Locality in Mesh-Indexings", in the form for any dimension given by Igor V.
+        //! Netay, "Cyclic space-filling curves and their clustering property"
+        //! (arXiv:2006.10286).
+        //!
+        //! In `d >= 2` dimensions, the curve of order `n` is a Hamiltonian cycle on the
+        //! grid of side `2^n`. Each cell shares a face with the next cell, and the last
+        //! cell shares a face with the first.
+        //!
+        //! A cell is a list of `n` digits of `d` bits each, one digit for each
+        //! coordinate bit. The most significant digit comes first. Bit `b` of a digit
+        //! is the coordinate bit of axis `d - 1 - b`. A cube of order `k + 1` holds
+        //! `2^d` subcubes of order `k`, and the curve visits them in Binary Reflected
+        //! Gray Code order: the subcube of rank `r` has the digit `gray(r)`. Each
+        //! subcube holds a copy of the cycle of order `k`, with no reflection or
+        //! rotation, and the curve goes once round that copy. A copy can differ
+        //! from the cycle only in its first cell (a cyclic shift) and in its direction:
+        //!
+        //! - The inner corner of subcube `q` (the corner at the centre of the cube) has
+        //!   the digits `(!q, ..., !q)`. If the rank of `q` is odd, the curve enters
+        //!   the subcube at that corner. If the rank is even, the curve enters at the
+        //!   next cell along axis `d - 1`, `(!q, ..., !q, !q ^ 1)`. The Gray code flips
+        //!   bit 0 on each even step. Thus consecutive subcubes join corner to corner
+        //!   across faces normal to axis `d - 1`, and side cell to side cell across all
+        //!   other faces.
+        //! - A copy that the curve enters at a corner must end on the side cell of that
+        //!   corner, and a copy that it enters at a side cell must end on the corner.
+        //!   Thus each cycle must go along each corner edge in a known direction. A
+        //!   cycle of order `k >= 2` contains the edge at corner `c` in its subcube
+        //!   `c`, so it gets the direction from its copy of order `k - 1`. The cycle of
+        //!   order 1 is the Gray code. Its direction at corner `!q` depends on the
+        //!   parity of `!q`, but the entry rule depends on the parity of `q`. These
+        //!   parities are the same only when `d` is even. When `d` is odd, the curve
+        //!   therefore goes backwards round each copy of order 1 in a cube of order 2.
+        //!   Each larger cube then gets the correct directions from its subcubes.
+        //!
+        //! The entry cell of subcube `q` has the recursive form `E(q) = (!q, E'(q))`,
+        //! where `E'(q)` is the entry cell one order lower. Thus `entry_position`
+        //! computes entry positions without lookup tables, and the time for each
+        //! mapping is quadratic in the order.
 
-        /// An implementation of the H curve generalization.
+        /// The H-curve on a hypercube of side `2^order` in `dimension >= 2` dimensions.
+        ///
+        /// Level `k` is coordinate bit `k`. Its digit selects a subcube of order `k`.
         #[derive(Debug)]
-        pub struct HCurve<C: Coord, I: Index> {
-            /// The order of the curve (N).
-            pub order: u32,
-            /// The dimension of the H curve (D).
-            pub dimension: u32,
-            /* private fields */
-        }
+        pub struct HCurve<C: Coord, I: Index> {/* private fields */}
 
         impl<C: Coord, I: Index> HCurve<C, I> {
-            /// Construct an H curve to precisely fit a hypercube.
+            /// Construct an H-curve that exactly fills a hypercube.
+            ///
+            /// The dimension must be at least 2. The size must be a power of two, and
+            /// the index type must hold `order * dimension` bits with at least one bit
+            /// to spare.
             pub fn from_dimensions(dimension: u32, size: C) -> crate::error::Result<Self>;
         }
 
