@@ -61,6 +61,11 @@ codegen-units = 1
 debug = false
 opt-level = 3
 
+# Exhaustive curve tests spend their time in curve arithmetic, which is
+# tens of times slower unoptimized.
+[profile.dev.package.spacecurve]
+opt-level = 2
+
 [workspace.metadata.nanocode]
 schema-version = 1
 requires-nanocode = ">=0.1, <0.2"
