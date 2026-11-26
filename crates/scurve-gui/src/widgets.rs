@@ -211,7 +211,7 @@ fn draw_curve_info_pane(
         button_rect.max.y + theme::popup::ANCHOR_OFFSET,
     );
 
-    let area = egui::Area::new(egui::Id::new("curve_info_pane"))
+    let area = egui::Area::new(egui::Id::unique("curve_info_pane"))
         .movable(false)
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::LEFT_TOP)
@@ -729,7 +729,7 @@ pub fn settings_dropdown(
         )
     });
 
-    let area_response = egui::Area::new(egui::Id::new("settings_dropdown"))
+    let area_response = egui::Area::new(egui::Id::unique("settings_dropdown"))
         .movable(false)
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::RIGHT_TOP)

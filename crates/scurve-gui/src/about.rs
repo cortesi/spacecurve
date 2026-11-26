@@ -55,7 +55,7 @@ pub fn show_about_dialog(
 
 /// Track the About dialog open flag; returns (just_opened, storage_id).
 fn track_dialog_open(ctx: &egui::Context) -> (bool, egui::Id) {
-    let id = egui::Id::new("about_dialog_opened");
+    let id = egui::Id::unique("about_dialog_opened");
     let was_just_opened = !ctx.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
     ctx.data_mut(|d| d.insert_temp(id, true));
     (was_just_opened, id)
@@ -72,7 +72,7 @@ fn draw_dim_background(ctx: &egui::Context) {
     // Use Middle order so the dim appears below the Foreground dialog
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Middle,
-        egui::Id::new("about_background"),
+        egui::Id::unique("about_background"),
     ));
     painter.rect_filled(
         screen_rect,
@@ -89,7 +89,7 @@ fn show_about_area(
     center_pos: egui::Pos2,
     should_close: &mut bool,
 ) -> egui::InnerResponse<()> {
-    egui::Area::new(egui::Id::new("about_dialog"))
+    egui::Area::new(egui::Id::unique("about_dialog"))
         .fixed_pos(center_pos)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {

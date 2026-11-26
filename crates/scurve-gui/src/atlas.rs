@@ -242,7 +242,7 @@ fn show_card(
         .expect("registered preview curve")
         .display;
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
     });
     eguidev::track_response(
         format!("pane.atlas.curve.{}", card.planar.name),

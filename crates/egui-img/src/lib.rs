@@ -6,7 +6,6 @@ use std::{
     fs::File,
     io::BufWriter,
     path::{Path, PathBuf},
-    sync::Arc,
 };
 
 use anyhow::{Result, anyhow};
@@ -119,40 +118,24 @@ impl ImageViewer {
         );
     }
 
-    /// Kick off and save a screenshot if configured. Returns true when capture
-    /// completes.
-    fn handle_screenshot(&mut self, ctx: &egui::Context) -> bool {
+    /// Request one capture of the rendered frame when configured. The
+    /// callback saves the PNG and closes the window.
+    fn handle_screenshot(&mut self, ctx: &egui::Context) {
         let Some(state) = self.screenshot.as_mut() else {
-            return false;
+            return;
         };
-
-        if !state.requested {
-            state.requested = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
-            ctx.request_repaint();
-            return false;
+        if state.requested {
+            return;
         }
-
-        let mut captured: Option<Arc<egui::ColorImage>> = None;
-        ctx.input(|input| {
-            for event in &input.events {
-                if let egui::Event::Screenshot { image, .. } = event {
-                    captured = Some(image.clone());
-                    break;
-                }
-            }
-        });
-
-        if let Some(image) = captured {
-            if let Err(err) = save_color_image(&state.output_path, &image) {
+        state.requested = true;
+        let output_path = state.output_path.clone();
+        let close_ctx = ctx.clone();
+        ctx.request_screenshot(move |image| {
+            if let Err(err) = save_color_image(&output_path, &image) {
                 eprintln!("Failed to save screenshot: {err}");
             }
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            return true;
-        }
-
-        ctx.request_repaint();
-        false
+            close_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        });
     }
 
     /// Render the image viewer controls and image surface.
@@ -230,7 +213,7 @@ impl ImageViewer {
 
 impl eframe::App for ImageViewer {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        let _ = self.handle_screenshot(ctx);
+        self.handle_screenshot(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {

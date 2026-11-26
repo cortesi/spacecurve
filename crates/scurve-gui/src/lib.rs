@@ -66,15 +66,6 @@ pub struct ScreenshotConfig {
     pub output_path: PathBuf,
 }
 
-#[derive(Debug)]
-/// Runtime state for screenshot capture requests.
-struct ActiveScreenshot {
-    /// Destination path for the PNG output.
-    output_path: PathBuf,
-    /// Whether we've already requested a frame capture.
-    requested: bool,
-}
-
 /// Launch configuration for the GUI.
 #[derive(Debug, Clone, Default)]
 pub struct GuiOptions {
@@ -287,8 +278,8 @@ pub struct ScurveApp {
     state: Arc<Mutex<FixtureState>>,
     /// Curves available for selection in this run.
     available_curves: Vec<&'static str>,
-    /// Active screenshot request state (when running in screenshot mode).
-    screenshot: Option<ActiveScreenshot>,
+    /// PNG destination of a screenshot not yet requested (screenshot mode).
+    screenshot_path: Option<PathBuf>,
     /// Whether to show developer diagnostics overlay.
     show_dev_overlay: bool,
     /// The sampler and texture belong to the UI thread, outside fixture locks.
@@ -437,6 +428,7 @@ fn build_devmcp(enable_mcp: bool, state: &Arc<Mutex<FixtureState>>, default_curv
     let default_curve = default_curve.to_string();
     let devmcp = DevMcp::new()
         .fixtures(gui_fixtures())
+        .expect("hard-coded spacecurve fixtures are valid")
         .on_fixture_runtime(move |call| {
             state_for_handler
                 .lock()
@@ -547,10 +539,9 @@ impl ScurveApp {
 
         let mut app_state = AppState::default();
         let screenshot_config = options.screenshot;
-        let mut screenshot_runtime = screenshot_config.as_ref().map(|cfg| ActiveScreenshot {
-            output_path: cfg.output_path.clone(),
-            requested: false,
-        });
+        let screenshot_path = screenshot_config
+            .as_ref()
+            .map(|cfg| cfg.output_path.clone());
 
         // Configure initial state based on screenshot target
         if let Some(config) = screenshot_config {
@@ -601,7 +592,7 @@ impl ScurveApp {
             devmcp: build_devmcp(options.enable_mcp, &state, default_curve),
             state,
             available_curves,
-            screenshot: screenshot_runtime.take(),
+            screenshot_path,
             show_dev_overlay: options.show_dev_overlay,
             allrgb: allrgb::AllRgbView::default(),
             atlas: atlas::AtlasView::default(),
@@ -777,41 +768,19 @@ impl ScurveApp {
         ui.separator();
     }
 
-    /// Handle multi-frame screenshot capture and saving to disk.
+    /// Request one capture of the rendered frame in screenshot mode. The
+    /// callback saves the PNG and closes the app.
     fn handle_screenshot(&mut self, ctx: &egui::Context) {
-        let Some(screenshot) = self.screenshot.as_mut() else {
+        let Some(output_path) = self.screenshot_path.take() else {
             return;
         };
-
-        // Request a screenshot on the second frame to ensure overlays are fully
-        // drawn.
-        if !screenshot.requested {
-            screenshot.requested = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
-            ctx.request_repaint();
-            return;
-        }
-
-        let mut captured: Option<Arc<egui::ColorImage>> = None;
-        ctx.input(|input| {
-            for event in &input.events {
-                if let egui::Event::Screenshot { image, .. } = event {
-                    captured = Some(image.clone());
-                    break;
-                }
-            }
-        });
-
-        if let Some(image) = captured {
-            if let Err(err) = save_color_image(&screenshot.output_path, &image) {
+        let close_ctx = ctx.clone();
+        ctx.request_screenshot(move |image| {
+            if let Err(err) = save_color_image(&output_path, &image) {
                 eprintln!("Failed to save screenshot: {err}");
             }
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        } else {
-            // Keep driving frames until the platform delivers the screenshot
-            // event.
-            ctx.request_repaint();
-        }
+            close_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        });
     }
 
     /// Smooth and store the latest frame time (ms) for dev overlay.
@@ -860,7 +829,7 @@ impl ScurveApp {
             egui::pos2(screen_rect.max.x - 12.0, screen_rect.min.y + 12.0)
         };
 
-        egui::Area::new(egui::Id::new("dev_frame_time_overlay"))
+        egui::Area::new(egui::Id::unique("dev_frame_time_overlay"))
             .order(egui::Order::Tooltip)
             .fixed_pos(pos)
             .show(ctx, |ui| {
