@@ -639,6 +639,24 @@ pub mod curves {
 
     pub mod onion {
         //! Onion curve family operating on L∞ shells (single consolidated module).
+        //! The Onion Curve is a space-filling curve named after the core concept of
+        //! "peeling" an N-dimensional hypercube layer by layer, like an onion.
+        //!
+        //! See: <https://arxiv.org/abs/1801.07399>
+        //!
+        //! Notes:
+        //! * L=2 uses a continuous Gray‑code generalisation (O(N-1) then reversed
+        //!   O(N-1) with the last coordinate as the discriminator).
+        //! * For N>2 and L>2 this implementation can have non-face-adjacent steps. It
+        //!   uses an onion on each half-face instead of a boustrophedon stripe.
+        //!
+        //! The full implementation (core logic plus 2D/L2/rectangular/3D
+        //! specialisations) lives in this single module to make the traversal easier to
+        //! follow.
+        //!
+        //! A finite-grid ordering and a continuous space-filling limit have different
+        //! constraints. In particular, parity obstructions on some odd grids do not
+        //! prove that every finite three-dimensional shell traversal must jump.
 
         /// Onion curve operating on L∞ shells in N‑D.
         #[derive(Debug)]
