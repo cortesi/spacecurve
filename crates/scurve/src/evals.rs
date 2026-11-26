@@ -231,7 +231,6 @@ pub fn handle_wl(
     let metric_list = parse_csv_list(&options.metrics, "metric")?;
 
     let selected_metrics = resolve_metric_defs(wl::METRIC_DEFS, metric_list.as_deref())?;
-    let _metric_selection = WlMetricSelection::from_defs(&selected_metrics);
 
     let (mut curves, skipped, used_default) = select_curves(
         dimension,
@@ -403,49 +402,6 @@ fn default_segment_lengths(length: Index) -> Result<Vec<u32>> {
     }
 
     Ok(lengths)
-}
-
-#[derive(Clone, Copy, Debug)]
-/// Selection flags for WL metric columns.
-struct WlMetricSelection {
-    /// Include WL∞ max values (and argmax column).
-    wl_inf_max: bool,
-    /// Include WL∞ mean values.
-    wl_inf_mean: bool,
-    /// Include WL∞ p95 values.
-    wl_inf_p95: bool,
-    /// Include WL2 max values (and argmax column).
-    wl2_max: bool,
-    /// Include WL2 mean values.
-    wl2_mean: bool,
-    /// Include WL2 p95 values.
-    wl2_p95: bool,
-}
-
-impl WlMetricSelection {
-    /// Build a selection from a metric definition list.
-    fn from_defs(defs: &[&MetricDef]) -> Self {
-        let mut selection = Self {
-            wl_inf_max: false,
-            wl_inf_mean: false,
-            wl_inf_p95: false,
-            wl2_max: false,
-            wl2_mean: false,
-            wl2_p95: false,
-        };
-        for def in defs {
-            match def.name {
-                "wl-inf-max" => selection.wl_inf_max = true,
-                "wl-inf-mean" => selection.wl_inf_mean = true,
-                "wl-inf-p95" => selection.wl_inf_p95 = true,
-                "wl2-max" => selection.wl2_max = true,
-                "wl2-mean" => selection.wl2_mean = true,
-                "wl2-p95" => selection.wl2_p95 = true,
-                _ => {}
-            }
-        }
-        selection
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -1022,12 +978,10 @@ impl JsonWlOutput {
             .map(|def| JsonMetricDef::from(*def))
             .collect::<Vec<_>>();
 
-        let metric_selection = WlMetricSelection::from_defs(metrics);
-        let quantile_method = if metric_selection.wl_inf_p95 || metric_selection.wl2_p95 {
-            Some(QUANTILE_METHOD_R7)
-        } else {
-            None
-        };
+        let quantile_method = metrics
+            .iter()
+            .any(|def| matches!(def.name, "wl-inf-p95" | "wl2-p95"))
+            .then_some(QUANTILE_METHOD_R7);
 
         let results = results
             .into_iter()
@@ -1059,18 +1013,11 @@ impl JsonWlOutput {
 
 /// Build a metrics map for a WL row using the selected definitions.
 fn wl_metrics_map(row: &wl::WlRow<Index>, metrics: &[&MetricDef]) -> BTreeMap<String, f64> {
-    let mut map = BTreeMap::new();
-    for def in metrics {
-        let value = match def.name {
-            "wl-inf-max" => Some(row.wl_inf_max),
-            "wl-inf-mean" => row.wl_inf_mean,
-            "wl-inf-p95" => row.wl_inf_p95,
-            "wl2-max" => Some(row.wl2_max),
-            "wl2-mean" => row.wl2_mean,
-            "wl2-p95" => row.wl2_p95,
-            _ => None,
-        };
-        map.insert(def.name.to_string(), value.unwrap_or(f64::NAN));
-    }
-    map
+    metrics
+        .iter()
+        .map(|def| {
+            let value = wl_metric_value(row, def.name).unwrap_or(f64::NAN);
+            (def.name.to_string(), value)
+        })
+        .collect()
 }
