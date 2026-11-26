@@ -490,15 +490,7 @@ fn onion_index_rect<C: Coord, I: Index>(sizes: &[C], p: &[C]) -> I {
     }
 
     // Volumes
-    let total: I = sizes.iter().fold(I::one(), |acc, &x| {
-        acc.checked_mul(&to_index::<C, I>(x))
-            .expect("overflow in rectangular total volume")
-    });
-    let inner_vol: I = inner_sizes.iter().fold(I::one(), |acc, &x| {
-        acc.checked_mul(&to_index::<C, I>(x))
-            .expect("overflow in rectangular inner volume")
-    });
-    let outer = total - inner_vol;
+    let outer = volume::<C, I>(sizes.iter().copied()) - volume::<C, I>(inner_sizes.iter().copied());
 
     if is_inner {
         // Shift inwards and recurse.
@@ -529,41 +521,14 @@ fn onion_index_rect<C: Coord, I: Index>(sizes: &[C], p: &[C]) -> I {
     // 3) Offset of partitions P_j for j < i*
     let mut offset_p: I = I::zero();
     for j in 0..i_star {
-        let side_factor: I = if sizes[j] >= two() {
-            I::one() + I::one()
-        } else {
-            I::one()
-        };
-        // pre product: ∏_{k<j} (L_k - 2)
-        let pre: I = sizes[..j].iter().fold(I::one(), |acc, &l_k| {
-            acc.checked_mul(&to_index::<C, I>(l_k.saturating_sub(two())))
-                .expect("overflow in pre product")
-        });
-        // post product: ∏_{k>j} L_k
-        let post: I = sizes[j + 1..].iter().fold(I::one(), |acc, &l_k| {
-            acc.checked_mul(&to_index::<C, I>(l_k))
-                .expect("overflow in post product")
-        });
-        let size_pj = side_factor
-            .checked_mul(&pre)
-            .and_then(|x| x.checked_mul(&post))
-            .expect("overflow in size(P_j)");
         offset_p = offset_p
-            .checked_add(&size_pj)
+            .checked_add(&partition_size::<C, I>(sizes, j))
             .expect("overflow in offset_p");
     }
 
     // 4) Select sub-part on dimension i* (low vs high). If L_i*==1 there is
     //    only one side.
-    let pre_i: I = sizes[..i_star].iter().fold(I::one(), |acc, &l_k| {
-        acc.checked_mul(&to_index::<C, I>(l_k.saturating_sub(two())))
-            .expect("overflow in pre_i")
-    });
-    let post_i: I = sizes[i_star + 1..].iter().fold(I::one(), |acc, &l_k| {
-        acc.checked_mul(&to_index::<C, I>(l_k))
-            .expect("overflow in post_i")
-    });
-    let face_block = pre_i.checked_mul(&post_i).expect("overflow in face_block");
+    let face_block = face_block_size::<C, I>(sizes, i_star);
 
     let mut offset_sub = I::zero();
     if sizes[i_star] >= two() && p[i_star] == sizes[i_star] - C::one() {
@@ -594,6 +559,35 @@ fn onion_index_rect<C: Coord, I: Index>(sizes: &[C], p: &[C]) -> I {
     offset_p + offset_sub + i_face
 }
 
+/// Number of cells in a rectangle with side lengths `sizes`.
+fn volume<C: Coord, I: Index>(sizes: impl IntoIterator<Item = C>) -> I {
+    sizes.into_iter().fold(I::one(), |acc, x| {
+        acc.checked_mul(&to_index::<C, I>(x))
+            .expect("rectangle volume fits the validated curve length")
+    })
+}
+
+/// Cells on one side of outer partition `P_j`: `∏_{k<j} (L_k - 2) · ∏_{k>j}
+/// L_k`, since partitions before `j` already hold both ends of those axes.
+fn face_block_size<C: Coord, I: Index>(sizes: &[C], j: usize) -> I {
+    let pre: I = volume(sizes[..j].iter().map(|&l_k| l_k.saturating_sub(two())));
+    pre.checked_mul(&volume::<C, I>(sizes[j + 1..].iter().copied()))
+        .expect("face block fits the validated curve length")
+}
+
+/// Cells in outer partition `P_j`: a face block on each side of axis `j`, or
+/// a single block when `L_j == 1`.
+fn partition_size<C: Coord, I: Index>(sizes: &[C], j: usize) -> I {
+    let block = face_block_size::<C, I>(sizes, j);
+    if sizes[j] >= two() {
+        block
+            .checked_add(&block)
+            .expect("partition fits the validated curve length")
+    } else {
+        block
+    }
+}
+
 /// Inverse mapping for `onion_index_rect` on a rectangular face.
 fn onion_point_rect<C: Coord, I: Index>(sizes: &[C], mut index: I) -> Vec<C> {
     let m = sizes.len();
@@ -605,19 +599,8 @@ fn onion_point_rect<C: Coord, I: Index>(sizes: &[C], mut index: I) -> Vec<C> {
     }
 
     // Inner sizes and volumes
-    let mut inner_sizes: Vec<C> = Vec::with_capacity(m);
-    for &l_i in sizes.iter() {
-        inner_sizes.push(l_i.saturating_sub(two()));
-    }
-    let total: I = sizes.iter().fold(I::one(), |acc, &x| {
-        acc.checked_mul(&to_index::<C, I>(x))
-            .expect("overflow in rectangular total volume")
-    });
-    let inner_vol: I = inner_sizes.iter().fold(I::one(), |acc, &x| {
-        acc.checked_mul(&to_index::<C, I>(x))
-            .expect("overflow in rectangular inner volume")
-    });
-    let outer = total - inner_vol;
+    let inner_sizes: Vec<C> = sizes.iter().map(|&l_i| l_i.saturating_sub(two())).collect();
+    let outer = volume::<C, I>(sizes.iter().copied()) - volume::<C, I>(inner_sizes.iter().copied());
 
     if index >= outer {
         // Inner
@@ -632,24 +615,7 @@ fn onion_point_rect<C: Coord, I: Index>(sizes: &[C], mut index: I) -> Vec<C> {
     // Outer: find partition P_i*
     let mut i_star: usize = usize::MAX;
     for j in 0..m {
-        let side_factor: I = if sizes[j] >= two() {
-            I::one() + I::one()
-        } else {
-            I::one()
-        };
-        let pre: I = sizes[..j].iter().fold(I::one(), |acc, &l_k| {
-            acc.checked_mul(&to_index::<C, I>(l_k.saturating_sub(two())))
-                .expect("overflow in pre product")
-        });
-        let post: I = sizes[j + 1..].iter().fold(I::one(), |acc, &l_k| {
-            acc.checked_mul(&to_index::<C, I>(l_k))
-                .expect("overflow in post product")
-        });
-        let size_pj = side_factor
-            .checked_mul(&pre)
-            .and_then(|x| x.checked_mul(&post))
-            .expect("overflow in size(P_j)");
-
+        let size_pj = partition_size::<C, I>(sizes, j);
         if index < size_pj {
             i_star = j;
             break;
@@ -663,15 +629,7 @@ fn onion_point_rect<C: Coord, I: Index>(sizes: &[C], mut index: I) -> Vec<C> {
     );
 
     // Select sub-part (low/high) and compute index within half-face
-    let pre_i: I = sizes[..i_star].iter().fold(I::one(), |acc, &l_k| {
-        acc.checked_mul(&to_index::<C, I>(l_k.saturating_sub(two())))
-            .expect("overflow in pre_i")
-    });
-    let post_i: I = sizes[i_star + 1..].iter().fold(I::one(), |acc, &l_k| {
-        acc.checked_mul(&to_index::<C, I>(l_k))
-            .expect("overflow in post_i")
-    });
-    let face_block = pre_i.checked_mul(&post_i).expect("overflow in face_block");
+    let face_block = face_block_size::<C, I>(sizes, i_star);
 
     let high_side: bool;
     if sizes[i_star] >= two() {
