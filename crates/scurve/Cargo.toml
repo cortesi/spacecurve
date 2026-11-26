@@ -44,5 +44,3 @@ serde = { version = "1.0.228", features = ["derive"] }
 assert_cmd = "2.1.2"
 tempfile = "3.24.0"
 
-[lib]
-doctest = false

@@ -24,17 +24,17 @@ const TEMPLATE: &str = include_str!("../../assets/accretion-lab.html");
 
 /// Rank-binned scalar fixture shared unchanged by every curve.
 #[derive(Serialize)]
-pub(super) struct Signal {
+struct Signal {
     /// Stable signal identifier used in metric keys.
-    pub(super) key: &'static str,
+    key: &'static str,
     /// Display name.
-    pub(super) label: &'static str,
+    label: &'static str,
     /// Binned fixture or per-rank deterministic independent-control sample.
-    pub(super) kind: &'static str,
+    kind: &'static str,
     /// Exact fixture construction.
     description: &'static str,
     /// Sixty-four bin values, or an empty array for the per-rank iid control.
-    pub(super) values: Vec<f64>,
+    values: Vec<f64>,
 }
 
 /// A finite traversal and its measured scalar results.

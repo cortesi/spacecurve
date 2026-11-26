@@ -3,6 +3,19 @@
 //! Provides subcommands to render curve maps, visualize files, and launch the
 //! GUI.
 
+/// Center-out 3D research lab, sparse data visualizations, and measurements.
+mod accretion;
+/// Offline interactive atlas and reproducible measurements for Loom.
+mod atlas;
+/// Commands for generating images from inputs and patterns.
+mod cmd;
+/// Evaluation command handlers.
+mod evals;
+/// Helpers to render maps and drawing primitives.
+mod map;
+/// Writers for offline HTML reports and their companion files.
+mod report;
+
 use std::{
     ops::Range,
     path::{Path, PathBuf},
@@ -14,11 +27,8 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colornames::Color;
 use image::{Rgba, RgbaImage};
-use scurve::{accretion, atlas, cmd, map, map::MapPalette};
+use map::MapPalette;
 use spacecurve::registry;
-
-/// Evaluation command handlers.
-mod evals;
 
 /// Half-open range of curve offsets parsed from `--chunk`.
 #[derive(Clone, Copy, Debug)]

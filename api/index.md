@@ -38,18 +38,8 @@ GUI application for exploring space‑filling curves using egui/eframe.
 - Items: 129
 - Exposes: anyhow, eframe, egui, egui_commonmark, spacecurve
 
-## scurve
-
-CLI utilities for visualizing space-filling curves.
-
-- Publish: crates.io
-- Declared features: default, devtools
-- Binaries: scurve
-- Workspace dependencies: egui-img, scurve-gui, spacecurve
-- Workspace dependents: none
-- Items: 14
-- Exposes: anyhow, image, spacecurve
-
 ## Binary-only packages
+
+- scurve: workspace dependencies: egui-img, scurve-gui, spacecurve
 
 - xtask: workspace dependencies: none
