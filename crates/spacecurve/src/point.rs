@@ -1,6 +1,6 @@
 //! Lightweight N-dimensional point type used by curve implementations.
 
-use std::{ops::Deref, vec::Vec};
+use std::ops::Deref;
 
 use smallvec::SmallVec;
 
