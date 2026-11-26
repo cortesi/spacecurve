@@ -24,8 +24,6 @@ pub struct GridSpec<C: Coord, I: Index> {
     length: I,
     /// Order (bits per axis) when `size` is a power of two.
     order: Option<u32>,
-    /// Bit width per axis when `size` is a power of two.
-    bits_per_axis: Option<u32>,
 }
 
 impl<C: Coord, I: Index> GridSpec<C, I> {
@@ -56,13 +54,12 @@ impl<C: Coord, I: Index> GridSpec<C, I> {
             size,
             length,
             order: None,
-            bits_per_axis: None,
         })
     }
 
     /// Construct a spec requiring `size` to be a positive power of two.
     ///
-    /// Populates `order` and `bits_per_axis` with `size.trailing_zeros()`.
+    /// Sets `order` to `size.trailing_zeros()`.
     pub fn power_of_two(dimension: u32, size: C) -> error::Result<Self> {
         if size.is_zero() || (size & (size - C::one())) != C::zero() {
             return Err(Error::Size(
@@ -71,9 +68,7 @@ impl<C: Coord, I: Index> GridSpec<C, I> {
         }
 
         let mut spec = Self::new(dimension, size)?;
-        let order = size.trailing_zeros();
-        spec.order = Some(order);
-        spec.bits_per_axis = Some(order);
+        spec.order = Some(size.trailing_zeros());
         Ok(spec)
     }
 
@@ -90,7 +85,7 @@ impl<C: Coord, I: Index> GridSpec<C, I> {
     ///
     /// Useful for curves that encode indices using `bits_per_axis * dimension`.
     pub fn require_index_bits_lt(&self, limit: u32) -> error::Result<()> {
-        if let Some(bits) = self.bits_per_axis {
+        if let Some(bits) = self.order {
             let total_bits = (bits as u128) * (self.dimension as u128);
             if total_bits >= limit as u128 {
                 return Err(Error::Size(format!(
@@ -122,8 +117,9 @@ impl<C: Coord, I: Index> GridSpec<C, I> {
     }
 
     /// Bit width per coordinate for power‑of‑two grids (when available).
+    /// This equals the order.
     pub fn bits_per_axis(&self) -> Option<u32> {
-        self.bits_per_axis
+        self.order
     }
 }
 

@@ -1019,6 +1019,7 @@ pub mod spec {
 
     impl<C: Coord, I: Index> GridSpec<C, I> {
         /// Bit width per coordinate for power‑of‑two grids (when available).
+        /// This equals the order.
         pub fn bits_per_axis(&self) -> Option<u32>;
 
         /// Dimension count.
@@ -1039,7 +1040,7 @@ pub mod spec {
 
         /// Construct a spec requiring `size` to be a positive power of two.
         ///
-        /// Populates `order` and `bits_per_axis` with `size.trailing_zeros()`.
+        /// Sets `order` to `size.trailing_zeros()`.
         pub fn power_of_two(dimension: u32, size: C) -> crate::error::Result<Self>;
 
         /// Require that the total number of index bits is strictly less than
