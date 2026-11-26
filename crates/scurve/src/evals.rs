@@ -926,3 +926,25 @@ fn wl_metrics_map(row: &wl::WlRow<Index>, metrics: &[&MetricDef]) -> BTreeMap<St
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::parse_csv;
+
+    #[test]
+    fn parse_csv_trims_items_and_rejects_bad_lists() {
+        assert_eq!(parse_csv::<u32>(None, "length").unwrap(), None);
+        assert_eq!(
+            parse_csv::<u32>(Some(" 4, 8,,16 "), "length").unwrap(),
+            Some(vec![4, 8, 16])
+        );
+        assert_eq!(
+            parse_csv::<String>(Some("hilbert,scan"), "curve").unwrap(),
+            Some(vec!["hilbert".to_string(), "scan".to_string()])
+        );
+        let message = |input| format!("{:#}", parse_csv::<u32>(Some(input), "length").unwrap_err());
+        assert_eq!(message(" , "), "length list is empty");
+        assert_eq!(message("4,04"), "duplicate length '4'");
+        assert!(message("4,x").starts_with("invalid length 'x'"));
+    }
+}
