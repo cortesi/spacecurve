@@ -117,8 +117,6 @@ struct SnakeDraw {
     color: egui::Color32,
     /// Points to render (either a polyline or a single segment).
     points: Vec<egui::Pos2>,
-    /// Optional cap-shortening flags for single segments.
-    shorten: Option<(bool, bool)>,
 }
 
 /// Draw an animated Atlas preview using the interactive canvas's styling.
@@ -434,20 +432,11 @@ fn draw_projected_curve(
                 &mut render_cache.snake_mask_3d,
             )
         };
-        let snake_included = snake_included_mask(
-            snake_segments,
-            &render_cache.cache_connected,
-            shared_settings.snake_long_jumps,
-            &mut render_cache.snake_included_3d,
-        );
         let draws = collect_snake_draws(
             &render_cache.cache_3d_screen,
             &render_cache.cache_3d_points,
             &render_cache.cache_connected,
             closing_adjacent,
-            snake_included,
-            &render_cache.cache_caps,
-            snake_segments,
             shared_settings.snake_long_jumps,
             tail_segment,
             tail_frac,
@@ -639,30 +628,6 @@ fn draw_curve_segments(
     }
 }
 
-/// Build a membership mask for snake segments that should be included given
-/// visibility rules.
-fn snake_included_mask<'a>(
-    snake_segments: &[usize],
-    connected: &[bool],
-    show_long_jumps: bool,
-    scratch: &'a mut Vec<bool>,
-) -> &'a [bool] {
-    let len = connected.len();
-    if scratch.len() < len {
-        scratch.resize(len, false);
-    } else {
-        scratch[..len].fill(false);
-    }
-
-    for &i in snake_segments {
-        if i < len && (show_long_jumps || connected[i]) {
-            scratch[i] = true;
-        }
-    }
-
-    &scratch[..len]
-}
-
 /// Turn snake segments into depth‑sortable draw primitives with interpolated
 /// endpoints.
 ///
@@ -676,9 +641,6 @@ fn collect_snake_draws(
     pts3d: &[[f32; 3]],
     connected: &[bool],
     closing_adjacent: bool,
-    _snake_included: &[bool],
-    _shorten_caps: &[(bool, bool)],
-    _snake_segments: &[usize],
     snake_long_jumps: bool,
     tail_segment: usize,
     tail_frac: f32,
@@ -752,7 +714,6 @@ fn collect_snake_draws(
                 width: segment_line_width(brightness),
                 color: snake_color_with_brightness(brightness),
                 points: snake_pts,
-                shorten: None,
             });
         }
 
@@ -805,7 +766,6 @@ fn collect_snake_draws(
                     width: segment_line_width(brightness),
                     color: snake_color_with_brightness(brightness),
                     points: current_pts.clone(),
-                    shorten: None,
                 });
             }
             current_pts.clear();
@@ -834,7 +794,6 @@ fn collect_snake_draws(
             width: segment_line_width(brightness),
             color: snake_color_with_brightness(brightness),
             points: current_pts,
-            shorten: None,
         });
     }
 
@@ -871,15 +830,14 @@ fn draw_snake_draws(painter: &egui::Painter, draws: &[SnakeDraw], bins: &mut [Ve
                     Stroke::new(d.width, d.color),
                 ));
             } else if d.points.len() == 2 {
-                let (shorten_start, shorten_end) = d.shorten.unwrap_or((false, false));
                 add_segment_to_mesh(
                     &mut mesh,
                     d.points[0],
                     d.points[1],
                     d.width,
                     d.color,
-                    shorten_start,
-                    shorten_end,
+                    false,
+                    false,
                 );
             }
         }
@@ -1031,9 +989,6 @@ mod tests {
             &points_3d,
             &connected,
             is_adjacent_3d(&original[original.len() - 1], &original[0]),
-            &[],
-            &[],
-            &[],
             false,
             tail_segment,
             tail_frac,

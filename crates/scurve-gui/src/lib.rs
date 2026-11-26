@@ -199,12 +199,8 @@ pub struct RenderCache {
     pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
     pub snake_segments_3d: Vec<usize>,
-    /// Reusable membership mask for 2D snake lookups.
-    pub snake_mask_2d: Vec<bool>,
     /// Reusable membership mask for 3D snake lookups.
     pub snake_mask_3d: Vec<bool>,
-    /// Reusable inclusion mask for visible 3D snake segments.
-    pub snake_included_3d: Vec<bool>,
     /// Latest canvas rect for positioning overlays relative to the view.
     pub last_canvas_rect: Option<egui::Rect>,
     /// Reusable buffer for 3D rendering (projected points).
@@ -232,9 +228,7 @@ impl Default for RenderCache {
             atlas_status: None,
             snake_segments_2d: Vec::new(),
             snake_segments_3d: Vec::new(),
-            snake_mask_2d: Vec::new(),
             snake_mask_3d: Vec::new(),
-            snake_included_3d: Vec::new(),
             last_canvas_rect: None,
             cache_3d_points: Vec::new(),
             cache_3d_screen: Vec::new(),

@@ -41,23 +41,6 @@ pub fn advance_snake_offset(
     }
 }
 
-/// Calculate which segments the snake should occupy given an offset and length
-/// percentage.
-pub fn calculate_snake_segments(
-    snake_offset: f32,
-    snake_length_percent: f32,
-    curve_length: spacecurve::DefaultIndex,
-) -> Vec<usize> {
-    let mut segments = Vec::new();
-    fill_snake_segments(
-        &mut segments,
-        snake_offset,
-        snake_length_percent,
-        curve_length,
-    );
-    segments
-}
-
 /// Fill a preallocated buffer with the indices occupied by the snake overlay.
 pub fn fill_snake_segments(
     out: &mut Vec<usize>,

@@ -110,12 +110,8 @@ pub struct RenderCache {
     pub snake_segments_2d: Vec<usize>,
     /// Reusable buffer for 3D snake segment indices.
     pub snake_segments_3d: Vec<usize>,
-    /// Reusable membership mask for 2D snake lookups.
-    pub snake_mask_2d: Vec<bool>,
     /// Reusable membership mask for 3D snake lookups.
     pub snake_mask_3d: Vec<bool>,
-    /// Reusable inclusion mask for visible 3D snake segments.
-    pub snake_included_3d: Vec<bool>,
     /// Latest canvas rect for positioning overlays relative to the view.
     pub last_canvas_rect: Option<Rect>,
     /// Reusable buffer for 3D rendering (projected points).
@@ -277,14 +273,6 @@ pub mod snake {
         increment: f32,
         curve_length: Option<DefaultIndex>,
     ) -> f32;
-
-    /// Calculate which segments the snake should occupy given an offset and length
-    /// percentage.
-    pub fn calculate_snake_segments(
-        snake_offset: f32,
-        snake_length_percent: f32,
-        curve_length: DefaultIndex,
-    ) -> Vec<usize>;
 
     /// Fill a preallocated buffer with the indices occupied by the snake overlay.
     pub fn fill_snake_segments(

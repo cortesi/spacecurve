@@ -6,7 +6,7 @@ use eguidev::{WidgetMeta, WidgetRole, WidgetRoleMeta};
 
 use crate::{
     selection::SelectedCurve,
-    snake::{fill_snake_segments, is_adjacent_2d, snake_membership_mask},
+    snake::{fill_snake_segments, is_adjacent_2d},
     theme::{self, curve_glow_color, curve_glow_color_alpha},
 };
 
@@ -151,17 +151,6 @@ fn draw_2d_canvas(
                 shared_settings.snake_length,
                 curve_length,
             );
-            let snake_segments = &render_cache.snake_segments_2d;
-
-            let snake_mask: &[bool] = if shared_settings.snake_long_jumps {
-                &[]
-            } else {
-                snake_membership_mask(
-                    snake_segments,
-                    curve_points.len(),
-                    &mut render_cache.snake_mask_2d,
-                )
-            };
 
             let snake_color = theme::snake_color_with_brightness(1.0);
             let snake_width = line_width * theme::canvas_2d::SNAKE_WIDTH_MULTIPLIER;
@@ -171,8 +160,6 @@ fn draw_2d_canvas(
                 &painter,
                 curve_points,
                 screen_points,
-                snake_segments,
-                snake_mask,
                 snake_stroke,
                 shared_settings.snake_long_jumps,
                 &mut render_cache.cache_2d_run,
@@ -296,8 +283,6 @@ fn draw_snake_overlay(
     painter: &egui::Painter,
     curve_points: &[[u32; 2]],
     screen_points: &[egui::Pos2],
-    _snake_segments: &[usize],
-    _snake_mask: &[bool],
     snake_stroke: Stroke,
     show_long_jumps: bool,
     current_run: &mut Vec<egui::Pos2>,
@@ -412,11 +397,9 @@ fn draw_snake_overlay(
     if head_frac > 0.0 {
         let head_next = (head_segment + 1) % n;
         let head_adjacent = is_adjacent_2d(&curve_points[head_segment], &curve_points[head_next]);
+        // A non-adjacent head ends the run at head_segment.
         if head_adjacent && !current_run.is_empty() {
             current_run.push(head_screen);
-        } else if !current_run.is_empty() {
-            // Non-adjacent: end run at head_segment, don't add interpolated
-            // point
         }
     }
 
