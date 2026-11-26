@@ -5056,7 +5056,6 @@ dependencies = [
  "criterion",
  "getrandom 0.4.3",
  "num-traits",
- "paste",
  "proptest",
  "rand 0.10.2",
  "rand_chacha 0.10.0",

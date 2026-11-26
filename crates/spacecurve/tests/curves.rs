@@ -1,88 +1,209 @@
-//! Integration tests checking reflection and continuity properties.
+//! Exhaustive checks of the properties each registered curve claims, plus
+//! fixed Onion orderings.
+
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use spacecurve::{
         DefaultCoord, DefaultCurve, DefaultIndex, SpaceCurve, curve_from_name,
-        curves::onion::OnionCurve, error, point::Point,
+        curves::onion::OnionCurve, error, point::Point, registry,
     };
 
-    fn pattern_reflects(pattern_name: &str, p: &DefaultCurve) {
-        for off in 0..p.length() {
-            let pt = p.point(off);
-            let off2 = p.index(&pt);
-            assert_eq!(
-                off2, off,
-                "Pattern {pattern_name} does not reflect: {off} -> {pt:?} -> {off2}"
+    /// How consecutive points of a curve relate on one grid.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Steps {
+        /// Some consecutive points are not grid neighbours.
+        Jumps,
+        /// Every consecutive pair of points shares a face.
+        Continuous,
+        /// Continuous, and the last point also neighbours the first.
+        Cyclic,
+    }
+
+    use Steps::{Continuous, Cyclic, Jumps};
+
+    /// One checked grid: `(dimension, side, steps)`.
+    type Grid = (u32, u32, Steps);
+
+    /// The grids each curve is checked on. Side-2 grids are omitted where
+    /// they would trivially close a cycle.
+    ///
+    /// Every registered curve must appear here, so a new curve cannot skip
+    /// these checks.
+    const CLAIMS: &[(&str, &[Grid])] = &[
+        (
+            "hilbert",
+            &[
+                (1, 8, Continuous),
+                (2, 16, Continuous),
+                (3, 8, Continuous),
+                (4, 4, Continuous),
+                (5, 4, Continuous),
+            ],
+        ),
+        (
+            "scan",
+            &[
+                (1, 7, Continuous),
+                (2, 10, Continuous),
+                (3, 5, Continuous),
+                (4, 3, Continuous),
+            ],
+        ),
+        (
+            "zorder",
+            &[
+                (1, 8, Continuous),
+                (2, 8, Jumps),
+                (3, 4, Jumps),
+                (4, 2, Jumps),
+            ],
+        ),
+        (
+            "hcurve",
+            &[
+                (2, 16, Cyclic),
+                (3, 8, Cyclic),
+                (4, 4, Cyclic),
+                (5, 2, Cyclic),
+            ],
+        ),
+        (
+            "onion",
+            &[
+                (2, 5, Continuous),
+                (2, 8, Continuous),
+                (3, 4, Jumps),
+                (4, 3, Jumps),
+            ],
+        ),
+        (
+            "hairyonion",
+            &[
+                (1, 6, Continuous),
+                (2, 7, Continuous),
+                (3, 4, Continuous),
+                (4, 3, Continuous),
+            ],
+        ),
+        (
+            "gray",
+            &[
+                (1, 4, Jumps),
+                (2, 4, Jumps),
+                (3, 4, Jumps),
+                (4, 2, Cyclic),
+            ],
+        ),
+        (
+            "loom",
+            &[
+                (1, 27, Continuous),
+                (2, 27, Continuous),
+                (3, 9, Continuous),
+                (6, 3, Continuous),
+            ],
+        ),
+        (
+            "meurthe",
+            &[(1, 27, Continuous), (2, 27, Continuous), (3, 9, Continuous)],
+        ),
+        (
+            "peano",
+            &[(1, 27, Continuous), (2, 27, Continuous), (3, 9, Continuous)],
+        ),
+        (
+            "coil",
+            &[(1, 27, Continuous), (2, 27, Continuous), (3, 9, Continuous)],
+        ),
+        (
+            "half-coil",
+            &[(1, 27, Continuous), (2, 27, Continuous), (3, 9, Continuous)],
+        ),
+        (
+            "harmonious-hilbert",
+            &[
+                (1, 8, Continuous),
+                (2, 16, Continuous),
+                (3, 8, Continuous),
+                (4, 4, Continuous),
+            ],
+        ),
+        (
+            "moore",
+            &[
+                (2, 16, Cyclic),
+                (3, 8, Cyclic),
+                (4, 4, Cyclic),
+                (6, 2, Cyclic),
+            ],
+        ),
+    ];
+
+    /// Manhattan distance between two points.
+    fn manhattan(a: &Point<DefaultCoord>, b: &Point<DefaultCoord>) -> u32 {
+        a.iter().zip(b.iter()).map(|(x, y)| x.abs_diff(*y)).sum()
+    }
+
+    /// Check bijection and the claimed step behaviour on every point.
+    fn check(curve: &DefaultCurve, side: u32, steps: Steps, label: &str) {
+        let mut seen = HashSet::new();
+        let mut jumps = 0;
+        let mut previous: Option<Point<DefaultCoord>> = None;
+        for index in 0..curve.length() {
+            let point = curve.point(index);
+            assert!(
+                point.iter().all(|&x| x < side),
+                "{label}: {point:?} out of range"
             );
+            assert!(seen.insert(point.to_vec()), "{label}: {point:?} repeats");
+            assert_eq!(curve.index(&point), index, "{label}: index of {point:?}");
+            if let Some(previous) = &previous
+                && manhattan(previous, &point) != 1
+            {
+                jumps += 1;
+                assert_ne!(steps, Continuous, "{label}: jump at {index}");
+                assert_ne!(steps, Cyclic, "{label}: jump at {index}");
+            }
+            previous = Some(point);
+        }
+        if steps == Jumps {
+            assert!(jumps > 0, "{label}: claims jumps but is continuous");
+        }
+        let closed = manhattan(&previous.expect("nonempty curve"), &curve.point(0)) == 1;
+        assert_eq!(steps == Cyclic, closed, "{label}: closing step");
+    }
+
+    #[test]
+    fn every_registered_curve_has_claims() {
+        let claimed: Vec<_> = CLAIMS.iter().map(|(key, _)| *key).collect();
+        assert_eq!(claimed, registry::curve_names(true));
+    }
+
+    #[test]
+    fn curves_are_bijections_with_their_claimed_steps() {
+        for (key, grids) in CLAIMS {
+            for &(dimension, side, steps) in *grids {
+                let label = format!("{key} {dimension}D side {side}");
+                let curve = curve_from_name(key, dimension, side).expect(&label);
+                check(curve.as_ref(), side, steps, &label);
+            }
         }
     }
 
-    fn pattern_continuous(pattern_name: &str, p: &DefaultCurve) {
-        for off in 1..p.length() {
-            let pt1 = p.point(off);
-            let pt2 = p.point(off - 1);
-            assert_eq!(
-                pt1.distance(&pt2),
-                1.0,
-                "Pattern {} is discontinuous at offset {}: distance between {:?} and {:?} is {}",
-                pattern_name,
-                off - 1,
-                pt2,
-                pt1,
-                pt1.distance(&pt2)
-            );
+    #[test]
+    fn single_cell_grids_hold_one_point() {
+        for key in registry::curve_names(true) {
+            let dimension = if matches!(key, "hcurve" | "moore") {
+                2
+            } else {
+                1
+            };
+            let curve = curve_from_name(key, dimension, 1).expect(key);
+            assert_eq!(curve.length(), 1, "{key}");
+            assert_eq!(curve.index(&curve.point(0)), 0, "{key}");
         }
-    }
-
-    macro_rules! curve_tests {
-        ($(($pattern:expr, $dims:expr, $size:expr, $reflection:expr, $continuous:expr)),* $(,)?) => {
-            $(
-                paste::paste! {
-                    #[test]
-                    fn [<$pattern _reflection_ $dims d_ $size>]() -> error::Result<()> {
-                        if $reflection {
-                            let curve = curve_from_name($pattern, $dims, $size)?;
-                            pattern_reflects(&format!("{}({},{})", $pattern, $dims, $size), curve.as_ref());
-                        }
-                        Ok(())
-                    }
-
-                    #[test]
-                    fn [<$pattern _continuous_ $dims d_ $size>]() -> error::Result<()> {
-                        if $continuous {
-                            let curve = curve_from_name($pattern, $dims, $size)?;
-                            pattern_continuous(&format!("{}({},{})", $pattern, $dims, $size), curve.as_ref());
-                        }
-                        Ok(())
-                    }
-                }
-            )*
-        };
-    }
-
-    curve_tests! {
-        ("hilbert", 2, 4, true, true),
-        ("hilbert", 3, 4, true, true),
-        ("hilbert", 4, 2, true, true),
-        ("hcurve", 2, 4, true, true),
-        ("hcurve", 3, 4, true, true),
-        ("hcurve", 3, 8, true, true),
-        ("hcurve", 4, 2, true, true),
-        ("scan", 2, 4, true, true),
-        ("scan", 3, 4, true, true),
-        ("scan", 4, 2, true, true),
-        ("zorder", 2, 4, true, false),
-        ("zorder", 3, 4, true, false),
-        ("zorder", 4, 2, true, false),
-        ("onion", 2, 4, true, true),
-        ("onion", 3, 4, true, false),
-        ("onion", 4, 2, true, false),
-        ("hairyonion", 2, 4, true, true),
-        ("hairyonion", 3, 4, true, true),
-        ("hairyonion", 4, 2, true, true),
-        ("gray", 2, 4, true, false),
-        ("gray", 3, 4, true, false),
-        ("gray", 4, 2, true, false),
     }
 
     #[test]
