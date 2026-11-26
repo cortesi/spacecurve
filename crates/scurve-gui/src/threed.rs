@@ -871,7 +871,7 @@ fn draw_isolated_snake_points(
             }
         }
     }
-    isolated.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+    isolated.sort_by(|a, b| a.1.total_cmp(&b.1));
     for (i, depth) in isolated.iter() {
         let current_pos = pts2d[*i];
         let segment_end = if *i == pts2d.len() - 1 && *i > 0 {
@@ -912,7 +912,7 @@ fn draw_isolated_points(
             iso.push((i, pts3d[i][2]));
         }
     }
-    iso.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+    iso.sort_by(|a, b| a.1.total_cmp(&b.1));
     for (i, depth) in iso.iter() {
         let current_pos = pts2d[*i];
         let segment_end = if *i == pts2d.len() - 1 && *i > 0 {

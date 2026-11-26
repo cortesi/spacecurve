@@ -1,5 +1,3 @@
-use std::cmp::Ordering;
-
 use crate::types::Index;
 
 /// Quantile method label for R-7 (linear interpolation between closest ranks).
@@ -34,14 +32,14 @@ pub fn sorted_f64<I: Index>(values: &[I]) -> Vec<f64> {
         .iter()
         .map(|value| value.to_f64().expect("value fits f64"))
         .collect();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
+    sorted.sort_by(f64::total_cmp);
     sorted
 }
 
 /// Return sorted values for percentile computation.
 pub fn sorted_f64_values(values: &[f64]) -> Vec<f64> {
     let mut sorted = values.to_vec();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
+    sorted.sort_by(f64::total_cmp);
     sorted
 }
 
