@@ -9,62 +9,62 @@
 use proptest::prelude::*;
 use spacecurve::{DefaultIndex, curve_from_name, registry};
 
-/// Generate test configurations: (curve_name, dimension, size, max_index).
+/// Generate test configurations: (curve_name, dimension, size).
 /// We use smaller sizes to keep tests fast while still testing the bijection
 /// property.
-fn curve_configs() -> Vec<(&'static str, u32, u32, DefaultIndex)> {
+fn curve_configs() -> Vec<(&'static str, u32, u32)> {
     vec![
-        ("peano", 2, 27, 729),
-        ("peano", 3, 9, 729),
-        ("peano", 6, 3, 729),
-        ("coil", 2, 27, 729),
-        ("coil", 3, 9, 729),
-        ("coil", 6, 3, 729),
-        ("half-coil", 2, 27, 729),
-        ("half-coil", 3, 9, 729),
-        ("half-coil", 6, 3, 729),
-        ("harmonious-hilbert", 2, 16, 256),
-        ("harmonious-hilbert", 3, 8, 512),
-        ("harmonious-hilbert", 6, 2, 64),
-        ("moore", 2, 16, 256),
-        ("moore", 3, 8, 512),
-        ("moore", 6, 2, 64),
-        ("loom", 2, 27, 729),
-        ("loom", 3, 9, 729),
-        ("loom", 6, 3, 729),
-        ("meurthe", 2, 27, 729),
-        ("meurthe", 3, 9, 729),
-        ("meurthe", 6, 3, 729),
+        ("peano", 2, 27),
+        ("peano", 3, 9),
+        ("peano", 6, 3),
+        ("coil", 2, 27),
+        ("coil", 3, 9),
+        ("coil", 6, 3),
+        ("half-coil", 2, 27),
+        ("half-coil", 3, 9),
+        ("half-coil", 6, 3),
+        ("harmonious-hilbert", 2, 16),
+        ("harmonious-hilbert", 3, 8),
+        ("harmonious-hilbert", 6, 2),
+        ("moore", 2, 16),
+        ("moore", 3, 8),
+        ("moore", 6, 2),
+        ("loom", 2, 27),
+        ("loom", 3, 9),
+        ("loom", 6, 3),
+        ("meurthe", 2, 27),
+        ("meurthe", 3, 9),
+        ("meurthe", 6, 3),
         // Hilbert (power-of-two, order*dim < 32)
-        ("hilbert", 2, 4, 16),   // 4x4 = 16 points
-        ("hilbert", 2, 8, 64),   // 8x8 = 64 points
-        ("hilbert", 2, 16, 256), // 16x16 = 256 points
-        ("hilbert", 3, 4, 64),   // 4^3 = 64 points
-        ("hilbert", 4, 2, 16),   // 2^4 = 16 points
+        ("hilbert", 2, 4),
+        ("hilbert", 2, 8),
+        ("hilbert", 2, 16),
+        ("hilbert", 3, 4),
+        ("hilbert", 4, 2),
         // Scan (any size)
-        ("scan", 2, 5, 25),   // 5x5 = 25 points
-        ("scan", 2, 10, 100), // 10x10 = 100 points
-        ("scan", 3, 4, 64),   // 4^3 = 64 points
+        ("scan", 2, 5),
+        ("scan", 2, 10),
+        ("scan", 3, 4),
         // Z-order (power-of-two)
-        ("zorder", 2, 4, 16),
-        ("zorder", 2, 8, 64),
-        ("zorder", 3, 4, 64),
+        ("zorder", 2, 4),
+        ("zorder", 2, 8),
+        ("zorder", 3, 4),
         // H-curve (power-of-two, dim >= 2)
-        ("hcurve", 2, 4, 16),
-        ("hcurve", 2, 8, 64),
-        ("hcurve", 4, 2, 16),
+        ("hcurve", 2, 4),
+        ("hcurve", 2, 8),
+        ("hcurve", 4, 2),
         // Onion (any size)
-        ("onion", 2, 5, 25),
-        ("onion", 2, 8, 64),
-        ("onion", 3, 4, 64),
+        ("onion", 2, 5),
+        ("onion", 2, 8),
+        ("onion", 3, 4),
         // Hairy Onion (any size)
-        ("hairyonion", 2, 5, 25),
-        ("hairyonion", 2, 8, 64),
-        ("hairyonion", 3, 4, 64),
+        ("hairyonion", 2, 5),
+        ("hairyonion", 2, 8),
+        ("hairyonion", 3, 4),
         // Gray (power-of-two)
-        ("gray", 2, 4, 16),
-        ("gray", 2, 8, 64),
-        ("gray", 3, 4, 64),
+        ("gray", 2, 4),
+        ("gray", 2, 8),
+        ("gray", 3, 4),
     ]
 }
 
@@ -167,7 +167,7 @@ proptest! {
 /// Test bijection at index 0 for all curves.
 #[test]
 fn bijection_at_zero() {
-    for (name, dim, size, _) in curve_configs() {
+    for (name, dim, size) in curve_configs() {
         let curve = curve_from_name(name, dim, size).expect("curve");
         let point = curve.point(0);
         let recovered = curve.index(&point);
@@ -182,7 +182,7 @@ fn bijection_at_zero() {
 /// Test bijection at the last valid index (length - 1) for all curves.
 #[test]
 fn bijection_at_last_index() {
-    for (name, dim, size, _) in curve_configs() {
+    for (name, dim, size) in curve_configs() {
         let curve = curve_from_name(name, dim, size).expect("curve");
         let last = curve.length() - 1;
         let point = curve.point(last);
@@ -198,7 +198,7 @@ fn bijection_at_last_index() {
 /// Test bijection at midpoint for all curves.
 #[test]
 fn bijection_at_midpoint() {
-    for (name, dim, size, _) in curve_configs() {
+    for (name, dim, size) in curve_configs() {
         let curve = curve_from_name(name, dim, size).expect("curve");
         let mid = curve.length() / 2;
         let point = curve.point(mid);
