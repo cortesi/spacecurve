@@ -1,5 +1,3 @@
-#![warn(missing_docs)]
-
 //! Tiny helper to show an RGBA image inside an egui window.
 
 use std::path::{Path, PathBuf};

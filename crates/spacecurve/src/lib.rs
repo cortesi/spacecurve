@@ -1,5 +1,3 @@
-#![warn(missing_docs)]
-
 //! Core library for working with space-filling curves.
 //!
 //! Exposes curve implementations and the [`SpaceCurve`] trait used by the CLI
