@@ -15,17 +15,11 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colornames::Color;
 use image::{Rgba, RgbaImage};
-use scurve::{accretion, atlas};
+use scurve::{accretion, atlas, cmd, map, map::MapPalette};
 use spacecurve::registry;
 
-/// CLI command implementations.
-mod cmd;
 /// Evaluation command handlers.
 mod evals;
-/// Rendering helpers shared by the CLI.
-mod map;
-
-use crate::map::MapPalette;
 
 /// Half-open range of curve offsets parsed from `--chunk`.
 #[derive(Clone, Copy, Debug)]
