@@ -31,9 +31,6 @@ impl AnimationController {
             theme::animation::BASE_ROTATION_SPEED * (shared_settings.spin_speed / 100.0);
         app_state.rotation_angle += delta * actual_rotation_speed;
 
-        // Update snake animation timing
-        app_state.snake_time += delta;
-
         // Snake animation speed from settings
         let snake_increment = delta * shared_settings.snake_speed;
 

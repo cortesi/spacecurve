@@ -37,8 +37,6 @@ pub struct AppState {
     pub mouse_dragging: bool,
     /// Last X coordinate recorded during a drag gesture.
     pub last_mouse_x: f32,
-    /// Accumulated time used to advance the snake animation.
-    pub snake_time: f32,
     /// Whether the settings dropdown is currently open.
     pub settings_dropdown_open: bool,
     /// Persisted position for the settings dropdown to avoid frame-to-frame
