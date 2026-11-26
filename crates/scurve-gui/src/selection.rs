@@ -1,3 +1,5 @@
+use std::array;
+
 use spacecurve::{DefaultIndex, curve_from_name, registry};
 
 /// Shared cache and selection state for 2D/3D curve panes.
@@ -82,29 +84,18 @@ impl<const D: usize> CurveSelection<D> {
     /// Returns a slice of cached points if successful.
     pub fn ensure_cached_points(&mut self) -> Option<&[[u32; D]]> {
         self.invalidate_if_changed();
-        if self.cached_name != self.name
-            || self.cached_size != self.size
-            || self.cached_points.is_empty()
-        {
-            if let Ok(pattern) = curve_from_name(&self.name, D as u32, self.size) {
-                let length = pattern.length();
-                let length_usize = usize::try_from(length).ok()?;
-                let mut pts = Vec::with_capacity(length_usize);
-                for i in 0..length {
-                    let p = pattern.point(i);
-                    let mut arr = [0u32; D];
-                    for d in 0..D {
-                        arr[d] = p[d];
-                    }
-                    pts.push(arr);
-                }
-                self.cached_points = pts;
-                self.cached_name = self.name.clone();
-                self.cached_size = self.size;
-                self.cached_length = Some(length);
-            } else {
-                return None;
+        if self.cached_points.is_empty() {
+            let pattern = curve_from_name(&self.name, D as u32, self.size).ok()?;
+            let length = pattern.length();
+            let mut pts = Vec::with_capacity(usize::try_from(length).ok()?);
+            for i in 0..length {
+                let p = pattern.point(i);
+                pts.push(array::from_fn(|d| p[d]));
             }
+            self.cached_points = pts;
+            self.cached_name = self.name.clone();
+            self.cached_size = self.size;
+            self.cached_length = Some(length);
         }
         Some(&self.cached_points)
     }
