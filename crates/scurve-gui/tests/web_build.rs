@@ -1,5 +1,4 @@
 //! Integration test that exercises the web build task.
-#![allow(clippy::result_large_err)]
 
 mod support;
 
