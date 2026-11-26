@@ -9,9 +9,7 @@ use anyhow::{Result, bail};
 use gif::{Encoder, Frame, Repeat};
 use spacecurve::{DefaultCoord, DefaultIndex, SpaceCurve, curve_from_name, point::Point, registry};
 
-use crate::map::{
-    MapPalette, StrokeOptions, draw_chunk_overlay, render_chunk_image, render_map_image,
-};
+use crate::map::{MapPalette, StrokeOptions, draw_chunk_overlay, render_map_image};
 
 /// Black color for 0x00.
 const COLOR_BLACK: image::Rgba<u8> = image::Rgba([0, 0, 0, 0xff]);
@@ -246,19 +244,16 @@ pub fn snake(options: SnakeOptions<'_>) -> Result<SnakeRender> {
         let start = (chunk.start + offset) % length;
         let mut frame_image = base_frame
             .clone()
-            .unwrap_or_else(|| render_chunk_image(size, side, start, chunk_len, stroke, &*pattern));
-
-        if base_frame.is_some() {
-            draw_chunk_overlay(
-                &mut frame_image,
-                size,
-                side,
-                start,
-                chunk_len,
-                stroke,
-                &*pattern,
-            );
-        }
+            .unwrap_or_else(|| image::RgbaImage::from_pixel(size, size, stroke.palette.background));
+        draw_chunk_overlay(
+            &mut frame_image,
+            size,
+            side,
+            start,
+            chunk_len,
+            stroke,
+            &*pattern,
+        );
 
         let mut raw = frame_image.into_raw();
         let mut frame = Frame::from_rgba_speed(size as u16, size as u16, &mut raw, 10);

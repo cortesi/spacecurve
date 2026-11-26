@@ -168,7 +168,12 @@ pub mod map {
         pub palette: MapPalette,
     }
 
-    /// Draw a curve segment onto an existing image without clearing it first.
+    /// Draw a contiguous curve segment starting at `start` with `len` points into
+    /// `img`.
+    ///
+    /// The segment wraps around the curve when `start + len` exceeds the curve
+    /// length. Styling and long-edge handling are controlled by `stroke`. The
+    /// existing image contents are preserved and the segment is painted on top.
     pub fn draw_chunk_overlay(
         img: &mut RgbaImage,
         size: u32,

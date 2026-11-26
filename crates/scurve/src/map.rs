@@ -124,7 +124,7 @@ pub fn render_map_image(
 /// The segment wraps around the curve when `start + len` exceeds the curve
 /// length. Styling and long-edge handling are controlled by `stroke`. The
 /// existing image contents are preserved and the segment is painted on top.
-fn draw_chunk(
+pub fn draw_chunk_overlay(
     img: &mut RgbaImage,
     size: u32,
     side: u32,
@@ -186,21 +186,8 @@ pub fn render_chunk_image(
     let mut imgbuf: RgbaImage =
         image::ImageBuffer::from_pixel(size, size, stroke.palette.background);
 
-    draw_chunk(&mut imgbuf, size, side, start, len, stroke, pattern);
+    draw_chunk_overlay(&mut imgbuf, size, side, start, len, stroke, pattern);
     imgbuf
-}
-
-/// Draw a curve segment onto an existing image without clearing it first.
-pub fn draw_chunk_overlay(
-    img: &mut RgbaImage,
-    size: u32,
-    side: u32,
-    start: DefaultIndex,
-    len: DefaultIndex,
-    stroke: StrokeOptions,
-    pattern: &DefaultCurve,
-) {
-    draw_chunk(img, size, side, start, len, stroke, pattern);
 }
 
 #[cfg(test)]
