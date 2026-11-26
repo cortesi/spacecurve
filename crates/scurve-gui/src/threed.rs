@@ -9,7 +9,8 @@ use crate::{
     selection::Selected3DCurve,
     snake::{
         draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_3d,
-        snake_body_indices, snake_endpoint, snake_mask_contains, snake_membership_mask,
+        snake_body_indices, snake_endpoint, snake_length, snake_mask_contains,
+        snake_membership_mask,
     },
     theme::{
         self, canvas_3d::CAP_SHORTEN_FACTOR, curve_color_opaque, isolated_point_brightness,
@@ -317,9 +318,7 @@ fn draw_projected_curve(
     render_cache.snake_segments_3d.clear();
     if shared_settings.snake_enabled && render_cache.cache_3d_screen.len() > 1 {
         let curve_len = original_curve_points.len() as f32;
-        let snake_len = ((shared_settings.snake_length / 100.0) * curve_len)
-            .round()
-            .max(1.0);
+        let snake_len = snake_length(shared_settings.snake_length, original_curve_points.len());
         let closing_adjacent = is_adjacent_3d(
             &original_curve_points[original_curve_points.len() - 1],
             &original_curve_points[0],
@@ -342,16 +341,13 @@ fn draw_projected_curve(
         };
         let (tail_segment, tail_frac, tail_screen, tail_depth) = endpoint(snake_offset % curve_len);
         let (head_segment, head_frac, head_screen, head_depth) =
-            endpoint((snake_offset + snake_len) % curve_len);
+            endpoint((snake_offset + snake_len as f32) % curve_len);
 
-        let Ok(curve_length) = u64::try_from(original_curve_points.len()) else {
-            return;
-        };
         fill_snake_segments(
             &mut render_cache.snake_segments_3d,
             snake_offset,
-            shared_settings.snake_length,
-            curve_length,
+            snake_len,
+            n,
         );
         let draws = collect_snake_draws(
             &render_cache.cache_3d_screen,

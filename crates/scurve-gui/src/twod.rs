@@ -8,7 +8,7 @@ use crate::{
     selection::SelectedCurve,
     snake::{
         draw_head_marker, fill_snake_segments, half_segment_end, is_adjacent_2d,
-        snake_body_indices, snake_endpoint,
+        snake_body_indices, snake_endpoint, snake_length,
     },
     theme,
 };
@@ -79,9 +79,7 @@ fn draw_2d_canvas(
 
         if shared_settings.snake_enabled && curve_points.len() > 1 {
             let curve_len = curve_points.len() as f32;
-            let snake_len = ((shared_settings.snake_length / 100.0) * curve_len)
-                .round()
-                .max(1.0);
+            let snake_len = snake_length(shared_settings.snake_length, curve_points.len());
 
             // Each endpoint interpolates along its segment, or sits on the
             // far end of a hidden long jump.
@@ -98,16 +96,13 @@ fn draw_2d_canvas(
             };
             let (tail_segment, tail_frac, tail_screen) = endpoint(snake_offset % curve_len);
             let (head_segment, head_frac, head_screen) =
-                endpoint((snake_offset + snake_len) % curve_len);
+                endpoint((snake_offset + snake_len as f32) % curve_len);
 
-            let Ok(curve_length) = u64::try_from(curve_points.len()) else {
-                return;
-            };
             fill_snake_segments(
                 &mut render_cache.snake_segments_2d,
                 snake_offset,
-                shared_settings.snake_length,
-                curve_length,
+                snake_len,
+                n,
             );
 
             let snake_color = theme::snake_color_with_brightness(1.0);

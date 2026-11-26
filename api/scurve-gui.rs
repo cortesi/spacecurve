@@ -272,12 +272,13 @@ pub mod snake {
         curve_length: Option<DefaultIndex>,
     ) -> f32;
 
-    /// Fill a preallocated buffer with the indices occupied by the snake overlay.
+    /// Fill a reusable buffer with the indices of the `snake_length` segments
+    /// from `snake_offset`, wrapping past the end of an `n`-point curve.
     pub fn fill_snake_segments(
         out: &mut Vec<usize>,
         snake_offset: f32,
-        snake_length_percent: f32,
-        curve_length: DefaultIndex,
+        snake_length: usize,
+        n: usize,
     );
 
     /// Check if two 2D points are adjacent (Manhattan distance <= 1).

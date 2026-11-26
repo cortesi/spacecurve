@@ -43,34 +43,21 @@ pub fn advance_snake_offset(
     }
 }
 
-/// Fill a preallocated buffer with the indices occupied by the snake overlay.
-pub fn fill_snake_segments(
-    out: &mut Vec<usize>,
-    snake_offset: f32,
-    snake_length_percent: f32,
-    curve_length: spacecurve::DefaultIndex,
-) {
+/// Number of segments in a snake that covers `percent` of an `n`-point
+/// curve, and at least one.
+pub(crate) fn snake_length(percent: f32, n: usize) -> usize {
+    ((percent / 100.0) * n as f32).round().max(1.0) as usize
+}
+
+/// Fill a reusable buffer with the indices of the `snake_length` segments
+/// from `snake_offset`, wrapping past the end of an `n`-point curve.
+pub fn fill_snake_segments(out: &mut Vec<usize>, snake_offset: f32, snake_length: usize, n: usize) {
     out.clear();
-
-    let Ok(curve_length) = usize::try_from(curve_length) else {
-        return;
-    };
-    if curve_length == 0 {
+    if n == 0 {
         return;
     }
-
-    let start_offset = snake_offset as usize;
-    let snake_length = ((snake_length_percent / 100.0) * curve_length as f32).round() as usize;
-    let snake_length = snake_length.max(1);
-
-    if out.capacity() < snake_length {
-        out.reserve(snake_length - out.capacity());
-    }
-
-    for i in 0..snake_length {
-        let segment_index = (start_offset + i) % curve_length;
-        out.push(segment_index);
-    }
+    let start = snake_offset as usize;
+    out.extend((start..start + snake_length).map(|i| i % n));
 }
 
 /// Build an O(1) membership mask for fast neighbour lookups without allocation.
@@ -174,7 +161,22 @@ pub(crate) fn snake_body_indices(
 
 #[cfg(test)]
 mod tests {
-    use super::{half_segment_end, snake_body_indices, snake_endpoint};
+    use super::{
+        fill_snake_segments, half_segment_end, snake_body_indices, snake_endpoint, snake_length,
+    };
+
+    #[test]
+    fn snake_covers_a_rounded_share_of_the_curve_and_wraps() {
+        assert_eq!(snake_length(5.0, 100), 5);
+        assert_eq!(snake_length(0.0, 100), 1);
+        assert_eq!(snake_length(12.5, 4), 1);
+        assert_eq!(snake_length(37.5, 4), 2);
+        let mut out = vec![9];
+        fill_snake_segments(&mut out, 6.75, 3, 8);
+        assert_eq!(out, [6, 7, 0]);
+        fill_snake_segments(&mut out, 0.0, 3, 0);
+        assert!(out.is_empty());
+    }
 
     #[test]
     fn body_indices_start_after_a_fractional_tail_and_wrap() {
