@@ -27,7 +27,9 @@ impl<C: Coord, I: Index> ZOrder<C, I> {
     /// a number 2**n, where n is an integer, or the result is an error.
     pub fn from_dimensions(dimension: u32, size: C) -> error::Result<Self> {
         let spec = GridSpec::<C, I>::power_of_two_indexed(dimension, size)?;
-        let bitwidth = spec.bits_per_axis().unwrap();
+        let bitwidth = spec
+            .bits_per_axis()
+            .expect("power-of-two grid has a bit width");
         Ok(Self {
             dimension: spec.dimension(),
             bitwidth,

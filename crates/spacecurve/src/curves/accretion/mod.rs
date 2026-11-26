@@ -84,7 +84,7 @@ impl<C: Coord, I: Index> Accretion<C, I> {
     /// Construct a selected, dataset-independent profile.
     pub fn with_profile(side: C, profile: Profile) -> error::Result<Self> {
         let spec = GridSpec::power_of_two(3, side)?;
-        if side < C::from(8).unwrap() {
+        if side < C::from(8).expect("eight fits coordinate type") {
             return Err(error::Error::Size(
                 "Accretion requires a power-of-two side >= 8".into(),
             ));
@@ -98,7 +98,9 @@ impl<C: Coord, I: Index> Accretion<C, I> {
             let origin = decode(address);
             let axis = if let Some(&next) = cells.get(rank + 1) {
                 let neighbor = decode(next);
-                let crossed = (0..3).find(|&axis| origin[axis] != neighbor[axis]).unwrap();
+                let crossed = (0..3)
+                    .find(|&axis| origin[axis] != neighbor[axis])
+                    .expect("consecutive macro cells differ on one axis");
                 let high = u8::from(neighbor[crossed] > origin[crossed]);
                 let exit_axis = if (entrance >> crossed) & 1 == high {
                     (crossed + 1 + rank % 2) % 3
@@ -170,7 +172,9 @@ impl<C: Coord, I: Index> SpaceCurve for Accretion<C, I> {
 
     fn point(&self, index: I) -> Point<C> {
         debug_assert!(index < self.length(), "index out of bounds");
-        let rank = (index / self.inner.length()).to_usize().unwrap();
+        let rank = (index / self.inner.length())
+            .to_usize()
+            .expect("macro rank is below 512");
         let frame = &self.frames[rank];
         let local = self.inner.point(index % self.inner.length());
         let side = self.size() >> 3usize;
@@ -182,7 +186,9 @@ impl<C: Coord, I: Index> SpaceCurve for Accretion<C, I> {
             } else {
                 side - C::one() - local[canonical]
             };
-            point[physical] = C::from(frame.origin[physical]).unwrap() * side + coordinate;
+            let origin =
+                C::from(frame.origin[physical]).expect("macro origin fits coordinate type");
+            point[physical] = origin * side + coordinate;
         }
         Point::new(point.as_slice())
     }
@@ -194,7 +200,11 @@ impl<C: Coord, I: Index> SpaceCurve for Accretion<C, I> {
             "point out of bounds"
         );
         let side = self.size() >> 3usize;
-        let macro_point = [0, 1, 2].map(|axis| (point[axis] / side).to_usize().unwrap());
+        let macro_point = [0, 1, 2].map(|axis| {
+            (point[axis] / side)
+                .to_usize()
+                .expect("macro coordinate is below eight")
+        });
         let address = macro_point[0] + 8 * macro_point[1] + 64 * macro_point[2];
         let rank = self.ranks[address];
         let frame = &self.frames[usize::from(rank)];
@@ -206,7 +216,7 @@ impl<C: Coord, I: Index> SpaceCurve for Accretion<C, I> {
                 *coordinate = side - C::one() - *coordinate;
             }
         }
-        I::from(rank).unwrap() * self.inner.length()
+        I::from(rank).expect("macro rank fits index type") * self.inner.length()
             + self.inner.index(&Point::new(local.as_slice()))
     }
 }

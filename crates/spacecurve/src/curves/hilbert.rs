@@ -63,7 +63,7 @@ impl<C: Coord, I: Index> Hilbert<C, I> {
 
         Ok(Self {
             dimension: spec.dimension(),
-            order: spec.order().unwrap(),
+            order: spec.order().expect("power-of-two grid has an order"),
             length: spec.length(),
             mapper: if spec.dimension() == 2 {
                 HilbertImpl::TwoD

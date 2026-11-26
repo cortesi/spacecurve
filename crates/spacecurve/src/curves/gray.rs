@@ -31,7 +31,9 @@ impl<C: Coord, I: Index> Gray<C, I> {
         Ok(Self {
             dimension: spec.dimension(),
             size: spec.size(),
-            bits_per_axis: spec.bits_per_axis().unwrap(),
+            bits_per_axis: spec
+                .bits_per_axis()
+                .expect("power-of-two grid has a bit width"),
             length: spec.length(),
         })
     }

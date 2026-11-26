@@ -56,7 +56,7 @@ impl<C: Coord, I: Index> Moore<C, I> {
 
     /// Number of binary subdivision levels.
     pub fn order(&self) -> u32 {
-        self.spec.order().unwrap()
+        self.spec.order().expect("power-of-two grid has an order")
     }
 
     /// Side length along each axis.
@@ -69,7 +69,8 @@ impl<C: Coord, I: Index> Moore<C, I> {
     /// keeps its ends on the faces crossed by the cyclic Gray traversal.
     fn frame(&self, cell: I) -> (I, I) {
         let position = ops::graycode(cell);
-        let entrance = ((I::one() << self.dimensions() as usize) - I::from(2).unwrap())
+        let entrance = ((I::one() << self.dimensions() as usize)
+            - I::from(2).expect("two fits index type"))
             ^ position
             ^ (cell & I::one());
         (position, entrance)
