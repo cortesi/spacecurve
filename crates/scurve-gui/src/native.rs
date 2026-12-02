@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 
-use crate::{APP_NAME, GuiOptions, ScreenshotConfig, ScurveApp};
+use crate::{APP_NAME, GuiOptions, ScurveApp};
 
 /// Initial size of the native window.
 const WINDOW_SIZE: [f32; 2] = [800.0, 600.0];
@@ -10,17 +10,6 @@ const WINDOW_SIZE: [f32; 2] = [800.0, 600.0];
 /// Launch the native GUI application.
 pub fn gui() -> Result<()> {
     gui_with_options(GuiOptions::default())
-}
-
-/// Launch the native GUI application with optional screenshot configuration.
-///
-/// When `screenshot_config` is provided, the app opens on the requested
-/// target with animation paused, saves one rendered frame as a PNG, and exits.
-pub fn gui_with_screenshot(screenshot_config: Option<ScreenshotConfig>) -> Result<()> {
-    gui_with_options(GuiOptions {
-        screenshot: screenshot_config,
-        ..GuiOptions::default()
-    })
 }
 
 /// Launch the native GUI with custom options, including dev/experimental

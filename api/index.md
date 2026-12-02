@@ -35,7 +35,7 @@ GUI application for exploring space‑filling curves using egui/eframe.
 - Binaries: scurve-web
 - Workspace dependencies: spacecurve
 - Workspace dependents: scurve
-- Items: 8
+- Items: 5
 - Exposes: anyhow, eframe
 
 ## Binary-only packages

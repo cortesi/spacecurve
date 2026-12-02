@@ -32,7 +32,6 @@ egui = "0.37"
 eframe = { version = "0.37", features = ["glow"] }
 egui_commonmark = "0.26"
 webbrowser = "1.0"
-png = "0.18"
 eguidev_runtime = { path = "../../../eguidev/crates/eguidev_runtime", optional = true }
 eguidev = { path = "../../../eguidev/crates/eguidev" }
 serde_json = "1.0"

@@ -1588,6 +1588,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.19",
+ "web-time",
 ]
 
 [[package]]
@@ -4576,6 +4577,7 @@ version = "0.1.0"
 name = "ruau-syntax"
 version = "0.1.0"
 dependencies = [
+ "memchr",
  "serde",
  "serde_json",
  "stacker",
@@ -4779,7 +4781,6 @@ dependencies = [
  "egui_commonmark",
  "eguidev",
  "eguidev_runtime",
- "png",
  "serde_json",
  "spacecurve",
  "wasm-bindgen",

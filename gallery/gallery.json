@@ -1,0 +1,553 @@
+{
+  "title": "spacecurve",
+  "complete": true,
+  "sizes": [
+    {
+      "name": "default",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "name": "large",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "name": "readme",
+      "width": 440,
+      "height": 440
+    }
+  ],
+  "index_size": "default",
+  "pages": [
+    {
+      "id": "atlas",
+      "group": "Curves",
+      "title": "Atlas",
+      "caption": "The gallery of the available curves, in 2D mode.",
+      "tags": [],
+      "fixture": "spacecurve.atlas",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "atlas-default-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "atlas-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "atlas-large-1.jpg",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "2d",
+      "group": "Curves",
+      "title": "2D view",
+      "caption": "The Hilbert curve in 2D, paused.",
+      "tags": [],
+      "fixture": "spacecurve.default",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "2d-default-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "2d-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "2d-large-1.jpg",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "3d",
+      "group": "Curves",
+      "title": "3D view",
+      "caption": "The Hilbert curve in 3D, turned by a drag, paused, with the snake on. The README shows the `readme` size.",
+      "tags": [
+        "readme"
+      ],
+      "fixture": "spacecurve.3d",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "3d-default-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "3d-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "3d-large-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "readme",
+          "width": 440.0,
+          "height": 440.0,
+          "actual_width": 440.0,
+          "actual_height": 440.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "3d-readme-1.jpg",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "allrgb",
+      "group": "Curves",
+      "title": "AllRGB",
+      "caption": "The AllRGB image of the Hilbert curve, at the resolution of the display.",
+      "tags": [],
+      "fixture": "spacecurve.allrgb",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "allrgb-default-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "allrgb-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "allrgb-large-1.jpg",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "settings-2d",
+      "group": "Overlays",
+      "title": "2D settings",
+      "caption": "The settings panel of the 2D view.",
+      "tags": [],
+      "fixture": "spacecurve.settings.2d",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "settings-2d-default-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "settings-2d-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "settings-2d-large-1.jpg",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "settings-3d",
+      "group": "Overlays",
+      "title": "3D settings",
+      "caption": "The settings panel of the 3D view, with the spin speed.",
+      "tags": [],
+      "fixture": "spacecurve.settings.3d",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "settings-3d-default-1.jpg",
+          "issues": []
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "settings-3d-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "settings-3d-large-1.jpg",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "group": "Overlays",
+      "title": "About",
+      "caption": "The About dialog over the 2D view.",
+      "tags": [],
+      "fixture": "spacecurve.about",
+      "params": {},
+      "script": "10_panes.luau",
+      "status": "unchanged",
+      "shots": [
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "about-default-1.jpg",
+          "issues": [
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.close",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.heading",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.subtitle",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.version",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.body",
+                "dialog.about"
+              ]
+            }
+          ]
+        },
+        {
+          "size": "default",
+          "width": 800.0,
+          "height": 600.0,
+          "actual_width": 800.0,
+          "actual_height": 600.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": true,
+          "file": "about-thumb.jpg",
+          "issues": []
+        },
+        {
+          "size": "large",
+          "width": 1280.0,
+          "height": 800.0,
+          "actual_width": 1280.0,
+          "actual_height": 800.0,
+          "scale": 2.0,
+          "frame": 1,
+          "frames": 1,
+          "sampled": false,
+          "offset": 0.0,
+          "actual_offset": 0.0,
+          "thumbnail": false,
+          "file": "about-large-1.jpg",
+          "issues": [
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.close",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.heading",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.subtitle",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.version",
+                "dialog.about"
+              ]
+            },
+            {
+              "kind": "overlap",
+              "message": "Widgets overlap",
+              "widgets": [
+                "dialog.about.body",
+                "dialog.about"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "removed": [],
+  "failures": []
+}

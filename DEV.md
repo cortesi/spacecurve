@@ -32,12 +32,12 @@ through its package manager.
 - Native GUI: run `cargo run -p scurve -- gui --dev` to expose experimental curves.
 - Web GUI: append `?dev=1` (or `?experimental=1`) to the served page URL to show them.
 
-## GUI Screenshots
-- Panes: `atlas`, `2d`, `3d`, `about`, `settings`, `settings-3d` (3D settings shows spin speed).
-- Capture: `cargo run --package scurve -- screenshot -p <pane> /tmp/out.png`
-- Behavior: waits one extra frame so overlays (About, settings) render; single-frame capture then exit.
-
-Handy for styling checks: run the command above and view the PNG (e.g., with the Read tool).
+## Gallery
+- `edev gallery` captures each GUI fixture from the scripts in `smoketest/gallery/`,
+  and publishes the pages to `gallery/index.html`. Run it after a GUI change, and
+  review the pages that it marks as changed. `edev smoke` runs the same pages as checks.
+- A run also writes the `readme` size of the `3d` page to `assets/3d.png`, the
+  screenshot of the README. The README links that path on `master`, so keep it.
 
 ## Debugging the egui image viewer
 - Quick capture for centering/layout: `cargo run -p egui-img --example debug_viewer assets/hilbert.png --screenshot /tmp/view.png`

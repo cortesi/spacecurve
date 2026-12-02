@@ -1,9 +1,6 @@
 //! GUI application for exploring space‑filling curves using egui/eframe.
 
 use std::{
-    fs::File,
-    io::BufWriter,
-    path::{Path, PathBuf},
     result::Result as StdResult,
     sync::{Arc, Mutex},
 };
@@ -36,39 +33,11 @@ enum Pane {
     AllRgb,
 }
 
-/// Screenshot target specifying which UI state to capture.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScreenshotTarget {
-    /// Capture the Atlas gallery.
-    Atlas,
-    /// Capture the 2D pane.
-    TwoD,
-    /// Capture the 3D pane.
-    ThreeD,
-    /// Capture the About dialog.
-    About,
-    /// Capture the settings dropdown (on 2D pane).
-    Settings,
-    /// Capture the settings dropdown on the 3D pane.
-    Settings3D,
-}
-
-/// Configuration for screenshot mode.
-#[derive(Debug, Clone)]
-pub struct ScreenshotConfig {
-    /// Which UI element to screenshot.
-    pub target: ScreenshotTarget,
-    /// Output file path for the PNG.
-    pub output_path: PathBuf,
-}
-
 /// Launch configuration for the GUI.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct GuiOptions {
     /// Include experimental curves in the Atlas when true.
     pub include_experimental_curves: bool,
-    /// Optional screenshot capture settings.
-    pub screenshot: Option<ScreenshotConfig>,
     /// Enable developer overlay (frame timing, etc.).
     pub show_dev_overlay: bool,
     /// Enable the embedded DevMCP runtime when supported.
@@ -100,7 +69,7 @@ mod twod;
 mod widgets;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::{gui, gui_with_options, gui_with_screenshot};
+pub use native::{gui, gui_with_options};
 use selection::{Selected3DCurve, SelectedCurve};
 use threed::show_3d_pane;
 use twod::show_2d_pane;
@@ -227,8 +196,6 @@ pub struct ScurveApp {
     state: Arc<Mutex<FixtureState>>,
     /// Curves available for selection in this run.
     available_curves: Vec<&'static str>,
-    /// PNG destination of a screenshot not yet requested (screenshot mode).
-    screenshot_path: Option<PathBuf>,
     /// Whether to show developer diagnostics overlay.
     show_dev_overlay: bool,
     /// The sampler and texture belong to the UI thread, outside fixture locks.
@@ -466,50 +433,11 @@ impl ScurveApp {
             .copied()
             .expect("the registry has curves");
 
-        let mut app_state = AppState::default();
-        let screenshot_config = options.screenshot;
-        let screenshot_path = screenshot_config
-            .as_ref()
-            .map(|cfg| cfg.output_path.clone());
-
-        // Configure initial state based on screenshot target
-        if let Some(config) = screenshot_config {
-            match config.target {
-                ScreenshotTarget::Atlas => {
-                    app_state.current_pane = Pane::Atlas;
-                }
-                ScreenshotTarget::TwoD => {
-                    app_state.current_pane = Pane::TwoD;
-                }
-                ScreenshotTarget::ThreeD => {
-                    app_state.current_pane = Pane::ThreeD;
-                }
-                ScreenshotTarget::About => {
-                    app_state.current_pane = Pane::TwoD;
-                    app_state.about_open = true;
-                }
-                ScreenshotTarget::Settings => {
-                    app_state.current_pane = Pane::TwoD;
-                    app_state.settings_dropdown_open = true;
-                }
-                ScreenshotTarget::Settings3D => {
-                    app_state.current_pane = Pane::ThreeD;
-                    app_state.settings_dropdown_open = true;
-                }
-            }
-            // Pause animations for consistent screenshots
-            app_state.paused = true;
-        }
-
-        let selected_curve = if app_state.current_pane == Pane::Atlas {
-            atlas::planar_preview(default_curve)
-        } else {
-            SelectedCurve::with_name(default_curve)
-        };
+        // The app opens on the Atlas, which shows the planar preview.
         let state = Arc::new(Mutex::new(FixtureState {
-            selected_curve,
+            selected_curve: atlas::planar_preview(default_curve),
             selected_3d_curve: Selected3DCurve::with_name(default_curve),
-            app_state,
+            app_state: AppState::default(),
             shared_settings: Default::default(),
             render_cache: RenderCache::default(),
             last_time: None,
@@ -520,7 +448,6 @@ impl ScurveApp {
             devmcp: build_devmcp(options.enable_mcp, &state, default_curve),
             state,
             available_curves,
-            screenshot_path,
             show_dev_overlay: options.show_dev_overlay,
             allrgb: allrgb::AllRgbView::default(),
             atlas: atlas::AtlasView::default(),
@@ -698,21 +625,6 @@ impl ScurveApp {
         ui.separator();
     }
 
-    /// Request one capture of the rendered frame in screenshot mode. The
-    /// callback saves the PNG and closes the app.
-    fn handle_screenshot(&mut self, ctx: &egui::Context) {
-        let Some(output_path) = self.screenshot_path.take() else {
-            return;
-        };
-        let close_ctx = ctx.clone();
-        ctx.request_screenshot(move |image| {
-            if let Err(err) = save_color_image(&output_path, &image) {
-                eprintln!("Failed to save screenshot: {err}");
-            }
-            close_ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        });
-    }
-
     /// Smooth and store the latest frame time (ms) for dev overlay.
     fn update_frame_time(&self, s: &mut FixtureState, delta_seconds: f32, now_seconds: f64) {
         const DISPLAY_INTERVAL_S: f64 = 0.25;
@@ -859,8 +771,6 @@ impl eframe::App for ScurveApp {
         }
 
         drop(guard);
-
-        self.handle_screenshot(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -884,27 +794,6 @@ impl eframe::App for ScurveApp {
             self.show_frame_time_overlay(s, ui.ctx());
         }
     }
-}
-
-/// Persist an egui `ColorImage` to disk as a PNG file.
-fn save_color_image(path: &Path, image: &egui::ColorImage) -> anyhow::Result<()> {
-    use png::{BitDepth, ColorType, Encoder};
-
-    let file = File::create(path)?;
-    let buffered_file = BufWriter::new(file);
-    let mut encoder = Encoder::new(buffered_file, image.size[0] as u32, image.size[1] as u32);
-    encoder.set_color(ColorType::Rgba);
-    encoder.set_depth(BitDepth::Eight);
-    let mut writer = encoder.write_header()?;
-
-    let mut data = Vec::with_capacity(image.pixels.len() * 4);
-    for color in &image.pixels {
-        let [red, green, blue, alpha] = color.to_srgba_unmultiplied();
-        data.extend_from_slice(&[red, green, blue, alpha]);
-    }
-
-    writer.write_image_data(&data)?;
-    Ok(())
 }
 
 #[cfg(test)]

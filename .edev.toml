@@ -24,3 +24,22 @@ args = {}
 [mcp]
 verbose = false
 idle_shutdown_after_secs = 1200
+
+# The screenshot gallery (`edev gallery`). Its scripts run under `edev smoke`
+# too, as checks with no capture.
+[gallery]
+suite_dir = "./smoketest/gallery"
+out_dir = "./gallery"
+title = "spacecurve"
+index_size = "default"
+sizes = [
+  { name = "default", width = 800, height = 600 },
+  { name = "large", width = 1280, height = 800 },
+  { name = "readme", width = 440, height = 440 },
+]
+
+# The 3D view of the README, which links this path on the `master` branch.
+[[gallery.export]]
+page = "3d"
+size = "readme"
+path = "assets/3d.png"

@@ -4,3 +4,7 @@ tmp
 dist
 /.edev-instances
 /plans
+
+# Generated gallery images (`edev gallery`). The manifest and the viewer stay.
+/gallery/*.jpg
+/gallery-partial/

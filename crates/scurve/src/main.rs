@@ -166,26 +166,6 @@ struct Cli {
     command: Commands,
 }
 
-/// Screenshot target for the GUI.
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
-enum ScreenshotPane {
-    /// The static curve gallery.
-    Atlas,
-    /// The 2D curve visualization pane.
-    #[value(name = "2d")]
-    TwoD,
-    /// The 3D curve visualization pane.
-    #[value(name = "3d")]
-    ThreeD,
-    /// The About dialog.
-    About,
-    /// The settings dropdown.
-    Settings,
-    /// The settings dropdown in the 3D pane (includes rotation speed).
-    #[value(name = "settings-3d")]
-    Settings3D,
-}
-
 #[derive(Subcommand)]
 /// Subcommands supported by the `scurve` tool.
 enum Commands {
@@ -431,24 +411,6 @@ enum Commands {
         )]
         /// Enable the embedded DevMCP runtime for automation.
         dev_mcp: bool,
-    },
-
-    #[command(about = "Take a screenshot of the GUI")]
-    /// Capture a screenshot of a specific GUI pane.
-    Screenshot {
-        #[arg(
-            short = 'p',
-            long = "pane",
-            value_enum,
-            default_value = "2d",
-            help = "Which pane to screenshot"
-        )]
-        /// Which pane to capture.
-        pane: ScreenshotPane,
-
-        #[arg(help = "Output PNG file path")]
-        /// Output file path for the screenshot.
-        output: PathBuf,
     },
 
     #[command(
@@ -755,33 +717,8 @@ fn handle_gui(dev: bool, dev_mcp: bool) {
             include_experimental_curves: dev,
             show_dev_overlay: dev,
             enable_mcp: dev_mcp,
-            ..scurve_gui::GuiOptions::default()
         }),
         "OK!",
-    );
-}
-
-/// Handle the `screenshot` subcommand.
-fn handle_screenshot(pane: ScreenshotPane, output: PathBuf) {
-    use scurve_gui::{ScreenshotConfig, ScreenshotTarget};
-
-    let target = match pane {
-        ScreenshotPane::Atlas => ScreenshotTarget::Atlas,
-        ScreenshotPane::TwoD => ScreenshotTarget::TwoD,
-        ScreenshotPane::ThreeD => ScreenshotTarget::ThreeD,
-        ScreenshotPane::About => ScreenshotTarget::About,
-        ScreenshotPane::Settings => ScreenshotTarget::Settings,
-        ScreenshotPane::Settings3D => ScreenshotTarget::Settings3D,
-    };
-
-    let config = ScreenshotConfig {
-        target,
-        output_path: output,
-    };
-
-    report_ok(
-        scurve_gui::gui_with_screenshot(Some(config)),
-        "Screenshot saved!",
     );
 }
 
@@ -883,7 +820,6 @@ fn main() {
             "Saved snake GIF!",
         ),
         Commands::Gui { dev, dev_mcp } => handle_gui(dev, dev_mcp),
-        Commands::Screenshot { pane, output } => handle_screenshot(pane, output),
         Commands::ListCurves => handle_list_curves(),
         Commands::Evals {
             curves,
